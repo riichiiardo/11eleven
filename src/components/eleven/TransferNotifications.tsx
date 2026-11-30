@@ -54,7 +54,9 @@ export function TransferNotifications() {
       }
     }
     void load();
-    const timer = window.setInterval(() => void load(), 15000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 15000);
     window.addEventListener("eleven:departure-bids", load);
     return () => {
       active = false;

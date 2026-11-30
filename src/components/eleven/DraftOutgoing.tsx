@@ -68,7 +68,9 @@ export function DraftOutgoing({
       }
     }
     void load();
-    const timer = window.setInterval(() => void load(), 15000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 15000);
     return () => {
       active = false;
       window.clearInterval(timer);
