@@ -238,7 +238,15 @@ export default function Club({ state: directState }: { state?: AppStateView }) {
         </SectionCard>
       </div>
 
-      <DraftPrelist key={`${state.tournament?.id}:${state.president?.id}`} />
+      {state.draft?.status === "cerrado" ? (
+        <SectionCard title="Mi prelista del Draft">
+          <p className="text-sm text-muted-foreground">
+            El Draft está cerrado. No hay altas ni bajas previstas para editar.
+          </p>
+        </SectionCard>
+      ) : (
+        <DraftPrelist key={`${state.tournament?.id}:${state.president?.id}`} />
+      )}
 
       <PlayerDialog
         player={state.squad.find((player) => player.squadPlayerId === selected?.squadPlayerId) ?? selected}

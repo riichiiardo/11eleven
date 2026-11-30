@@ -28,7 +28,9 @@ function DraftReplacements() {
     let active = true;
     const refresh = () => void rpc<typeof entries>("draft_replacement_entries").then(rows=>{if(active)setEntries(rows);}).catch(()=>{});
     refresh();
-    const timer=window.setInterval(refresh,10000);
+    const timer=window.setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, 10000);
     return ()=>{active=false;window.clearInterval(timer);};
   },[]);
   if(!entries.length && !message) return null;
@@ -73,7 +75,9 @@ export function DraftPrelist() {
     let active=true;
     const refresh=()=>rpc<typeof offerTargets>("prelist_offer_players").then(rows=>{if(active)setOfferTargets(rows);}).catch(e=>{if(active)setError(e instanceof Error ? e.message : "No se pudieron consultar las ofertas.");});
     void refresh();
-    const timer=window.setInterval(refresh,15000);
+    const timer=window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 15000);
     return ()=>{active=false;window.clearInterval(timer);};
   },[]);
   const unlistedOffers=offerTargets.filter(o=>!data?.entries.some(e=>e.kind==="owned" && e.playerId===o.playerId));
@@ -135,6 +139,7 @@ export function DraftPrelist() {
     if (!hasData || dirty || busy) return;
     let active = true;
     const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
       rpc<PrelistData>("draft_prelist_state")
         .then((result) => {
           if (active) {
