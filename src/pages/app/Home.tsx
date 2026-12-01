@@ -3,7 +3,7 @@ import { api } from "@/services/backend/api";
 import type { AppStateView, MarketPlayerView } from "@/domain/appTypes";
 import { formatMoney, TOURNAMENT_STATUS_META } from "@/domain/rulesEngine";
 import { useNavigate, Link } from "react-router";
-import { useDashboardState } from "./dashboard-context";
+import { useDashboardState } from "./use-dashboard-state";
 import { relativeTime } from "@/lib/errors";
 import { useNow } from "@/hooks/use-tournament";
 import { useQuery } from "@/services/backend/react";

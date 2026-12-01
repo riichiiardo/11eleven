@@ -30,4 +30,8 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ["scripts/broadcast-preview.tsx"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
 );

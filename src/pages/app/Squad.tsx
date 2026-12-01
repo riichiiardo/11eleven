@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { AppStateView } from "@/domain/appTypes";
 import { FC_VERSION, formatMoney, type SquadPlayerView } from "@/domain/rulesEngine";
 import { useNavigate } from "react-router";
-import { useDashboardState } from "./dashboard-context";
+import { useDashboardState } from "./use-dashboard-state";
 import { DashboardUnavailable } from "./DashboardUnavailable";
 import { SectionCard } from "@/components/eleven/SectionCard";
 import { PitchView } from "@/components/eleven/PitchView";

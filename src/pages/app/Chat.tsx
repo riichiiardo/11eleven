@@ -5,7 +5,7 @@ import { chatSelection, chatUrl, type ChatSelection } from "@/domain/chat";
 import { useChatInbox, refreshChat } from "@/hooks/use-chat";
 import { ChatRoom } from "@/components/eleven/ChatRoom";
 import { Button } from "@/components/ui/button";
-import { useDashboardState } from "./dashboard-context";
+import { useDashboardState } from "./use-dashboard-state";
 
 export default function ChatPage() {
   const state = useDashboardState();

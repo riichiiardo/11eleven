@@ -10,7 +10,7 @@ const fixture = {
     if (source === "/formation-fixture.tsx") return "\0formation-fixture";
   },
   load(source) {
-    if (source === path.resolve("src/services/backend/react.tsx"))
+    if (source === path.resolve("src/services/backend/react.ts"))
       return "export const useQuery=()=>undefined; export const useMutation=()=>async()=>{throw Error('Prueba local: guardado deshabilitado.');};";
     if (source === "\0formation-fixture")
       return `
