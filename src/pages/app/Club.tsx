@@ -8,7 +8,7 @@ import { DraftPrelist } from "@/components/eleven/DraftPrelist";
 import type { AppStateView } from "@/domain/appTypes";
 import { FORMATIONS, formatMoney } from "@/domain/rulesEngine";
 import { Link, useNavigate } from "react-router";
-import { useDashboardState } from "./dashboard-context";
+import { useDashboardState } from "./use-dashboard-state";
 import { DashboardUnavailable } from "./DashboardUnavailable";
 import { Crest } from "@/components/eleven/Crest";
 import { SectionCard, StatTile } from "@/components/eleven/SectionCard";

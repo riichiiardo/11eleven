@@ -15,114 +15,19 @@ import {
   rpc,
   supabase,
   supabaseConfigError,
-  supabaseUrl,
 } from "@/infrastructure/supabase/client";
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
-  useMemo,
-  useState,
   useSyncExternalStore,
-  type ReactNode,
 } from "react";
 import type { ApiRef } from "./api";
 import type { ReadResult, MutationResult } from "./contracts";
 import { queryStore } from "./query-store";
 
-/** Envuelve fallos de red en un mensaje accionable con la URL real usada. */
-function throwNetwork(cause: unknown): never {
-  if (cause instanceof TypeError && /fetch/i.test(cause.message)) {
-    throw new Error(
-      `No se pudo conectar con Supabase (${supabaseUrl}). Comprueba tu conexión o que la URL del proyecto sea correcta.`,
-    );
-  }
-  throw cause;
-}
-
-/* ------------------------------------------------------------------ *
- * Auth context (reemplaza @/services/backend/react)
- * ------------------------------------------------------------------ */
-
-type AuthValue = {
-  isLoading: boolean;
-  isAuthenticated: boolean;
-  sessionDelayed: boolean;
-  signIn: (credentials: { email: string; password?: string }) => Promise<void>;
-  signUp: (credentials: { email: string; password: string }) => Promise<void>;
-  signOut: () => Promise<void>;
-};
-
-const AuthContext = createContext<AuthValue | null>(null);
-
-export function BackendAuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<{
-    user?: { id: string; email?: string };
-  } | null>(null);
-  const [sessionDelayed, setSessionDelayed] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    let receivedAuthEvent = false;
-    const timeout = window.setTimeout(() => setSessionDelayed(true), 12_000);
-    const applySession = (next: typeof session) => {
-      if (!active) return;
-      queryStore.setSessionUser(next?.user?.id ?? null);
-      // Auth refreshes tokens independently. React only needs the visible identity.
-      setSession(previous =>
-        previous?.user?.id === next?.user?.id && previous?.user?.email === next?.user?.email
-          ? previous : next,
-      );
-      window.clearTimeout(timeout);
-      setSessionDelayed(false);
-      setIsLoading(false);
-    };
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
-      receivedAuthEvent = true;
-      applySession(next ? { user: { id: next.user.id, email: next.user.email } } : null);
-    });
-    void supabase.auth.getSession().then(({ data }) => {
-      if (receivedAuthEvent) return;
-      const user = data.session?.user;
-      applySession(user ? { user: { id: user.id, email: user.email } } : null);
-    });
-    return () => {
-      active = false;
-      window.clearTimeout(timeout);
-      sub.subscription.unsubscribe();
-    };
-  }, []);
-
-  const value = useMemo<AuthValue>(() => {
-    return {
-      isLoading,
-      isAuthenticated: Boolean(session),
-      sessionDelayed,
-      signIn: async ({ email, password }) => {
-        if (supabaseConfigError) throw new Error(supabaseConfigError);
-        if (!password) throw new Error("Escribe tu contraseña para continuar.");
-        const { error } = await supabase.auth
-          .signInWithPassword({ email, password })
-          .catch(throwNetwork);
-        if (error) throw new Error(error.message);
-      },
-      signUp: async ({ email, password }) => {
-        if (supabaseConfigError) throw new Error(supabaseConfigError);
-        const { error } = await supabase.auth
-          .signUp({ email, password })
-          .catch(throwNetwork);
-        if (error) throw new Error(error.message);
-      },
-      signOut: async () => {
-        await supabase.auth.signOut();
-      },
-    };
-  }, [session, sessionDelayed, isLoading]);
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
+import { AuthContext } from "./auth-context";
+import { throwNetwork } from "./network-error";
 
 export function useBackendAuth() {
   const ctx = useContext(AuthContext);

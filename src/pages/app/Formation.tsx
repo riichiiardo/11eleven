@@ -19,7 +19,7 @@ import { useMutation } from "@/services/backend/react";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/errors";
 import { useLocation, useSearchParams } from "react-router";
-import { useDashboardState } from "./dashboard-context";
+import { useDashboardState } from "./use-dashboard-state";
 import { DashboardUnavailable } from "./DashboardUnavailable";
 import {
   additionalChecks,

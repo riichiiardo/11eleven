@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useDashboardState } from "./dashboard-context";
+import { useDashboardState } from "./use-dashboard-state";
 import { DashboardUnavailable } from "./DashboardUnavailable";
 import {
   configurationFor,

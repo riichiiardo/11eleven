@@ -11,7 +11,7 @@ const fixture = {
     if (source === "/formation-fixture.tsx") return "\0formation-fixture";
   },
   load(source) {
-    if (source === path.resolve("src/services/backend/react.tsx"))
+    if (source === path.resolve("src/services/backend/react.ts"))
       return "export const useQuery=()=>undefined; export const useMutation=()=>async()=>{throw Error('Prueba local: guardado deshabilitado.');};";
     if (source === path.resolve("src/infrastructure/supabase/client.ts"))
       return `export const supabaseConfigError=null;export async function rpc(name,args){const r=await fetch('/tactics-test-api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,args})});if(!r.ok)throw Error('Error en prueba local');return r.json();}`;

@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { VlyToolbar } from "@/integrations/vly/VlyToolbar";
-import { BackendAuthProvider } from "@/services/backend/react";
+import { BackendAuthProvider } from "@/services/backend/BackendAuthProvider";
 import React, { StrictMode, useEffect, lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 
