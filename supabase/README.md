@@ -3,6 +3,15 @@
 El cliente utiliza Supabase Auth y PostgreSQL. Los scripts de este directorio
 corresponden a la versión actual; arrancar Vite no los ejecuta.
 
+## Estado del esquema
+
+Los scripts históricos todavía se usan en PGlite y no constituyen una copia
+del esquema efectivo de producción. No los reapliques sobre producción.
+La migración versionada de acceso corresponde al historial de Supabase.
+Antes de usar `db reset` o habilitar `db push` en CI, captura un baseline
+completo, verifica el diff y reconcilia el historial remoto. La migración
+de acceso es incremental y presupone la existencia del esquema previo.
+
 ## Instalación en un entorno nuevo
 
 Aplica los scripts en este orden, después de revisar el destino y sus permisos:

@@ -280,13 +280,8 @@ function resolveMutation(
         const tid = await rpc<string>("join_league", { p_code: a.code });
         return { id: tid, name: a.code };
       },
-      "leagues.activateLeague": async (a) => {
-        const { data, error } = await supabase.from("tournaments").select("name")
-          .eq("id", a.tournamentId).single();
-        if (error) throw new Error(error.message);
-        await rpc("activate_league", { p_tournament_id: a.tournamentId });
-        return { name: String(data.name) };
-      },
+      "leagues.activateLeague": (a) =>
+        rpc("activate_league_with_name", { p_tournament_id: a.tournamentId }),
       "squads.setAvailability": (a) =>
         rpc("change_squad_availability", { ...availabilityArgs(a), p_withdraw: a.withdrawFromDraft === true }),
       "squads.saveLineup": (a) =>
