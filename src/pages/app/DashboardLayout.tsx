@@ -1,4 +1,6 @@
-import { useEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { rpc } from "@/infrastructure/supabase/client";
+import { useEffect, useState } from "react";
 import { api } from "@/services/backend/api";
 import { errorMessage } from "@/lib/errors";
 import { AppError, AppLoading, AppShell } from "@/components/eleven/AppShell";
@@ -26,35 +28,56 @@ export default function DashboardLayout() {
   const location = useLocation();
   const joinLeague = useMutation(api.leagues.joinLeague);
 
-  // Shared invitation link: /dashboard?invitar=CODE — accepted here so the
-  // link works for new and existing members alike (RequireAuth preserves the
-  // query string when it bounces through /auth).
   const [searchParams, setSearchParams] = useSearchParams();
-  const inviteCode = searchParams.get("invitar")?.trim().toUpperCase() ?? null;
-  const consumedInvite = useRef<string | null>(null);
+  const inviteCode = searchParams.get("invitar")?.trim().toLowerCase() ?? null;
+  const [preview, setPreview] = useState<{ token: string; name: string | null }>();
+  const [accepting, setAccepting] = useState(false);
 
   useEffect(() => {
-    if (!inviteCode || consumedInvite.current === inviteCode) return;
-    if (isLoading || !state) return;
-    consumedInvite.current = inviteCode;
+    if (!inviteCode) return;
+    let active = true;
+    rpc<string | null>("preview_universe_invite", { p_token: inviteCode })
+      .then((name) => { if (active) setPreview({ token: inviteCode, name }); })
+      .catch(() => { if (active) setPreview({ token: inviteCode, name: null }); });
+    return () => { active = false; };
+  }, [inviteCode]);
 
+  function dismissInvite() {
     const next = new URLSearchParams(searchParams);
     next.delete("invitar");
+    setSearchParams(next, { replace: true });
+  }
 
-    joinLeague({ code: inviteCode })
-      .then((result) => {
-        toast.success(`Te uniste a ${result.name}`, {
-          description:
-            "Invitación aceptada: ya puedes elegir el equipo que vas a presidir.",
-        });
-      })
-      .catch((cause) => {
-        toast.error("No se pudo aceptar la invitación", {
-          description: errorMessage(cause),
-        });
-      })
-      .finally(() => setSearchParams(next, { replace: true }));
-  }, [inviteCode, isLoading, state, joinLeague, searchParams, setSearchParams]);
+  async function acceptInvite(code: string) {
+    setAccepting(true);
+    try {
+      const result = await joinLeague({ code });
+      toast.success(`Te uniste a ${result.name}`);
+      dismissInvite();
+    } catch (cause) {
+      toast.error("No se pudo aceptar la invitación", { description: errorMessage(cause) });
+    } finally {
+      setAccepting(false);
+    }
+  }
+
+  if (inviteCode) {
+    const name = preview?.token === inviteCode ? preview.name : undefined;
+    return (
+      <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 p-6">
+        <h1 className="text-2xl font-semibold">Invitación a un universo</h1>
+        <p role="status">
+          {name === undefined ? "Comprobando invitación…"
+            : name === null ? "La invitación no está disponible."
+            : `Te invitan a ${name}. Confirma para unirte y activarlo.`}
+        </p>
+        <div className="flex gap-2">
+          <Button disabled={!name || accepting} onClick={() => void acceptInvite(inviteCode)}>Unirme</Button>
+          <Button disabled={accepting} variant="outline" onClick={dismissInvite}>Cancelar</Button>
+        </div>
+      </main>
+    );
+  }
 
   if (error) {
     return (

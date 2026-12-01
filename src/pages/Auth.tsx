@@ -106,9 +106,9 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
           email,
           password,
         });
-        if (signUpError) throw signUpError;
+        if (signUpError && !["user_already_exists", "email_exists"].includes(signUpError.code ?? "")) throw signUpError;
         setMessage(
-          "Cuenta creada. Ya puedes entrar con tu correo y contraseña.",
+          "Si el registro puede completarse, recibirás instrucciones por correo.",
         );
         setMode("signIn");
       } else {

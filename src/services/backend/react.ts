@@ -277,8 +277,12 @@ function resolveMutation(
         return { id: tid, name: a.name };
       },
       "leagues.joinLeague": async (a) => {
-        const tid = await rpc<string>("join_league", { p_code: a.code });
-        return { id: tid, name: a.code };
+        const result = await rpc<{ id?: string; name?: string; error?: string }>(
+          "redeem_universe_invite", { p_token: String(a.code ?? "").trim().toLowerCase() },
+        );
+        if (result.error || !result.id || !result.name)
+          throw new Error(result.error ?? "No se pudo aceptar la invitación.");
+        return { id: result.id, name: result.name };
       },
       "leagues.activateLeague": (a) =>
         rpc("activate_league_with_name", { p_tournament_id: a.tournamentId }),

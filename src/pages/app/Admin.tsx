@@ -1180,7 +1180,7 @@ function PresidentsPanel({
   return (
     <>
       {overview.tournament ? (
-        <InviteCard code={overview.tournament.code} />
+        <InviteCard />
       ) : null}
 
       {isPrincipal && overview.tournament ? (

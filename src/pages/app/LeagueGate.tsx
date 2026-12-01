@@ -18,7 +18,6 @@ import { Label } from "@/components/ui/label";
 import {
   ArrowRight,
   CheckCircle2,
-  Copy,
   Loader2,
   Plus,
   Swords,
@@ -69,7 +68,11 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
     event.preventDefault();
     setBusy(true);
     try {
-      const result = await joinLeague({ code });
+      const input = code.trim();
+      const token = input.startsWith("https://") || input.startsWith("http://")
+        ? new URL(input).searchParams.get("invitar") ?? ""
+        : input;
+      const result = await joinLeague({ code: token });
       toast.success(`Te uniste a ${result.name}`, {
         description: "Ahora elige el equipo que vas a presidir.",
       });
@@ -98,16 +101,6 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
     }
   };
 
-  const copyCode = async (code: string) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      toast.info(`Código ${code} copiado`, {
-        description: "Compártelo para que otros Presidentes se unan.",
-      });
-    } catch {
-      toast.info(`Código de invitación: ${code}`);
-    }
-  };
 
   return (
     <div className="rail-surface min-h-screen px-4 py-8 text-white sm:px-6 lg:py-14">
@@ -119,7 +112,7 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
           </h1>
           <p className="max-w-2xl text-sm text-white/70">              En 11Eleven eres el <strong className="text-white">Presidente</strong>{" "}
               de tu propio club de fantasía con acceso a más de 100 equipos de las principales ligas del mundo. Crea tu liga y configura sus reglas,
-              o únete a la de un amigo con su código de invitación.
+              o únete a la de un amigo con su enlace de invitación.
           </p>
         </header>
 
@@ -142,7 +135,7 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
             <span className="text-xs leading-relaxed text-white/65">
               Tú eres el Administrador principal: defines presupuesto, tamaño de
               plantilla, cupos, draft y calendario. Invitas a quien quieras con
-              tu código.
+              tu enlace.
             </span>
           </button>
 
@@ -162,7 +155,7 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
             </span>
             <span className="display text-lg">Unirme a una liga</span>
             <span className="text-xs leading-relaxed text-white/65">
-              Tienes un código de invitación? Entra a una liga existente,
+              ¿Tienes un enlace de invitación? Entra a una liga existente,
               elige entre más de 100 equipos de las principales ligas del mundo y compite en el draft.
             </span>
           </button>
@@ -226,19 +219,19 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
           >
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="leagueCode" className="text-xs text-white/80">
-                Código de invitación
+                Enlace de invitación
               </Label>
               <Input
                 id="leagueCode"
                 value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase())}
-                placeholder="Ej. LIGCOL-K7QX"
+                onChange={(event) => setCode(event.target.value)}
+                placeholder="Pega el enlace de invitación"
                 className="num h-11 border-white/15 bg-white/10 text-white placeholder:text-white/40"
                 required
                 minLength={4}
               />
               <p className="text-[11px] text-white/50">
-                El Administrador de la liga comparte este código. Al entrar
+                El Administrador de la liga comparte este enlace. Al entrar
                 eliges un equipo libre del catálogo mundial.
               </p>
             </div>
@@ -310,15 +303,6 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
                   )}
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => copyCode(league.code)}
-                      className="num inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 text-[11px] font-semibold text-white/80 transition-colors hover:bg-white/10"
-                      title="Copiar código de invitación"
-                    >
-                      {league.code}
-                      <Copy className="size-3" aria-hidden="true" />
-                    </button>
                     {league.isAdmin ? (
                       <Badge
                         variant="outline"
