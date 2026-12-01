@@ -482,8 +482,7 @@ create index if not exists audit_by_tournament on audit_log(tournament_id);
 alter table audit_log enable row level security;
 
 -- ---------------------------------------------------------------------------
--- 7) RLS: SOLO LECTURA para el cliente autenticado.
---    (Toda escritura pasa por RPCs security definer en rpc.sql.)
+-- 7) RLS: las tablas del universo se consultan mediante RPC.
 -- ---------------------------------------------------------------------------
 do $$
 declare t text;
@@ -495,10 +494,12 @@ begin
     'fixtures','prizes','budget_grants','fixture_reports','audit_log'
   ]
   loop
-    execute format($f$
-      drop policy if exists "read %s" on public.%I;
-      create policy "read %s" on public.%I
-        for select to authenticated using (true);
-    $f$, t, t, t, t);
+    execute format('drop policy if exists %I on public.%I', 'read '||t, t);
+    execute format('drop policy if exists %I on public.%I', 'read '||t||' through rpc', t);
+    if t in ('team_catalog','players') then
+      execute format('create policy %I on public.%I for select to authenticated using (true)', 'read '||t, t);
+    elsif t = 'profiles' then
+      execute 'create policy "read profiles" on public.profiles for select to authenticated using (id = (select auth.uid()))';
+    end if;
   end loop;
 end $$;
