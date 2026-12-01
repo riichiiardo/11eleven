@@ -47,3 +47,11 @@ test("single package manager, explicit typechecking and offline tests", async ()
   await assert.rejects(access(path.join(root, "legacy")));
   await assert.rejects(access(path.join(root, "supabase", "seed.sql")));
 });
+
+test("production entry points exclude the preview bridge and HTML injection", async () => {
+  const files = ["src/app/App.tsx", "src/main.tsx", "vite.config.ts", "index.html"];
+  for (const file of files) {
+    const contents = await readFile(path.join(root, file), "utf8");
+    assert.doesNotMatch(contents, /@vly-ai|VlyToolbar|iframe-route-change|\.innerHTML\s*(?:\+?=)/, file);
+  }
+});

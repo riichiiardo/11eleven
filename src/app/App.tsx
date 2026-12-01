@@ -1,9 +1,8 @@
 import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
-import { VlyToolbar } from "@/integrations/vly/VlyToolbar";
 import { BackendAuthProvider } from "@/services/backend/BackendAuthProvider";
-import React, { StrictMode, useEffect, lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router";
+import React, { StrictMode, lazy, Suspense } from "react";
+import { BrowserRouter, Route, Routes } from "react-router";
 
 // Lazy load route components for better code splitting
 const Landing = lazy(() => import("../pages/Landing.tsx"));
@@ -35,24 +34,6 @@ function RouteLoading() {
       </div>
     </div>
   );
-}
-
-/** Silent error boundary — if VlyToolbar crashes it renders nothing instead of
- *  crashing the whole app (e.g. hook errors in WebContainer environment). */
-class ToolbarErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  { hasError: boolean }
-> {
-  state = { hasError: false };
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  componentDidCatch(err: Error) {
-    console.warn("[VlyToolbar] Caught error, toolbar disabled:", err.message);
-  }
-  render() {
-    return this.state.hasError ? null : this.props.children;
-  }
 }
 
 /** Hard guard so runtime errors never leave the preview as a blank page. */
@@ -97,46 +78,18 @@ class RootErrorBoundary extends React.Component<
 }
 
 
-// GitHub Pages serves the build under /eleven11/ (vite --base), dev serves it
+// GitHub Pages serves the build under /11eleven/ (vite --base), dev serves it
 // at /. BASE_URL covers both without branching on environment.
 const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
 
-
-
-function RouteSyncer() {
-  const location = useLocation();
-  useEffect(() => {
-    window.parent.postMessage(
-      { type: "iframe-route-change", path: location.pathname },
-      "*",
-    );
-  }, [location.pathname]);
-
-  useEffect(() => {
-    function handleMessage(event: MessageEvent) {
-      if (event.data?.type === "navigate") {
-        if (event.data.direction === "back") window.history.back();
-        if (event.data.direction === "forward") window.history.forward();
-      }
-    }
-    window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
-  }, []);
-
-  return null;
-}
 
 
 export function App() {
   return (
   <StrictMode>
     <RootErrorBoundary>
-      <ToolbarErrorBoundary>
-        <VlyToolbar />
-      </ToolbarErrorBoundary>
       <BackendAuthProvider>
         <BrowserRouter basename={routerBasename}>
-          <RouteSyncer />
           <Suspense fallback={<RouteLoading />}>
             <Routes>
               <Route path="/" element={<Landing />} />
