@@ -1,4 +1,3 @@
-import "@vly-ai/integrations";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app/App";
 import "./index.css";
