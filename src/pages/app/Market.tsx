@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/services/backend/api";
 import type { AppStateView, MarketPlayerView } from "@/domain/appTypes";
 import type { MarketScope } from "@/domain/marketEngine";
@@ -58,6 +58,13 @@ export default function Market() {
   const state = useOutletContext<AppStateView>();
   const [scope, setScope] = useState<BrowseScope>("todos");
   const [search, setSearch] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const typedTerm = search.trim();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearchTerm(typedTerm), 300);
+    return () => window.clearTimeout(timer);
+  }, [typedTerm]);
   const [group, setGroup] = useState<string>("todos");
   const [sort, setSort] = useState<string>("ovr");
   const [onlyAffordable, setOnlyAffordable] = useState(false);
@@ -74,9 +81,9 @@ export default function Market() {
     players: MarketPlayerView[];
     total: number;
     nationalities: string[];
-  }>(api.market.browse, {
+  }>(api.market.browse, typedTerm !== searchTerm ? "skip" : {
     scope,
-    search: search.trim() || undefined,
+    search: searchTerm || undefined,
     group: group as "GK" | "DEF" | "MID" | "FWD" | "todos",
     sort: sort as "ovr" | "value" | "age" | "name",
     onlyAffordable,
