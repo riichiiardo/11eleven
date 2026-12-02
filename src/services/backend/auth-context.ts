@@ -3,6 +3,7 @@ import { createContext } from "react";
 export type AuthValue = {
   isLoading: boolean;
   isAuthenticated: boolean;
+  needsPasswordRotation: boolean;
   sessionDelayed: boolean;
   signIn: (credentials: { email: string; password?: string }) => Promise<void>;
   signUp: (credentials: { email: string; password: string }) => Promise<void>;

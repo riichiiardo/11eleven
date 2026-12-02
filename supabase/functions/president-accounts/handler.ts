@@ -1,4 +1,4 @@
-import { parseAccountRequest } from "../../../src/domain/account-management.ts";
+import { ACCOUNT_PASSWORD_PATTERN, parseAccountRequest } from "../../../src/domain/account-management.ts";
 // Dependency boundary keeps server credentials out of UI and enables deterministic Auth tests.
 type Result<T> = { data: T; error: { code?: string; status?: number } | null };
 export type AccountGateway = {
@@ -10,7 +10,7 @@ export type AccountGateway = {
   ) => Promise<void>;
   create: (
     email: string,
-    password: string,
+    password?: string,
   ) => Promise<Result<{ id: string } | null>>;
   update: (
     id: string,
@@ -24,6 +24,7 @@ export type AccountGateway = {
     action: string,
     passwordChanged: boolean,
   ) => Promise<void>;
+  rotate: (token: string, password: string) => Promise<boolean>;
   rollbackNew: (id: string) => Promise<boolean>;
 };
 export function accountHandler(gateway: AccountGateway) {
@@ -87,7 +88,19 @@ export function accountHandler(gateway: AccountGateway) {
         bytes.set(chunk, offset);
         offset += chunk.length;
       }
-      input = parseAccountRequest(JSON.parse(new TextDecoder().decode(bytes)));
+      const payload = JSON.parse(new TextDecoder().decode(bytes));
+      if (payload?.action === "rotate") {
+        const password = payload.password;
+        if (typeof password !== "string" || password.length > 128 || !ACCOUNT_PASSWORD_PATTERN.test(password))
+          return answer({ error: "La contraseña no cumple los requisitos." }, 400);
+        try {
+          if (await gateway.rotate(token, password)) return answer({ ok: true });
+        } catch {
+          return answer({ error: "El servicio de acceso no está disponible." }, 503);
+        }
+        return answer({ error: "No se pudo cambiar la contraseña. Usa una distinta de la temporal." }, 400);
+      }
+      input = parseAccountRequest(payload);
     } catch (cause) {
       return answer(
         {
@@ -117,7 +130,7 @@ export function accountHandler(gateway: AccountGateway) {
     try {
       result =
         input.action === "create"
-          ? await gateway.create(input.email, input.password!)
+          ? await gateway.create(input.email, input.password)
           : await gateway.update(input.userId!, input.email, input.password);
     } catch {
       return answer(
@@ -188,7 +201,9 @@ export function accountHandler(gateway: AccountGateway) {
       userId: target,
       message:
         input.action === "create"
-          ? "Presidente creado. Puede ingresar con el correo y la contraseña y elegir su equipo."
+          ? input.password
+            ? "Presidente creado. Deberá cambiar la contraseña temporal al ingresar."
+            : "Invitación por correo enviada. El presidente podrá definir su contraseña y elegir equipo."
           : "Cuenta actualizada. La contraseña anterior se conserva si no introdujiste una nueva.",
     });
   };

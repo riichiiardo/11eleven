@@ -6,7 +6,7 @@ import { queryStore } from "./query-store";
 
 export function BackendAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<{
-    user?: { id: string; email?: string };
+    user?: { id: string; email?: string; needsPasswordRotation: boolean };
   } | null>(null);
   const [sessionDelayed, setSessionDelayed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -20,7 +20,8 @@ export function BackendAuthProvider({ children }: { children: ReactNode }) {
       queryStore.setSessionUser(next?.user?.id ?? null);
       // Auth refreshes tokens independently. React only needs the visible identity.
       setSession(previous =>
-        previous?.user?.id === next?.user?.id && previous?.user?.email === next?.user?.email
+        previous?.user?.id === next?.user?.id && previous?.user?.email === next?.user?.email &&
+          previous?.user?.needsPasswordRotation === next?.user?.needsPasswordRotation
           ? previous : next,
       );
       window.clearTimeout(timeout);
@@ -29,12 +30,12 @@ export function BackendAuthProvider({ children }: { children: ReactNode }) {
     };
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
       receivedAuthEvent = true;
-      applySession(next ? { user: { id: next.user.id, email: next.user.email } } : null);
+      applySession(next ? { user: { id: next.user.id, email: next.user.email, needsPasswordRotation: next.user.app_metadata.password_rotation_required === true } } : null);
     });
     void supabase.auth.getSession().then(({ data }) => {
       if (receivedAuthEvent) return;
       const user = data.session?.user;
-      applySession(user ? { user: { id: user.id, email: user.email } } : null);
+      applySession(user ? { user: { id: user.id, email: user.email, needsPasswordRotation: user.app_metadata.password_rotation_required === true } } : null);
     });
     return () => {
       active = false;
@@ -48,6 +49,7 @@ export function BackendAuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       isAuthenticated: Boolean(session),
       sessionDelayed,
+      needsPasswordRotation: session?.user?.needsPasswordRotation ?? false,
       signIn: async ({ email, password }) => {
         if (supabaseConfigError) throw new Error(supabaseConfigError);
         if (!password) throw new Error("Escribe tu contraseña para continuar.");

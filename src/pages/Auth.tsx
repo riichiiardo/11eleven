@@ -37,16 +37,17 @@ function resolveRedirectAfterAuth(
 }
 
 function Auth({ redirectAfterAuth }: AuthProps = {}) {
-  const { isLoading: authLoading, isAuthenticated } = useAuth();
+  const { isLoading: authLoading, isAuthenticated, needsPasswordRotation } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirect = resolveRedirectAfterAuth(
     searchParams.get("returnTo"),
     redirectAfterAuth,
   );
-  const [mode, setMode] = useState<
+  const [authMode, setMode] = useState<
     "signIn" | "signUp" | "reset" | "setPassword"
   >("signIn");
+  const mode = needsPasswordRotation ? "setPassword" : authMode;
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -95,10 +96,18 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
         );
       } else if (mode === "setPassword") {
         if (!PASSWORD_PATTERN.test(password)) throw new Error(PASSWORD_HINT);
-        const { error: updateError } = await supabase.auth.updateUser({
-          password,
-        });
-        if (updateError) throw updateError;
+        if (needsPasswordRotation) {
+          const { data, error: rotationError } = await supabase.functions.invoke<{ ok?: boolean }>(
+            "president-accounts", { body: { action: "rotate", password } },
+          );
+          if (rotationError || !data?.ok)
+            throw new Error("No se pudo cambiar la contraseña. Usa una distinta de la temporal.");
+          const { error: refreshError } = await supabase.auth.refreshSession();
+          if (refreshError) throw refreshError;
+        } else {
+          const { error: updateError } = await supabase.auth.updateUser({ password });
+          if (updateError) throw updateError;
+        }
         navigate(redirect);
       } else if (mode === "signUp") {
         if (!PASSWORD_PATTERN.test(password)) throw new Error(PASSWORD_HINT);

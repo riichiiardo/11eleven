@@ -84,6 +84,11 @@ try {
         [actor, tournament, target, action, passwordChanged],
       );
     },
+    async rotate(token, password) {
+      if (token !== "user3" || passwords.get(id(3)) !== "Temporary1!") return false;
+      passwords.set(id(3), password);
+      return true;
+    },
     async rollbackNew(uid) {
       await owner("delete from auth.users where id=$1", [uid]);
       passwords.delete(uid);
@@ -247,6 +252,16 @@ try {
     /permission denied/,
   );
   await db.exec("reset role");
+  const invitation = await call({ ...create, email: "invite@example.invalid", password: undefined });
+  assert.equal(invitation.status, 200);
+  assert.match(invitation.data.message, /Invitación por correo enviada/);
+  assert.equal(passwords.get(invitation.data.userId), undefined);
+  passwords.set(id(3), "Temporary1!");
+  assert.equal((await call({ action: "rotate", password: "no" }, "user3")).status, 400);
+  assert.equal((await call({ action: "rotate", password: "NewSecret9!" }, "user1")).status, 400);
+  assert.equal((await call({ action: "rotate", password: "NewSecret9!" }, "user3")).status, 200);
+  assert.equal((await call({ action: "rotate", password: "NewSecret8!" }, "user3")).status, 400);
+  assert.equal(passwords.get(id(3)), "NewSecret9!");
   assert.throws(() => parseAccountInput({ ...create, password: "NoDigits!" }));
   assert.throws(() =>
     parseAccountInput({ ...create, password: "Nouppercase1" }),

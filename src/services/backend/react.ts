@@ -35,7 +35,7 @@ export function useBackendAuth() {
     throw new Error(
       "useBackendAuth debe usarse dentro de <BackendAuthProvider>.",
     );
-  return { isLoading: ctx.isLoading, isAuthenticated: ctx.isAuthenticated, sessionDelayed: ctx.sessionDelayed };
+  return { isLoading: ctx.isLoading, isAuthenticated: ctx.isAuthenticated, sessionDelayed: ctx.sessionDelayed, needsPasswordRotation: ctx.needsPasswordRotation };
 }
 
 export function useAuthActions() {

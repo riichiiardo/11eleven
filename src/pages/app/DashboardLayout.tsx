@@ -8,9 +8,9 @@ import {
   useEnsureTournament,
   useTournamentState,
 } from "@/hooks/use-tournament";
-import { useMutation } from "@/services/backend/react";
+import { useMutation, useQuery } from "@/services/backend/react";
 import { toast } from "sonner";
-import { Outlet, useLocation, useSearchParams } from "react-router";
+import { Link, Outlet, useLocation, useSearchParams } from "react-router";
 import ClubSelection from "./ClubSelection";
 import LeagueGate from "./LeagueGate";
 import HomePage from "./Home.tsx";
@@ -27,6 +27,7 @@ export default function DashboardLayout() {
   const { error } = useEnsureTournament(state === null);
   const location = useLocation();
   const joinLeague = useMutation(api.leagues.joinLeague);
+  const profile = useQuery(api.users.currentUser);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const inviteCode = searchParams.get("invitar")?.trim().toLowerCase() ?? null;
@@ -130,6 +131,12 @@ export default function DashboardLayout() {
       <AppShell state={state}>
         {!state.needsClub && state.tournament && <ChatNotificationLink key={`${state.user.id}:${state.tournament.id}`} tournamentId={state.tournament.id} />}
         {!state.needsClub && <TransferNotifications />}
+        {profile && !profile.nickname && (
+          <aside className="card-soft mb-4 flex flex-wrap items-center justify-between gap-3 p-4">
+            <p>Elige el alias público que verán los demás presidentes.</p>
+            <Button asChild variant="outline"><Link to="/dashboard/perfil">Elegir alias</Link></Button>
+          </aside>
+        )}
         <SectionErrorBoundary key={location.pathname}>
           {isCoreDashboardRoute ? fallbackPage : <Outlet context={state} />}
         </SectionErrorBoundary>

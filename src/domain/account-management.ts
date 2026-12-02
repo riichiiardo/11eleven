@@ -41,7 +41,7 @@ export function parseAccountInput(value: unknown): AccountInput {
   if (v.password !== undefined && typeof v.password !== "string")
     throw Error("Contraseña no válida.");
   const password = v.password as string | undefined;
-  if (v.action === "create" || (password !== undefined && password !== "")) {
+  if (password) {
     if (
       !password ||
       password.length > 128 ||

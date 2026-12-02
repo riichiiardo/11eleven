@@ -195,7 +195,7 @@ function AccountForm({
           <DialogDescription>
             {target
               ? "Puedes cambiar el correo, la contraseña o ambos. Los cambios de acceso afectan a esta cuenta en todos sus universos; su equipo y presupuesto se conservan."
-              : "La cuenta se crea con acceso por correo y contraseña, sin confirmación por correo. Se incorpora a este universo sin equipo; el presidente podrá elegirlo al ingresar."}
+              : "Deja la contraseña vacía para enviar una invitación por correo. Si asignas una contraseña temporal, el presidente deberá cambiarla al entrar."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" autoComplete="off">
@@ -216,12 +216,11 @@ function AccountForm({
             </div>
             <div className="space-y-1">
               <label htmlFor="president-account-password">
-                {target ? "Nueva contraseña (opcional)" : "Contraseña"}
+                {target ? "Nueva contraseña temporal (opcional)" : "Contraseña temporal (opcional)"}
               </label>
               <Input
                 id="president-account-password"
                 type="password"
-                required={!target}
                 minLength={6}
                 maxLength={128}
                 autoComplete="new-password"
