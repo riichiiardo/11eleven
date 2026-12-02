@@ -112,7 +112,7 @@ function phaseIndex(status: string) {
     status === "competicion"
   )
     return 3;
-  return 4;
+  return status === "cierre_jornada" ? 4 : null;
 }
 
 export default function Admin() {
@@ -174,7 +174,7 @@ export default function Admin() {
     tabs.find((tab) => tab.id === selected)?.id ??
     (can("configuracion") ? "torneo" : tabs[0]?.id);
   const phase = phaseIndex(overview.tournament.status);
-  const recommendation = PHASES[phase];
+  const recommendation = phase === null ? null : PHASES[phase];
 
   function selectTab(tab: string) {
     const next = new URLSearchParams(params);
@@ -229,15 +229,16 @@ export default function Admin() {
             </li>
           ))}
         </ol>
-        {tabs.some((tab) => tab.id === recommendation.tab) && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => selectTab(recommendation.tab)}
-          >
-            {recommendation.action}
-          </Button>
-        )}
+        {recommendation &&
+          tabs.some((tab) => tab.id === recommendation.tab) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => selectTab(recommendation.tab)}
+            >
+              {recommendation.action}
+            </Button>
+          )}
       </section>
 
       <Suspense fallback={<p role="status">Cargando sección…</p>}>
