@@ -80,7 +80,13 @@ test("Administración registra un acta y muestra auditoría legible", async ({ p
   await expect(page.getByText("Acta guardada")).toBeVisible();
   expect(calls.find(({ rpc }) => rpc === "admin_save_competition_report")?.data.p_report)
     .toMatchObject({ verified: true, homeGoals: 2, awayGoals: 1 });
-  await page.getByRole("tab", { name: "Auditoría" }).click();
+  const navigation = page.getByRole("tablist", { name: "Secciones administrativas" });
+  await expect(navigation.getByRole("tab", { name: "Jornadas y actas" })).toHaveAttribute("aria-selected", "true");
+  const security = navigation.getByRole("group", { name: "Personas y seguridad" });
+  const auditTab = security.getByRole("tab", { name: "Auditoría" });
+  await auditTab.click();
+  await expect(auditTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "Auditoría", exact: true })).toBeVisible();
   await expect(page.getByText("Presidente QA ejecutó un fichaje")).toBeVisible();
   await expect(page.getByText(/€52,58 M/)).toBeVisible();
   await expect(page.getByText(id(55), { exact: false })).toHaveCount(0);
@@ -92,6 +98,7 @@ test("permisos de navegación en móvil y acceso directo de presidente", async (
   await mockBackend(page, { authenticated: true, role: "coAdmin" });
   await page.goto("/dashboard/admin?tab=auditoria");
   await expect(page.getByLabel("Sección administrativa")).toHaveValue("jornadas");
+  await expect(page.getByRole("heading", { name: "Jornadas y actas", exact: true })).toBeVisible();
   await expect(page.getByLabel("Sección administrativa").getByRole("option", { name: "Auditoría" })).toHaveCount(0);
   const other = await browser.newPage();
   try {
