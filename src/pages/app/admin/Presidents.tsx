@@ -121,7 +121,7 @@ export function PresidentsPanel({
                     <p className="text-sm font-semibold">
                       {president.displayName}
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {president.nickname} · {president.email}
                     </p>
                   </TableCell>
@@ -136,7 +136,7 @@ export function PresidentsPanel({
                       {formatMoney(president.budget)}
                     </span>
                     {president.budgetExtra > 0 ? (
-                      <span className="num block text-[11px] text-emerald-700 dark:text-emerald-300">
+                      <span className="num block text-xs text-emerald-700 dark:text-emerald-300">
                         +{formatMoney(president.budgetExtra)} extra
                       </span>
                     ) : null}
@@ -146,7 +146,7 @@ export function PresidentsPanel({
                       <span className="flex items-center gap-2">
                         <Badge
                           variant="outline"
-                          className="border-gold/40 bg-gold/15 text-amber-700 dark:text-amber-300"
+                          className="border-gold/40 bg-gold/15 text-amber-800 dark:text-amber-300"
                         >
                           {president.adminRole === "principal"
                             ? "Administrador principal"
@@ -316,7 +316,7 @@ export function PresidentsPanel({
             >
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{admin.displayName}</p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {admin.email}
                 </p>
               </div>
@@ -325,7 +325,7 @@ export function PresidentsPanel({
                   ? "Administrador principal"
                   : "Co-Administrador"}
               </Badge>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {admin.role === "principal"
                   ? "Acceso completo"
                   : `${admin.permissions.length} permiso(s)`}

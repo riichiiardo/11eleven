@@ -111,7 +111,7 @@ export function LeagueManagerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="display">Mis ligas</DialogTitle>
+          <DialogTitle className="display">Mis universos</DialogTitle>
           <DialogDescription>
             Cambia de liga, crea una nueva para empezar una prueba limpia o
             únete a otra con su código. Tus ligas anteriores conservan sus
@@ -138,7 +138,7 @@ export function LeagueManagerDialog({
                     <p className="truncate text-sm font-semibold">
                       {league.name}
                     </p>
-                    <p className="truncate text-[11px] text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground">
                       {league.season} · {league.memberCount} miembro(s) ·{" "}
                       {league.myClubName
                         ? `Presides ${league.myClubName}`
@@ -209,7 +209,7 @@ export function LeagueManagerDialog({
               Crear y configurar reglas
             </Button>
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Se crea con datos en cero y quedas como Administrador principal:
             directo al paso de reglas.
           </p>
@@ -243,7 +243,7 @@ export function LeagueManagerDialog({
               Unirme
             </Button>
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Al entrar, la liga pasa a ser tu liga activa y eliges tu equipo del
             catálogo mundial.
             <ArrowRight className="ml-1 inline size-3" aria-hidden="true" />

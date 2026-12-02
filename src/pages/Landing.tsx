@@ -297,11 +297,10 @@ export default function Landing() {
                   ["100+", "Equipos del mundo"],
                   ["15+", "Ligas disponibles"],
                   ["10", "Reglas del motor"],
-                  ["AA", "WCAG 2.2"],
                 ].map(([value, label]) => (
                   <div key={label} className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
                     <dt className="num display text-xl text-white">{value}</dt>
-                    <dd className="text-[11px] font-semibold uppercase tracking-wide text-white/55">
+                    <dd className="text-xs font-semibold uppercase tracking-wide text-white/75">
                       {label}
                     </dd>
                   </div>
@@ -327,11 +326,11 @@ export default function Landing() {
                 />
                 <div className="min-w-0">
                   <p className="display truncate text-sm">FC Barcelona</p>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p className="truncate text-xs text-muted-foreground">
                     LaLiga · @Ricardo · Jornada 12
                   </p>
                 </div>
-                <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                   <span aria-hidden="true" className="size-2 rounded-full bg-emerald-500" />
                   Competición
                 </span>
@@ -346,7 +345,7 @@ export default function Landing() {
                 ].map(([value, label]) => (
                   <div key={label} className="rounded-lg border bg-muted/40 px-2 py-2">
                     <dt className="display text-sm">{value}</dt>
-                    <dd className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <dd className="text-xs uppercase tracking-wide text-muted-foreground">
                       {label}
                     </dd>
                   </div>
@@ -362,10 +361,10 @@ export default function Landing() {
                       group={player.group}
                       size="xs"
                     />
-                    <span className="num rounded bg-white/90 px-1 text-[10px] font-bold text-slate-900">
+                    <span className="num rounded bg-white/90 px-1 text-xs font-bold text-slate-900">
                       {player.ovr}
                     </span>
-                    <span className="text-[9px] font-semibold uppercase tracking-wide text-white/80">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-white/80">
                       {player.position}
                     </span>
                   </div>
@@ -373,7 +372,7 @@ export default function Landing() {
               </div>
 
               <div className="mt-4">
-                <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
                   <ClipboardCheck className="size-3.5" aria-hidden="true" />
                   Validación del motor de reglas
                 </p>
@@ -465,8 +464,8 @@ export default function Landing() {
                     <span
                       className={
                         pillar.status === "Disponible"
-                          ? "rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-300"
-                          : "rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white/55"
+                          ? "rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-emerald-300"
+                          : "rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white/75"
                       }
                     >
                       {pillar.status}
@@ -589,7 +588,7 @@ export default function Landing() {
               mientras editas, la operación se rechaza con la explicación exacta.
             </p>
             <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-white/55">
+              <p className="text-xs font-bold uppercase tracking-wide text-white/75">
                 Ejemplo de bloqueo explicado
               </p>
               <p className="mt-2 rounded-lg border border-rose-400/30 bg-rose-500/10 p-3 text-xs leading-relaxed text-rose-100">
@@ -597,7 +596,7 @@ export default function Landing() {
                 pertenecientes a este club de origen (Regla R-07). Libera una plaza o elige otro
                 jugador.
               </p>
-              <p className="mt-3 text-[11px] text-white/55">
+              <p className="mt-3 text-xs text-white/75">
                 Nunca verás un «error 409»: verás qué regla se incumple, con qué cifras y qué
                 alternativa tienes.
               </p>
@@ -646,10 +645,10 @@ export default function Landing() {
           <Reveal>
             <p className="display text-xs tracking-[0.22em] text-brand-bright">Accesibilidad</p>
             <h2 className="display mt-3 text-3xl leading-tight sm:text-4xl">
-              WCAG 2.2 AA desde el primer diseño
+              Accesibilidad en la interfaz
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-white/70">
-              Los criterios de accesibilidad no son una revisión posterior: son una línea base de
+              Los criterios de accesibilidad guían el diseño de
               diseño del producto. Especialmente en la pizarra, donde la mayoría de plataformas
               funcionan solo arrastrando.
             </p>
@@ -708,12 +707,12 @@ export default function Landing() {
             <ElevenMark className="size-9" />
             <div>
               <p className="display text-sm">11Eleven</p>
-              <p className="text-[11px] text-white/55">
+              <p className="text-xs text-white/75">
                 Fantasy Football Manager · Temporada 2025 / 2026
               </p>
             </div>
           </div>
-          <nav aria-label="Enlaces del pie" className="flex flex-wrap gap-4 text-xs text-white/60">
+          <nav aria-label="Enlaces del pie" className="flex flex-wrap gap-4 text-xs text-white/75">
             <a className="hover:text-white" href="#producto">
               Producto
             </a>
@@ -727,7 +726,7 @@ export default function Landing() {
               Entrar
             </Link>
           </nav>
-          <p className="text-[11px] text-white/45">
+          <p className="text-xs text-white/75">
             Datos de jugadores basados en snapshots públicos de ratings (EA SPORTS FC 27 y SoFIFA)
             normalizados por la plataforma.
           </p>

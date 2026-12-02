@@ -97,7 +97,7 @@ export default function Competition() {
                 lineup={state.lineup?.formation}
               />
               <div className="flex flex-col items-center gap-1">
-                <span className="display text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                <span className="display text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
                   Jornada {summary.myMatch.matchday}
                 </span>
                 {summary.myMatch.status === "jugada" ? (
@@ -129,7 +129,7 @@ export default function Competition() {
                     )}
                   </>
                 )}
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   {summary.myMatch.status === "en_curso"
                     ? "EN CURSO"
                     : summary.myMatch.status === "jugada"
@@ -323,7 +323,7 @@ export function MatchdayStrip({
       ].map(({ label, fixtures }) =>
         fixtures.length > 0 ? (
           <div key={label}>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {label}
             </p>
             <div className="flex flex-col gap-1.5">

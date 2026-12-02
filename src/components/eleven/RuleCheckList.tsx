@@ -8,7 +8,7 @@ function CheckIcon({ passed }: { passed: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+        "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold",
         passed
           ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
           : "bg-rose-500/15 text-rose-700 dark:text-rose-300",
@@ -57,7 +57,7 @@ export function RuleCheckList({
               </p>
             ) : null}
             {variant === "full" ? (
-              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="mt-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {check.ruleRef}
               </p>
             ) : null}

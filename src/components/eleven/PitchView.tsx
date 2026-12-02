@@ -58,11 +58,11 @@ export function PitchView({
           <span className="display rounded-md bg-navy px-2 py-1 text-xs font-bold text-white">
             {definition.label}
           </span>
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {definition.shape}
           </span>
         </span>
-        <span className="num text-[11px] font-semibold text-muted-foreground">
+        <span className="num text-xs font-semibold text-muted-foreground">
           OVR medio del XI · {averageOvr || "—"}
         </span>
       </div>
@@ -144,21 +144,21 @@ export function PitchView({
                     />
                     <span
                       className={cn(
-                        "num absolute -right-3 -top-1 rounded-md bg-white px-1 py-px text-[10px] font-bold text-slate-900 shadow-sm",
+                        "num absolute -right-3 -top-1 rounded-md bg-white px-1 py-px text-xs font-bold text-slate-900 shadow-sm",
                       )}
                     >
                       {player.ovr}
                     </span>
                     {isCaptain ? (
-                      <span className="display absolute -left-2.5 -top-1 rounded-md bg-gold px-1 py-px text-[9px] font-extrabold text-amber-950 shadow-sm">
+                      <span className="display absolute -left-2.5 -top-1 rounded-md bg-gold px-1 py-px text-xs font-extrabold text-amber-950 shadow-sm">
                         C
                       </span>
                     ) : null}
                   </span>
-                  <span className="w-full truncate rounded-md bg-navy-deep/80 px-1.5 py-0.5 text-center text-[10px] font-semibold text-white">
+                  <span className="w-full truncate rounded-md bg-navy-deep/80 px-1.5 py-0.5 text-center text-xs font-semibold text-white">
                     {lastNameOf(player.name)}
                   </span>
-                  <span className="text-[9px] font-semibold uppercase tracking-wide text-white/75">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-white/75">
                     {slot.role ?? slot.label}
                   </span>
                 </>
@@ -170,10 +170,10 @@ export function PitchView({
                   >
                     <Plus className="size-4" />
                   </span>
-                  <span className="w-full truncate rounded-md bg-black/25 px-1.5 py-0.5 text-center text-[10px] font-semibold text-white/80">
+                  <span className="w-full truncate rounded-md bg-black/25 px-1.5 py-0.5 text-center text-xs font-semibold text-white/80">
                     {slot.role ?? slot.label}
                   </span>
-                  <span className="text-[9px] font-semibold uppercase tracking-wide text-white/60">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-white/75">
                     vacío
                   </span>
                 </>
@@ -184,7 +184,7 @@ export function PitchView({
       </div>
 
       {caption ? (
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           {caption}
         </p>
       ) : null}

@@ -129,7 +129,7 @@ export default function Negotiations() {
           >
             <option.icon className="size-4" aria-hidden="true" />
             {option.label}
-            <span className="num rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-bold text-muted-foreground">
+            <span className="num rounded-md bg-muted px-1.5 py-0.5 text-xs font-bold text-muted-foreground">
               {counts[option.id]}
             </span>
           </button>

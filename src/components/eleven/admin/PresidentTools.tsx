@@ -216,7 +216,7 @@ export function ChangeClubDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {filtered.length > 0
                   ? `${filtered.filter(team => !team.occupied).length} equipo(s) disponible(s) en esta búsqueda.`
                   : "No hay equipos que coincidan con la búsqueda."}
@@ -328,7 +328,7 @@ export function GrantBudgetDialog({ president }: { president: PresidentView }) {
                   value={amount}
                   onChange={(event) => setAmount(Math.max(0, Number(event.target.value) || 0))}
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Actual: {formatMoney(president.budget)}
                   {president.budgetExtra > 0
                     ? ` (incluye ${formatMoney(president.budgetExtra)} extra ya concedidos)`

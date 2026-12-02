@@ -89,7 +89,7 @@ if (supabaseConfigError) {
   // En preview sin variables, no romper el render: los hooks devolverán error.
   console.warn(`[11Eleven] ${supabaseConfigError}`);
 } else {
-  console.info(`[11Eleven] Supabase conectado a ${url}`);
+  if (import.meta.env.DEV) console.info("[11Eleven] Supabase conectado.");
 }
 
 export const supabase: SupabaseClient<DatabaseProjection> = createClient<DatabaseProjection>(

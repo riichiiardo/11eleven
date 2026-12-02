@@ -78,7 +78,7 @@ export function SquadTable({
                       <p className="truncate text-sm font-semibold">
                         {player.name}
                       </p>
-                      <p className="truncate text-[11px] text-muted-foreground">
+                      <p className="truncate text-xs text-muted-foreground">
                         {player.nationality} · {POSITION_LABEL[player.position]}
                       </p>
                     </div>
@@ -128,7 +128,7 @@ export function SquadTable({
                       )
                     ) : null}
                   </span>
-                  <span className="block text-[10px] text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     Inicial: {formatMoney(player.initialValue ?? player.value)}
                   </span>
                 </TableCell>

@@ -54,8 +54,8 @@ export function BrandLockup({
         </span>
         <span
           className={cn(
-            "mt-1 text-[9px] font-semibold uppercase tracking-[0.22em]",
-            tone === "light" ? "text-white/55" : "text-muted-foreground",
+            "mt-1 text-xs font-semibold uppercase tracking-[0.22em]",
+            tone === "light" ? "text-white/75" : "text-muted-foreground",
           )}
         >
           {subtitle}

@@ -226,7 +226,7 @@ export default function Club({ state: directState }: { state?: AppStateView }) {
                     <span className="block truncate text-sm font-semibold">
                       {player.name}
                     </span>
-                    <span className="block truncate text-[11px] text-muted-foreground">
+                    <span className="block truncate text-xs text-muted-foreground">
                       {player.position} · {formatMoney(player.value)}
                     </span>
                   </span>

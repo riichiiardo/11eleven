@@ -200,7 +200,7 @@ export default function Admin() {
         <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant="outline"
-            className="border-gold/40 bg-gold/15 text-amber-700 dark:text-amber-300"
+            className="border-gold/40 bg-gold/15 text-amber-800 dark:text-amber-300"
           >
             <Crown className="size-3" aria-hidden="true" />
             {state.adminRole === "principal"

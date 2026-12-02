@@ -86,11 +86,11 @@ export function StatTile({
       </span>
       <span className="min-w-0">
         <span className="num display block truncate text-lg leading-tight">{value}</span>
-        <span className="block truncate text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="block break-words text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {label}
         </span>
         {hint ? (
-          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{hint}</span>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">{hint}</span>
         ) : null}
       </span>
     </div>
@@ -146,7 +146,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold",
         className,
       )}
     >

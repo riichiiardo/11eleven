@@ -6,7 +6,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
@@ -48,6 +47,8 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
     "signIn" | "signUp" | "reset" | "setPassword"
   >("signIn");
   const mode = needsPasswordRotation ? "setPassword" : authMode;
+  const [showPassword, setShowPassword] = useState(false);
+  const newPassword = mode === "signUp" || mode === "setPassword";
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -137,10 +138,8 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
         setError(
           "El correo o la contraseña no son correctos. Usa «Recuperar contraseña» si necesitas restablecerla.",
         );
-      } else if (/already registered|already exists|user already/i.test(raw)) {
-        setError(
-          "Ya existe una cuenta con ese correo. Usa «Recuperar contraseña» si no recuerdas tu contraseña.",
-        );
+      } else if (mode === "signUp" && /already registered|already exists|user already/i.test(raw)) {
+        setMessage("Si el registro puede completarse, recibirás instrucciones por correo.");
       } else {
         setError(raw);
       }
@@ -150,7 +149,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
   };
 
   return (
-    <div className="rail-surface relative flex min-h-screen flex-col items-center justify-center px-4 py-10 text-white">
+    <main className="rail-surface relative flex min-h-screen flex-col items-center justify-center px-4 py-10 text-white">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-60"
@@ -165,9 +164,9 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
           type="button"
           onClick={() => navigate("/")}
           className="rounded-xl"
-          aria-label="Volver al inicio"
         >
           <BrandLockup />
+          <span className="sr-only">Volver al inicio</span>
         </button>
 
         {(supabaseConfigError || connectionError) && (
@@ -182,7 +181,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
 
         <Card className="w-full border-white/10 bg-card pb-0 shadow-2xl">
           <CardHeader className="text-center">
-            <CardTitle className="display text-xl">
+            <h1 className="display text-xl">
               {mode === "setPassword"
                 ? "Define tu contraseña"
                 : mode === "reset"
@@ -190,56 +189,45 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                   : mode === "signUp"
                     ? "Crea tu cuenta"
                     : "Entra al centro de control"}
-            </CardTitle>
+            </h1>
             <CardDescription>
               {mode === "setPassword"
-                ? PASSWORD_HINT
+                ? "Elige una contraseña para proteger tu cuenta."
                 : mode === "reset"
                   ? "Te enviaremos un enlace seguro para definir o cambiar tu contraseña."
                   : mode === "signUp"
-                    ? "Registra tu correo y una contraseña segura para entrar al torneo."
+                    ? "Registra tu correo y una contraseña segura para crear tu cuenta."
                     : "Ingresa con tu correo y contraseña."}
             </CardDescription>
           </CardHeader>
           <form onSubmit={handleSubmit}>
             <CardContent className="space-y-4">
               {mode !== "setPassword" && (
-                <Input
-                  name="email"
-                  placeholder="presidente@correo.com"
-                  type="email"
-                  aria-label="Correo electrónico"
-                  autoComplete="email"
-                  disabled={isLoading}
-                  required
-                />
+                <div className="grid gap-2">
+                  <label htmlFor="auth-email" className="text-sm font-semibold">Correo electrónico</label>
+                  <Input id="auth-email" name="email" placeholder="presidente@correo.com"
+                    type="email" autoComplete="email" disabled={isLoading} required />
+                </div>
               )}
               {mode !== "reset" && (
-                <div className="relative">
-                  <KeyRound
-                    className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    name="password"
-                    placeholder="Contraseña segura"
-                    type="password"
-                    aria-label="Contraseña"
-                    autoComplete={
-                      mode === "signUp" || mode === "setPassword"
-                        ? "new-password"
-                        : "current-password"
-                    }
-                    className="h-11 pl-9"
-                    disabled={isLoading}
-                    minLength={6}
-                    pattern={
-                      mode === "signUp" || mode === "setPassword"
-                        ? PASSWORD_PATTERN.source
-                        : undefined
-                    }
-                    required
-                  />
+                <div className="grid gap-2">
+                  <label htmlFor="auth-password" className="text-sm font-semibold">Contraseña</label>
+                  {newPassword && <p id="auth-password-hint" className="text-sm text-muted-foreground">{PASSWORD_HINT}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <div className="relative min-w-36 flex-1">
+                      <KeyRound className="absolute left-3 top-3.5 size-4 text-muted-foreground" aria-hidden="true" />
+                      <Input id="auth-password" name="password" type={showPassword ? "text" : "password"}
+                        aria-describedby={newPassword ? "auth-password-hint" : undefined}
+                        autoComplete={newPassword ? "new-password" : "current-password"}
+                        className="h-11 pl-9" disabled={isLoading}
+                        minLength={newPassword ? 6 : undefined} pattern={newPassword ? PASSWORD_PATTERN.source : undefined}
+                        required />
+                    </div>
+                    <Button type="button" variant="outline" className="min-h-11"
+                      onClick={() => setShowPassword((value) => !value)} aria-controls="auth-password">
+                      {showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    </Button>
+                  </div>
                 </div>
               )}
               {error && (
@@ -320,12 +308,12 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
           </div>
         </Card>
 
-        <p className="max-w-sm text-center text-[11px] leading-relaxed text-white/55">
+        <p className="max-w-sm text-center text-xs leading-relaxed text-white/75">
           Al entrar aceptas el reglamento del torneo. Tus operaciones quedan
           registradas en la auditoría con tu nombre y tu nickname.
         </p>
       </div>
-    </div>
+    </main>
   );
 }
 

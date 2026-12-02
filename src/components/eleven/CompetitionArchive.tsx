@@ -57,7 +57,7 @@ export function CompetitionArchiveView({
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
                 Centro de competiciones
               </p>
               <h3 className="display mt-1 text-2xl font-bold">{c.name}</h3>
@@ -162,7 +162,7 @@ export function CompetitionArchiveView({
                 key={value}
                 type="button"
                 variant={view === value ? "default" : "ghost"}
-                className="min-h-11 min-w-0 flex-1 gap-1.5 whitespace-normal rounded-lg px-2 text-[11px] sm:text-sm"
+                className="min-h-11 min-w-0 flex-1 gap-1.5 whitespace-normal rounded-lg px-2 text-xs sm:text-sm"
                 aria-pressed={view === value}
                 onClick={() => setView(value)}
               >

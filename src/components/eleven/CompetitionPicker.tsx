@@ -44,7 +44,7 @@ export function CompetitionPicker({
           id={id}
           className={cn(
             "min-h-11",
-            dark && "border-white/15 bg-white/10 text-white data-[placeholder]:text-white/40",
+            dark && "border-white/15 bg-white/10 text-white data-[placeholder]:text-white/75",
           )}
         >
           <SelectValue placeholder="Elige una competición" />
@@ -58,7 +58,7 @@ export function CompetitionPicker({
           ))}
         </SelectContent>
       </Select>
-      <p className={cn("text-[11px]", dark ? "text-white/50" : "text-muted-foreground")}>
+      <p className={cn("text-xs", dark ? "text-white/75" : "text-muted-foreground")}>
         {hint ??
           "Catálogo oficial de EA SPORTS FC 27: solo existen estas competiciones, así 11ELEVEN y FC 27 mantienen la paridad."}
         {selected

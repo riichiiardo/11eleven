@@ -205,7 +205,7 @@ export default function Draft() {
           <p className="text-sm font-bold">{banner.title}</p>
           <p className="mt-0.5 text-sm text-muted-foreground">{banner.detail}</p>
           {summary && summary.status === "en_curso" && summary.currentDeadline !== null ? (
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Turno de {summary.currentNickname}
               <CountdownInline target={summary.currentDeadline} now={now} />
             </p>
@@ -396,7 +396,7 @@ export default function Draft() {
                         {POSITION_LABEL[pickRow.position]}
                       </span>
                     </p>
-                    <p className="truncate text-[11px] text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground">
                       Ronda {pickRow.round} · {pickRow.nickname} (
                       {pickRow.clubName}) · {relativeTime(pickRow.pickedAt, now)}
                       {pickRow.mode === "reserva"
@@ -483,7 +483,7 @@ function PoolCard({
         />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold">{player.name}</p>
-          <p className="truncate text-[11px] text-muted-foreground">
+          <p className="truncate text-xs text-muted-foreground">
             {player.age} años
           </p>
         </div>
@@ -498,7 +498,7 @@ function PoolCard({
         </span>
       </div>
       {blocked && player.blockedReason ? (
-        <p className="flex items-start gap-1.5 text-[11px] leading-snug text-amber-700 dark:text-amber-300">
+        <p className="flex items-start gap-1.5 text-xs leading-snug text-amber-700 dark:text-amber-300">
           <AlertTriangle className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
           {player.blockedReason}
         </p>
@@ -553,7 +553,7 @@ function PickDialog({
                 photo={player.photo}
               />
               <div className="text-right">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-white/70">
+                <p className="text-xs font-semibold uppercase tracking-wide text-white/70">
                   Coste del fichaje
                 </p>
                 <p className="num text-2xl font-bold text-brand-bright">
@@ -594,7 +594,7 @@ function PickDialog({
                 )}
                 <RuleCheckList checks={check.checks} variant="compact" />
                 <Separator />
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="text-xs leading-relaxed text-muted-foreground">
                   Al confirmar, el precio se descuenta de tu presupuesto y el
                   jugador pasa a tu plantilla. Todo queda registrado en la
                   auditoría del torneo.

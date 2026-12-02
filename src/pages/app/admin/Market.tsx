@@ -134,7 +134,7 @@ export function MarketPanel({ overview }: { overview: AdminOverviewView }) {
                 <span className="num text-xs font-bold">
                   {formatMoney(offer.cash)}
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {relativeTime(offer.updatedAt)}
                 </span>
               </li>

@@ -156,7 +156,7 @@ export function ResetLeagueCard({ overview }: { overview: AdminOverviewView }) {
           operaciones, el draft y el calendario para dejar la liga como el primer día. Se conservan
           las reglas, los premios configurados, los miembros, los administradores y la auditoría.
         </p>
-        <div className="flex flex-wrap gap-2 text-[11px]">
+        <div className="flex flex-wrap gap-2 text-xs">
           <Badge variant="outline">{totals.squads} plantillas</Badge>
           <Badge variant="outline">{totals.players} jugadores</Badge>
           <Badge variant="outline">{overview.presidents.length} presidencias</Badge>
@@ -207,7 +207,7 @@ export function ResetLeagueCard({ overview }: { overview: AdminOverviewView }) {
               value={confirm}
               onChange={(event) => setConfirm(event.target.value)}
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Reglas y premios se mantienen tal como los configuraste.
             </p>
           </div>

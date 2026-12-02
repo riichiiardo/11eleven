@@ -131,7 +131,7 @@ export function OfferDialog({
             </div>
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-white/60">
+            <p className="text-xs font-bold uppercase tracking-wide text-white/75">
               {isFree ? "Coste de firma" : "Valoración"}
             </p>
             <p className="num text-xl font-bold text-brand-bright">
@@ -193,7 +193,7 @@ export function OfferDialog({
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               El jugador sigue en tu plantilla hasta la ejecución. El propietario
               debe aprobar el intercambio; Administración ejecuta el acuerdo
               cuando abre la ventana.
@@ -225,12 +225,12 @@ export function OfferDialog({
               />
             </div>
             {isFree ? (
-              <p id="offer-cash-hint" className="text-[11px] text-muted-foreground">
+              <p id="offer-cash-hint" className="text-xs text-muted-foreground">
                 Es el coste de firma del agente libre: el sistema lo calcula a partir
                 de su valoración. Se descuenta de tu presupuesto al ejecutarse.
               </p>
             ) : guidance ? (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Sugerido por valoración: {formatMoney(guidance.guidance.suggested)} ·{" "}
                 límite de puja: {formatMoney(guidance.guidance.walkAway)}
               </p>
@@ -327,7 +327,7 @@ export function OfferDialog({
 function Money({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border p-2.5">
-      <dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+      <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>
       <dd className="num mt-0.5 text-sm font-bold">{value}</dd>
@@ -364,7 +364,7 @@ function ModeButton({
       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
       <span className="flex flex-col">
         <span className="text-sm font-semibold">{title}</span>
-        <span className="text-[11px] leading-snug text-muted-foreground">
+        <span className="text-xs leading-snug text-muted-foreground">
           {description}
         </span>
       </span>

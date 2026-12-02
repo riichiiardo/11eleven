@@ -221,7 +221,7 @@ export function CompetitionPanel({
                         {fixture.away.name}
                       </span>
                       {fixture.status === "jugado" ? (
-                        <span className="shrink-0 text-[11px] text-muted-foreground">
+                        <span className="shrink-0 text-xs text-muted-foreground">
                           Jugado
                         </span>
                       ) : null}

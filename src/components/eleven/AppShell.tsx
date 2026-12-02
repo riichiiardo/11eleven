@@ -76,7 +76,7 @@ function navigation(state: AppStateView) {
     ] },
     { title: "Comunidad", items: [
       { label: "Chat", to: "/dashboard/chat", icon: MessageCircle },
-      { label: "Reglas del torneo", to: "/dashboard/reglas", icon: BookOpen },
+      { label: "Reglas del universo", to: "/dashboard/reglas", icon: BookOpen },
     ] },
   ];
   return groups;
@@ -149,7 +149,7 @@ function UserMenu({
           )}
           <span className="hidden flex-col leading-tight sm:flex">
             <span className="truncate text-sm font-semibold">{state.user.name}</span>
-            <span className="truncate text-[11px] text-muted-foreground">
+            <span className="truncate text-xs text-muted-foreground">
               {state.president?.nickname ?? state.user.nickname} ·{" "}
               {state.isAdmin ? "Administrador" : "Presidente"}
             </span>
@@ -170,11 +170,11 @@ function UserMenu({
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate("/dashboard/reglas")}>
           <BookOpen className="mr-2 size-4" aria-hidden="true" />
-          Reglas del torneo
+          Reglas del universo
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setLeaguesOpen(true)}>
           <Trophy className="mr-2 size-4" aria-hidden="true" />
-          Mis ligas
+          Mis universos
         </DropdownMenuItem>
         {state.isAdmin ? (
           <DropdownMenuItem onClick={() => navigate("/dashboard/admin")}>
@@ -206,7 +206,7 @@ function MoreSheet({ state }: { state: AppStateView }) {
       <SheetTrigger asChild>
         <button
           type="button"
-          className="flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold text-muted-foreground"
+          className="flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold text-muted-foreground"
         >
           <Menu className="size-5" aria-hidden="true" />
           Más
@@ -264,6 +264,12 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-background lg:flex">
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:p-3 focus:text-foreground"
+      >
+        Saltar al contenido
+      </a>
       {/* Desktop rail */}
       <aside className="rail-surface sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-white/5 px-3 py-5 lg:flex">
         <div className="px-1">
@@ -281,7 +287,7 @@ export function AppShell({
             />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">{state.club.name}</p>
-              <p className="truncate text-[11px] text-white/60">
+              <p className="truncate text-xs text-white/75">
                 {state.president?.nickname} · {state.club.league}
               </p>
             </div>
@@ -293,7 +299,7 @@ export function AppShell({
             const items = group.items;
             return (
               <div key={group.title} className="mb-4">
-                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
+                <p className="px-3 pb-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white/75">
                   {group.title}
                 </p>
                 <div className="flex flex-col gap-0.5">
@@ -320,7 +326,7 @@ export function AppShell({
                 <p className="truncate text-sm font-bold">
                   {state.club?.name ?? "11Eleven"}
                 </p>
-                <p className="truncate text-[11px] text-muted-foreground">
+                <p className="truncate text-xs text-muted-foreground">
                   {state.president?.nickname ?? state.user.nickname}
                 </p>
               </div>
@@ -329,7 +335,7 @@ export function AppShell({
             <div className="hidden min-w-0 flex-1 items-center gap-3 lg:flex">
               <div className="min-w-0">
                 <p className="display truncate text-sm">{tournament?.name}</p>
-                <p className="truncate text-[11px] text-muted-foreground">
+                <p className="truncate text-xs text-muted-foreground">
                   {verifiedSeason
                     ? `${verifiedSeason.name} · ${verifiedSeason.season}${verifiedSeason.round ? ` · Jornada ${verifiedSeason.round}` : ""}`
                     : tournament?.totalMatchdays
@@ -347,7 +353,7 @@ export function AppShell({
 
             <div className="ml-auto flex items-center gap-2">
               {lockAt ? (
-                <span className="hidden items-center gap-2 rounded-lg border bg-card px-2.5 py-1.5 text-[11px] md:inline-flex">
+                <span className="hidden items-center gap-2 rounded-lg border bg-card px-2.5 py-1.5 text-xs md:inline-flex">
                   <span className="font-semibold uppercase tracking-wide text-muted-foreground">
                     Cierre de alineación
                   </span>
@@ -360,7 +366,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 px-4 pb-28 pt-4 lg:px-6 lg:pb-8">{children}</main>
+        <main id="contenido" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-28 pt-4 lg:px-6 lg:pb-8">{children}</main>
       </div>
 
       {/* Mobile navigation */}
@@ -375,7 +381,7 @@ export function AppShell({
             end={item.end}
             className={({ isActive }) =>
               cn(
-                "flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold",
+                "flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold",
                 isActive ? "bg-primary/10 text-primary" : "text-muted-foreground",
               )
             }

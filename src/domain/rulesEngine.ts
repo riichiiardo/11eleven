@@ -1709,14 +1709,14 @@ export function lineupShape(formation: FormationCode): string {
  * Formatting helpers (shared by server and client)
  * ------------------------------------------------------------------ */
 
+const moneyNumbers = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
+const wholeEuros = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
+
 export function formatMoney(value: number): string {
-  const abs = Math.abs(value);
-  const sign = value < 0 ? "-" : "";
-  if (abs >= 1_000_000_000)
-    return `${sign}€${(abs / 1_000_000_000).toFixed(2)}B`;
-  if (abs >= 1_000_000) return `${sign}€${(abs / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000) return `${sign}€${Math.round(abs / 1_000)}K`;
-  return `${sign}€${Math.round(abs)}`;
+  const amount = Math.abs(value);
+  const sign = value < 0 ? "−" : "";
+  if (amount >= 1_000_000) return `${sign}€${moneyNumbers.format(amount / 1_000_000)} M`;
+  return `${sign}€${wholeEuros.format(amount)}`;
 }
 
 export function formatNumber(value: number, digits = 1): string {

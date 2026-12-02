@@ -282,7 +282,7 @@ export function DraftPanel({ overview }: { overview: AdminOverviewView }) {
                   }))
                 }
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Con {draft.orderSize} Presidente(s) serán{" "}
                 {draft.orderSize * form.totalRounds} turnos en total.
               </p>
@@ -305,7 +305,7 @@ export function DraftPanel({ overview }: { overview: AdminOverviewView }) {
                   }))
                 }
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Si el reloj llega a cero, Administración puede saltar el turno.
               </p>
             </div>
@@ -314,7 +314,7 @@ export function DraftPanel({ overview }: { overview: AdminOverviewView }) {
                 <Label htmlFor="draftSnake" className="text-xs font-semibold">
                   Orden serpiente
                 </Label>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   Las rondas pares invierten el orden, como en un draft real.
                 </p>
               </div>
@@ -428,7 +428,7 @@ export function DraftPanel({ overview }: { overview: AdminOverviewView }) {
                         {pickRow.position}
                       </span>
                     </p>
-                    <p className="truncate text-[11px] text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground">
                       Ronda {pickRow.round} · {pickRow.nickname} (
                       {pickRow.clubName})
                       {pickRow.mode === "reserva" ? " · acuerdo reservado" : ""}

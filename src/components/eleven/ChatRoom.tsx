@@ -1,3 +1,5 @@
+import { formatDateTime, formatEurosInText } from "@/domain/display-format";
+import { formatMoney } from "@/domain/rulesEngine";
 import {
   useEffect,
   useRef,
@@ -42,18 +44,18 @@ export function ChatMessages({
             )}
             <strong className="text-foreground">{m.authorName}</strong>
             <time dateTime={m.createdAt}>
-              {new Date(m.createdAt).toLocaleString("es-CO")}
+              {formatDateTime(m.createdAt)}
             </time>
           </div>
           <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">
-            {m.hidden ? "Mensaje retirado por la administración" : m.body}
+            {m.hidden ? "Mensaje retirado por la administración" : m.metadata?.event === "offer" ? formatEurosInText(m.body) : m.body}
           </p>
           {!m.hidden &&
             m.metadata?.event === "fixture" &&
             m.metadata.kickoffAt && (
               <p className="mt-1 text-xs text-muted-foreground">
                 Horario local:{" "}
-                {new Date(m.metadata.kickoffAt).toLocaleString("es-CO")}
+                {formatDateTime(m.metadata.kickoffAt)}
               </p>
             )}
           {!m.hidden && m.metadata?.event === "offer" && (
@@ -146,10 +148,7 @@ export function ChatRoomView({
       {history.offer && (
         <p className="mt-2 rounded border p-2 text-sm">
           Oferta {history.offer.status} ·{" "}
-          {new Intl.NumberFormat("es-CO", {
-            style: "currency",
-            currency: "EUR",
-          }).format(history.offer.cash)}{" "}
+          {formatMoney(history.offer.cash)}{" "}
           de efectivo total.{" "}
           <Link className="underline" to="/dashboard/mercado/negociaciones">
             Gestionar oferta
