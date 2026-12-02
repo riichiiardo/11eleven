@@ -7,7 +7,6 @@ import { formatMoney } from "@/domain/rulesEngine";
 import { errorMessage } from "@/lib/errors";
 import { useMutation } from "@/services/backend/react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -25,13 +24,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { FieldLabel, Tip } from "@/components/eleven/admin/AdminBits";
+import { FieldLabel } from "@/components/eleven/admin/AdminBits";
 import {
-  Copy,
-  Link2,
   Loader2,
   RefreshCw,
-  Share2,
   Trash2,
   UserRoundCog,
   Wallet,
@@ -41,97 +37,57 @@ import {
  * Shareable invitation link (not only by e-mail)
  * ------------------------------------------------------------------ */
 
-export function InviteCard({ code }: { code: string }) {
-  const inviteUrl = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/dashboard?invitar=${code}`;
+export function InviteCard() {
+  const [invite, setInvite] = useState<{ token: string; expiresAt: string }>();
+  const [busy, setBusy] = useState(false);
+  const inviteUrl = invite
+    ? `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/dashboard?invitar=${invite.token}`
+    : "";
 
-  const copy = async (value: string, label: string) => {
+  async function createInvite() {
+    setBusy(true);
     try {
-      await navigator.clipboard.writeText(value);
-      toast.success(`${label} copiado`, {
-        description: "Compártelo con los posibles Presidentes de tu liga.",
-      });
-    } catch {
-      toast.info(`${label}: ${value}`);
+      setInvite(await rpc<{ token: string; expiresAt: string }>("create_universe_invite"));
+    } catch (cause) {
+      toast.error(errorMessage(cause));
+    } finally {
+      setBusy(false);
     }
-  };
+  }
 
-  const share = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: "Únete a mi liga en 11Eleven",
-          text: `Entra a mi liga de fantasía con el código ${code}`,
-          url: inviteUrl,
-        });
-        return;
-      } catch {
-        /* user cancelled or unsupported: fall back to copy */
-      }
+  async function revokeInvite(token: string) {
+    setBusy(true);
+    try {
+      await rpc("revoke_universe_invite", { p_token: token });
+      setInvite(undefined);
+      toast.success("Invitación revocada");
+    } catch (cause) {
+      toast.error(errorMessage(cause));
+    } finally {
+      setBusy(false);
     }
-    await copy(inviteUrl, "Link de invitación");
-  };
+  }
 
   return (
     <section className="card-soft flex flex-col gap-3 p-4">
-      <header className="flex items-center gap-2">
-        <span aria-hidden="true" className="h-4 w-1 rounded-full bg-brand" />
-        <h3 className="display flex items-center gap-2 text-[13px]">
-          <Share2 className="size-4 text-muted-foreground" aria-hidden="true" />
-          Invitar Presidentes con un link
-        </h3>
-        <Tip
-          side="left"
-          text="Link compartible: cualquiera que lo abra entra directo a la pantalla de unión de tu liga (pide iniciar sesión si aún no lo hizo). Sirve para WhatsApp, redes o donde quieras; el correo de Administración sigue siendo otra vía, para invitar Co-Administradores."
-        />
-      </header>
-
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        Comparte este link en lugar del solo correo: quien lo abra se une a{" "}
-        <strong className="text-foreground">{code}</strong> automáticamente y después elige su
-        equipo.
+      <h3 className="display">Invitación al universo</h3>
+      <p className="text-sm text-muted-foreground">
+        El enlace vence en 14 días y permite hasta 30 incorporaciones.
       </p>
-
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          readOnly
-          aria-label="Link de invitación"
-          value={inviteUrl}
-          onFocus={(event) => event.currentTarget.select()}
-          className="num h-11 min-w-0 flex-1 rounded-lg border bg-muted/40 px-3 text-xs"
-        />
-        <div className="flex gap-2">
-          <Button type="button" className="min-h-11 shrink-0" onClick={() => void share()}>
-            <Link2 className="size-4" aria-hidden="true" />
-            Compartir link
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 shrink-0"
-            onClick={() => void copy(inviteUrl, "Link de invitación")}
-          >
-            <Copy className="size-4" aria-hidden="true" />
-            Copiar
+      <Button type="button" onClick={() => void createInvite()} disabled={busy || Boolean(invite)}>
+        Generar invitación
+      </Button>
+      {invite && (
+        <div className="grid gap-2">
+          <label className="grid gap-1 text-sm">
+            Enlace de invitación
+            <Input readOnly value={inviteUrl} onFocus={(event) => event.currentTarget.select()} />
+          </label>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => void revokeInvite(invite.token)}>
+            Revocar invitación
           </Button>
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
-        <span className="text-muted-foreground">Código corto:</span>
-        <Badge variant="outline" className="num">
-          {code}
-        </Badge>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="min-h-8"
-          onClick={() => void copy(code, "Código")}
-        >
-          <Copy className="size-3.5" aria-hidden="true" />
-          Copiar código
-        </Button>
-      </div>
+      )}
     </section>
   );
 }
