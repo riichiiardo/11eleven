@@ -75,3 +75,20 @@ test("returning to a tab retains dashboard data until the authenticated user cha
   store.setSessionUser(null);
   assert.equal(store.get("dashboard").data, undefined);
 });
+
+test("selective invalidation keeps rendered data and rejects a superseded request", async () => {
+  const store = new QueryStore();
+  await store.load("market.browse:{}", async () => ["previous"]);
+  await store.load("users.currentUser:{}", async () => ({ nickname: "President" }));
+  const profile = store.get("users.currentUser:{}");
+  let release;
+  const old = store.load("market.browse:{}", () => new Promise((resolve) => { release = resolve; }), true);
+  await Promise.resolve();
+  store.invalidate(["market."]);
+  assert.deepEqual(store.get("market.browse:{}").data, ["previous"]);
+  assert.equal(store.get("users.currentUser:{}"), profile);
+  await store.load("market.browse:{}", async () => ["fresh"]);
+  release(["obsolete"]);
+  await old;
+  assert.deepEqual(store.get("market.browse:{}").data, ["fresh"]);
+});

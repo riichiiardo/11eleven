@@ -1,6 +1,7 @@
 import { api } from "@/services/backend/api";
 import type { AppStateView, NeedsLeagueState } from "@/domain/appTypes";
-import { useMutation, useQuery } from "@/services/backend/react";
+import { useMutation } from "@/services/backend/react";
+import { useScopedRead } from "@/services/backend/use-scoped-read";
 import { useEffect, useRef, useState } from "react";
 
 /** Ticking clock for the deadline center (lineup lock, next matchday). */
@@ -23,11 +24,16 @@ export function useTournamentState(): {
   state: DashboardState | undefined | null;
   isLoading: boolean;
   isFullState: boolean;
+  queryError: Error | null;
+  retry: () => void;
 } {
-  const state = useQuery(api.tournament.state);
+  const query = useScopedRead<DashboardState | null>("tournament.state", "active");
+  const state = query.data;
   return {
     state,
     isLoading: state === undefined,
+    queryError: query.error,
+    retry: () => { void query.refetch(); },
     isFullState: state !== undefined && state !== null && !state.needsLeague,
   };
 }

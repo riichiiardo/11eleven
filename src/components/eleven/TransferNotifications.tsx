@@ -57,7 +57,7 @@ export function TransferNotifications() {
     void load();
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void load();
-    }, 15000);
+    }, 60_000);
     window.addEventListener("eleven:departure-bids", load);
     return () => {
       active = false;
@@ -95,8 +95,7 @@ export function TransferNotifications() {
         </p>
       )}
       <p className="mt-2 text-xs text-muted-foreground">
-        Avisos dentro de la app. Actualización cada 15 segundos; no se envían
-        correos.
+        Avisos dentro de la app.
       </p>
       {inbox.unread > 0 && (
         <Button

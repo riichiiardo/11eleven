@@ -4,6 +4,7 @@ export type AuthValue = {
   isLoading: boolean;
   isAuthenticated: boolean;
   needsPasswordRotation: boolean;
+  cacheUserId: string | null;
   sessionDelayed: boolean;
   signIn: (credentials: { email: string; password?: string }) => Promise<void>;
   signUp: (credentials: { email: string; password: string }) => Promise<void>;

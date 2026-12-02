@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase, supabaseConfigError } from "@/infrastructure/supabase/client";
 import { AuthContext, type AuthValue } from "./auth-context";
 import { throwNetwork } from "./network-error";
+import { clearScopedQueries, scopedQueries } from "./query-client";
 import { queryStore } from "./query-store";
 
 export function BackendAuthProvider({ children }: { children: ReactNode }) {
@@ -12,12 +13,19 @@ export function BackendAuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    scopedQueries.mount();
     let active = true;
     let receivedAuthEvent = false;
     const timeout = window.setTimeout(() => setSessionDelayed(true), 12_000);
+    let previousUser: string | null | undefined;
     const applySession = (next: typeof session) => {
       if (!active) return;
-      queryStore.setSessionUser(next?.user?.id ?? null);
+      const userId = next?.user?.id ?? null;
+      if (previousUser !== userId) {
+        previousUser = userId;
+        clearScopedQueries();
+      }
+      queryStore.setSessionUser(userId);
       // Auth refreshes tokens independently. React only needs the visible identity.
       setSession(previous =>
         previous?.user?.id === next?.user?.id && previous?.user?.email === next?.user?.email &&
@@ -39,6 +47,7 @@ export function BackendAuthProvider({ children }: { children: ReactNode }) {
     });
     return () => {
       active = false;
+      scopedQueries.unmount();
       window.clearTimeout(timeout);
       sub.subscription.unsubscribe();
     };
@@ -49,6 +58,7 @@ export function BackendAuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       isAuthenticated: Boolean(session),
       sessionDelayed,
+      cacheUserId: session?.user?.id ?? null,
       needsPasswordRotation: session?.user?.needsPasswordRotation ?? false,
       signIn: async ({ email, password }) => {
         if (supabaseConfigError) throw new Error(supabaseConfigError);

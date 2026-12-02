@@ -1,3 +1,4 @@
+import { useUniverseRealtime } from "@/hooks/use-universe-realtime";
 import { getCompetitionArchive } from "@/services/backend/competition-records";
 import type { RecordedCompetition } from "@/domain/competition-records";
 import { errorMessage } from "@/lib/errors";
@@ -8,6 +9,7 @@ import { CompetitionArchiveContext, DashboardStateContext } from "./use-dashboar
 export function DashboardStateProvider({ state, children }: { state: AppStateView; children: ReactNode }) {
   const universe = state.tournament?.id;
   const userId = state.user?.id;
+  useUniverseRealtime(universe, userId);
   return (
     <DashboardStateContext.Provider value={state}>
       {universe && userId ? (
@@ -42,12 +44,14 @@ function ArchiveProvider({ universe, children }: { universe: string; children: R
       }
     }
     void load();
-    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 30_000);
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 60_000);
     window.addEventListener("focus", load);
+    window.addEventListener("eleven:competition", load);
     return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener("focus", load);
+      window.removeEventListener("eleven:competition", load);
     };
   }, [universe, revision]);
 
