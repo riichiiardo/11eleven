@@ -44,7 +44,8 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean } = {}) {
+  const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const calls: { rpc: string; data: Record<string, unknown> }[] = [];
   let joined = !options.onboarding;
   let ownsClub = !options.onboarding;
@@ -80,7 +81,7 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
     if (url.pathname.endsWith("/signup")) return json({ ...user, identities: [] });
     if (url.pathname.endsWith("/token")) return json(session());
     if (url.pathname.endsWith("/user")) return json(user);
-    if (url.pathname.endsWith("/profiles")) return json(profile);
+    if (url.pathname.endsWith("/profiles")) return json(currentProfile);
     if (!url.pathname.startsWith("/rest/v1/rpc/")) return json(null, 404);
     const rpc = url.pathname.split("/").pop()!;
     const data = route.request().postDataJSON() ?? {};
@@ -91,13 +92,13 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
       case "choose_catalog_team": ownsClub = true; return json(club.id);
       case "save_competition_match_squad": saved = true; return json(null);
       case "tournament_state":
-        if (!joined) return json({ needsLeague: true, user: profile, leagues: [] });
+        if (!joined) return json({ needsLeague: true, user: currentProfile, leagues: [] });
         if (!ownsClub) return json({
-          needsClub: true, user: profile, tournament, rules, isAdmin: false, leagues: [],
+          needsClub: true, user: currentProfile, tournament, rules, isAdmin: false, leagues: [],
           teamCatalog: [{ ...club, colors: [club.colorPrimary, club.colorSecondary], playerCount: 11, takenByMe: false, takenByOther: false }],
         });
         return json({
-          user: profile, needsLeague: false, needsClub: false, tournament, club, clubs: [club], leagues: [], rules,
+          user: currentProfile, needsLeague: false, needsClub: false, tournament, club, clubs: [club], leagues: [], rules,
           president: { id: id(22), nickname: profile.nickname, clubId: club.id, isAdmin: !!role },
           stats: computeSquadStats(squad as never), squad, budget: { initial: rules.budget, committed: 0, available: rules.budget },
           market, competition, draft: null, actions: [], activity: [], availability: {},

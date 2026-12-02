@@ -110,7 +110,8 @@ function UserMenu({
   const [leaguesOpen, setLeaguesOpen] = useState(false);
   const [brokenImage, setBrokenImage] = useState<string | null>(null);
   const photo = state.user.image;
-  const initials = state.user.name
+  const displayName = state.user.name.trim() || state.user.nickname || state.president?.nickname || "Presidente";
+  const initials = displayName
     .split(/\s+/)
     .map((part) => part[0])
     .slice(0, 2)
@@ -148,7 +149,7 @@ function UserMenu({
             </span>
           )}
           <span className="hidden flex-col leading-tight sm:flex">
-            <span className="truncate text-sm font-semibold">{state.user.name}</span>
+            <span className="truncate text-sm font-semibold">{displayName}</span>
             <span className="truncate text-xs text-muted-foreground">
               {state.president?.nickname ?? state.user.nickname} ·{" "}
               {state.isAdmin ? "Administrador" : "Presidente"}
@@ -158,7 +159,7 @@ function UserMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel>
-          <span className="block text-sm font-semibold">{state.user.name}</span>
+          <span className="block text-sm font-semibold">{displayName}</span>
           <span className="block text-xs font-normal text-muted-foreground">
             {state.user.email || "Cuenta sin correo"}
           </span>

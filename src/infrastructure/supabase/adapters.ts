@@ -27,9 +27,14 @@ type Json = Record<string, unknown>;
 const ts = (v: unknown): number | null => (typeof v === "number" ? v : null);
 
 export function adaptTournamentState(raw: Json | null): Json | null {
-  if (!raw || raw.needsLeague || raw.needsClub) return raw;
-  const state = raw as unknown as AppStateView;
-  if (!state.rules || !state.club) return raw;
+  if (!raw) return raw;
+  const rawUser = raw.user as { name?: string | null } | undefined;
+  const normalized = rawUser
+    ? { ...raw, user: { ...rawUser, name: rawUser.name ?? "" } }
+    : raw;
+  if (raw.needsLeague || raw.needsClub) return normalized;
+  const state = normalized as unknown as AppStateView;
+  if (!state.rules || !state.club) return normalized;
   const rules = effectiveRules(state.rules as ConfiguredRules);
   const squad = (state.squad ?? []).map(withSaleStatus);
   const saved = state.lineup;
@@ -80,7 +85,7 @@ export function adaptTournamentState(raw: Json | null): Json | null {
     (check) => check.passed,
   );
   return {
-    ...raw,
+    ...normalized,
     rules,
     squad,
     availability: Object.fromEntries(

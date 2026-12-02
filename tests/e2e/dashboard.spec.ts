@@ -114,3 +114,10 @@ test("reserva un acuerdo recibido y lo encuentra entre los reservados", async ({
   expect(calls.find(({ rpc }) => rpc === "respond_offer")?.data)
     .toMatchObject({ p_offer_id: id(55), p_action: "aceptar" });
 });
+
+test("abre el panel con una sesión cuyo perfil no tiene nombre", async ({ page }) => {
+  await mockBackend(page, { authenticated: true, missingProfileName: true });
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Mi temporada" })).toBeVisible({ timeout: 5000 });
+  await expect(page.getByRole("button", { name: /Presidente QA/ })).toBeVisible();
+});
