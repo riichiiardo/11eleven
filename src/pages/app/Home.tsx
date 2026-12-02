@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { rpc } from "@/infrastructure/supabase/client";
+import { evaluateCompetitionLineup, type CompetitionFormation } from "@/lib/competition-lineup";
+import { useEffect, useState } from "react";
 import { api } from "@/services/backend/api";
 import type { AppStateView, MarketPlayerView } from "@/domain/appTypes";
-import { formatMoney, TOURNAMENT_STATUS_META } from "@/domain/rulesEngine";
+import { FORMATIONS, formatMoney, TOURNAMENT_STATUS_META } from "@/domain/rulesEngine";
 import { useNavigate, Link } from "react-router";
-import { useDashboardState } from "./use-dashboard-state";
+import { useDashboardState, useVerifiedSeason } from "./use-dashboard-state";
 import { relativeTime } from "@/lib/errors";
 import { useNow } from "@/hooks/use-tournament";
 import { useQuery } from "@/services/backend/react";
@@ -42,6 +44,7 @@ import { DashboardUnavailable } from "./DashboardUnavailable";
 
 export default function Home({ state: directState }: { state?: AppStateView }) {
   const contextState = useDashboardState();
+  const verifiedSeason = useVerifiedSeason();
   const state = directState ?? contextState;
   const navigate = useNavigate();
   const now = useNow(30000);
@@ -61,6 +64,18 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
   // nationalities: string[] }. The leader board only consumes the player array.
   const featured = featuredView ? (featuredView.players ?? []) : undefined;
   const negotiations = useQuery(api.market.overview);
+  const clubId = state?.club?.id;
+  const [lineups, setLineups] = useState<{ clubId: string; rows: CompetitionFormation[] | null }>();
+
+  useEffect(() => {
+    if (!clubId) return;
+    let active = true;
+    rpc<CompetitionFormation[]>("formation_competitions")
+      .then((rows) => { if (active) setLineups({ clubId, rows }); })
+      .catch(() => { if (active) setLineups({ clubId, rows: null }); });
+    return () => { active = false; };
+  }, [clubId]);
+
 
   if (!state) return <DashboardUnavailable title="Inicio" />;
 
@@ -139,15 +154,15 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
             <div className="rounded-xl border bg-muted/40 p-3">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                 <Trophy className="size-3.5" aria-hidden="true" />
-                Jornada {tournament.currentMatchday}
+                {verifiedSeason?.round ? `Jornada ${verifiedSeason.round} verificada` : nextEvent ? `Jornada ${tournament.currentMatchday}` : "Calendario"}
               </p>
               <p className="mt-1 truncate text-sm font-semibold">
-                {nextEvent?.rivalName
+                {verifiedSeason ? verifiedSeason.name : nextEvent?.rivalName
                   ? `${club.shortName} vs ${nextEvent.rivalShortName}`
                   : "Calendario en preparación"}
               </p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                {nextEvent
+                {verifiedSeason ? `${verifiedSeason.matches} partidos verificados` : nextEvent
                   ? new Date(nextEvent.kickoffAt).toLocaleString("es-ES", {
                       weekday: "short",
                       day: "2-digit",
@@ -239,21 +254,47 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
           <span aria-hidden="true" className="h-4 w-1 rounded-full bg-gold" />
           Qué debo hacer
         </h2>
-        {state.actions.length === 0 ? (
-          <div className="card-soft flex items-center gap-3 p-4">
-            <CheckCircle2 aria-hidden="true" className="size-5 text-emerald-600" />
-            <p className="text-sm">
-              Todo en orden. Tu plantilla y tu once cumplen el reglamento: {stats.size}/
-              {rules.squadSize} jugadores
-              {nextEvent
-                ? ` y la alineación se cierra en ${Math.max(
-                    0,
-                    Math.round((nextEvent.lockAt - now) / 3600000),
-                  )} h.`
-                : "."}
-            </p>
-          </div>
+        {!lineups || lineups.clubId !== club.id ? (
+          <p className="text-sm text-muted-foreground" role="status">Comprobando los onces por competición…</p>
+        ) : lineups.rows === null ? (
+          <p className="text-sm text-muted-foreground" role="status">No se pudieron comprobar los onces. Revisa Formación.</p>
+        ) : lineups.rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Tu club aún no tiene competiciones asignadas.</p>
         ) : (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {lineups.rows.map((entry) => {
+              const lineup = entry.lineup;
+              const evaluation = lineup && Object.prototype.hasOwnProperty.call(FORMATIONS, lineup.formation)
+                ? evaluateCompetitionLineup(state, lineup, entry)
+                : null;
+              const incomplete = !evaluation || evaluation.starters.length !== 11;
+              const missing = lineup && evaluation
+                ? FORMATIONS[lineup.formation].slots.filter((slot) => {
+                    const id = lineup.slots.find((assignment) => assignment.slotId === slot.id)?.playerId;
+                    return !id || !state.squad.some((player) => player.playerId === id);
+                  })
+                : [];
+              return (
+                <li key={entry.id} className="card-soft flex items-center justify-between gap-3 p-4">
+                  <div>
+                    <p className="text-sm font-bold">Once para {entry.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {!evaluation ? "Sin once guardado" : evaluation.valid ? "Once completo y válido"
+                        : incomplete ? `${evaluation.starters.length} de 11 titulares. Falta: ${missing.map(({ label }) => label).join(", ")}.`
+                        : evaluation.checks.find(({ passed }) => !passed)?.detail}
+                    </p>
+                  </div>
+                  <Button asChild variant="outline">
+                    <Link to={`/dashboard/formacion?competicion=${encodeURIComponent(entry.id)}`}>
+                      {incomplete ? "Completar once" : "Ver once"}
+                    </Link>
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {state.actions.length > 0 && (
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {state.actions.map((action) => (
               <li key={action.id}>
@@ -348,7 +389,7 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
         <div className="flex flex-col gap-5">
           <SectionCard title="Próximos eventos" icon={CalendarClock}>
             <ul className="flex flex-col gap-3">
-              <EventRow
+              {nextEvent && <EventRow
                 icon={Trophy}
                 title={`Jornada ${tournament.currentMatchday}`}
                 detail={
@@ -364,7 +405,7 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
                       })
                     : "—"
                 }
-              />
+              />}
               <EventRow
                 icon={CalendarClock}
                 title="Cierre de alineación"
@@ -405,7 +446,12 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
             icon={Trophy}
             action={{ label: "Ver resultados", to: "/dashboard/competicion" }}
           >
-            {!competition.available ? (
+            {verifiedSeason ? (
+              <p className="text-sm">
+                {verifiedSeason.name}
+                {verifiedSeason.leader && ` · Líder: ${verifiedSeason.leader.team} (${verifiedSeason.leader.points} pts)`}
+              </p>
+            ) : !competition.available ? (
               <p className="text-sm text-muted-foreground">
                 El calendario todavía no se ha generado. Aquí verás la tabla, tu
                 último resultado y tu próximo partido en cuanto arranque la

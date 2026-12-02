@@ -1,3 +1,4 @@
+import { useVerifiedSeason } from "@/pages/app/use-dashboard-state";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router";
@@ -273,6 +274,7 @@ export function AppShell({
   state: AppStateView | null | undefined;
   children: ReactNode;
 }) {
+  const verifiedSeason = useVerifiedSeason();
   if (!state) return <AppLoading />;
   const tournament = state.tournament;
   const statusMeta = tournament ? TOURNAMENT_STATUS_META[tournament.status] : null;
@@ -359,8 +361,11 @@ export function AppShell({
               <div className="min-w-0">
                 <p className="display truncate text-sm">{tournament?.name}</p>
                 <p className="truncate text-[11px] text-muted-foreground">
-                  {tournament?.season} · Jornada {tournament?.currentMatchday} de{" "}
-                  {tournament?.totalMatchdays}
+                  {verifiedSeason
+                    ? `${verifiedSeason.name} · ${verifiedSeason.season}${verifiedSeason.round ? ` · Jornada ${verifiedSeason.round}` : ""}`
+                    : tournament?.totalMatchdays
+                      ? `${tournament.season} · Jornada ${tournament.currentMatchday} de ${tournament.totalMatchdays}`
+                      : tournament?.season}
                 </p>
               </div>
               {statusMeta ? (

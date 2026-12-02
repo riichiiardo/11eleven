@@ -164,7 +164,7 @@ export default function Draft() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="display text-2xl">Draft</h1>
           <DraftStatusPill status={summary?.status ?? null} />
-          {summary && summary.status !== null ? (
+          {summary && (summary.status === "en_curso" || summary.status === "pausado") ? (
             <Badge variant="outline">
               Ronda {summary.round} de {summary.totalRounds}
             </Badge>

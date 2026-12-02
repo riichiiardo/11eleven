@@ -1,6 +1,6 @@
 import { rpc } from "@/infrastructure/supabase/client";
 import { errorMessage } from "@/lib/errors";
-import type { CompetitionFormation } from "./Formation";
+import type { CompetitionFormation } from "@/lib/competition-lineup";
 import { SoldPlayerDialog } from "@/components/eleven/SoldPlayerDialog";
 import { AvailabilityWithdrawalDialog } from "@/components/eleven/AvailabilityWithdrawalDialog";
 import { useEffect, useState } from "react";

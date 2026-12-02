@@ -1,3 +1,5 @@
+import { CompetitionReportForm } from "@/components/eleven/admin/CompetitionReportForm";
+import { useVerifiedSeason } from "./use-dashboard-state";
 import { UniverseSettings } from "@/components/eleven/admin/UniverseSettings";
 import { DraftReservedPlayers } from "@/components/eleven/admin/DraftReservedPlayers";
 import { PresidentAccountDialog } from "@/components/eleven/admin/PresidentAccountDialog";
@@ -249,6 +251,7 @@ export default function Admin() {
         </TabsContent>
 
         <TabsContent value="jornadas" className="flex flex-col gap-5">
+          <CompetitionReportForm key={overview.tournament.id} />
           <CompetitionPanel overview={overview} />
         </TabsContent>
 
@@ -948,6 +951,7 @@ function CompetitionPanel({ overview }: { overview: AdminOverviewView }) {
     (group) => group.status === "en_curso",
   );
   const leader = competition.leader;
+  const verifiedSeason = useVerifiedSeason();
   const [reportMatchday, setReportMatchday] = useState(
     String(competition.currentMatchday),
   );
@@ -958,6 +962,15 @@ function CompetitionPanel({ overview }: { overview: AdminOverviewView }) {
 
   return (
     <>
+      {verifiedSeason ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard label="Competición" value={verifiedSeason.name} hint={verifiedSeason.season} />
+          <MetricCard label="Última jornada verificada" value={String(verifiedSeason.round ?? "—")} />
+          <MetricCard label="Partidos verificados" value={String(verifiedSeason.matches)} />
+          <MetricCard label="Líder" value={verifiedSeason.leader?.team ?? "—"}
+            hint={verifiedSeason.leader ? `${verifiedSeason.leader.points} pts` : undefined} />
+        </div>
+      ) : (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           label="Jornada en curso"
@@ -990,7 +1003,10 @@ function CompetitionPanel({ overview }: { overview: AdminOverviewView }) {
           hint={`${overview.tournament?.season ?? "—"} · cierre de jornada manual`}
         />
       </div>
+      )}
 
+      {verifiedSeason && !competition.available ? null : (
+        <div className="flex flex-col gap-5">
       <SectionCard
         title={`Cerrar jornada ${competition.currentMatchday}`}
         icon={Swords}
@@ -1137,6 +1153,8 @@ function CompetitionPanel({ overview }: { overview: AdminOverviewView }) {
           </p>
         )}
       </SectionCard>
+        </div>
+      )}
     </>
   );
 }

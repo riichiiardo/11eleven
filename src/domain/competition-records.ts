@@ -76,3 +76,30 @@ export type RecordedCompetition = {
     redCards: number | null;
   }[];
 };
+
+
+export function selectVerifiedCompetition(archive: RecordedCompetition[] | null | undefined) {
+  return archive?.find((item) => item.slug === "primera" && item.verifiedMatches > 0)
+    ?? archive?.find((item) => item.verifiedMatches > 0);
+}
+
+export function summarizeVerifiedSeason(archive: RecordedCompetition[] | null | undefined) {
+  const competition = selectVerifiedCompetition(archive);
+  if (!competition) return null;
+  const round = latestVerifiedRound(competition);
+  return {
+    name: competition.name,
+    season: competition.season,
+    round,
+    leader: competition.standings[0] ?? null,
+    matches: competition.verifiedMatches,
+  };
+}
+
+
+export function latestVerifiedRound(competition: RecordedCompetition) {
+  return competition.matches.reduce(
+    (latest, match) => match.verified ? Math.max(latest, match.round ?? 0) : latest,
+    0,
+  ) || null;
+}
