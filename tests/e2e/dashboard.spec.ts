@@ -159,3 +159,16 @@ test("un coadministrador consulta el once del equipo por competición", async ({
   await expect(dialog.getByText("El equipo aún no ha guardado una formación para Champions.")).toBeVisible();
   expect(calls.find(({ rpc }) => rpc === "admin_team_formations")?.data).toEqual({ p_club_id: id(20) });
 });
+
+test("Plantilla muestra de entrada el LI y la banca guardados en Champions", async ({ page }) => {
+  await mockBackend(page, { authenticated: true, squadChampions: true });
+  await page.goto("/dashboard/club/plantilla");
+  const picker = page.getByRole("combobox", { name: "Competición", exact: true });
+  await expect(picker).toHaveValue(id(32));
+  const field = page.getByRole("tabpanel", { name: "Vista campo" });
+  await expect(field.getByText(/Lateral izquierdo.*Jugador QA/)).toHaveCount(1);
+  await expect(field.getByRole("button", { name: /Suplente Champions QA/ })).toBeVisible();
+  await picker.selectOption({ label: "Primera" });
+  await expect(field.getByText("No hay una formación guardada para Primera.")).toBeVisible();
+  await expect(field.getByRole("button", { name: /Suplente Champions QA/ })).toHaveCount(0);
+});

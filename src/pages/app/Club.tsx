@@ -1,9 +1,7 @@
-import { rpc } from "@/infrastructure/supabase/client";
-import { errorMessage } from "@/lib/errors";
-import type { CompetitionFormation } from "@/lib/competition-lineup";
+import { useClubFormations } from "@/hooks/use-club-formations";
 import { SoldPlayerDialog } from "@/components/eleven/SoldPlayerDialog";
 import { AvailabilityWithdrawalDialog } from "@/components/eleven/AvailabilityWithdrawalDialog";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DraftPrelist } from "@/components/eleven/DraftPrelist";
 import type { AppStateView } from "@/domain/appTypes";
 import { FORMATIONS, formatMoney } from "@/domain/rulesEngine";
@@ -142,7 +140,7 @@ export default function Club({ state: directState }: { state?: AppStateView }) {
       </section>
 
       <div className="grid gap-5 xl:grid-cols-3">
-        <ClubFormation key={club.id} squad={state.squad} />
+        <ClubFormation key={club.id} squad={state.squad} clubId={club.id} tournamentId={state.tournament?.id} />
 
         <div className="flex flex-col gap-5">
           <SectionCard title="Distribución por posición" icon={Users}>
@@ -262,27 +260,14 @@ export default function Club({ state: directState }: { state?: AppStateView }) {
   );
 }
 
-function ClubFormation({ squad }: { squad: AppStateView["squad"] }) {
+function ClubFormation({ squad, clubId, tournamentId }: {
+  squad: AppStateView["squad"];
+  clubId: string;
+  tournamentId?: string;
+}) {
   const navigate = useNavigate();
-  const [options, setOptions] = useState<CompetitionFormation[]>();
   const [selected, setSelected] = useState("");
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    rpc<CompetitionFormation[]>("formation_competitions").then(
-      (rows) => {
-        if (active) setOptions(rows);
-      },
-      (cause) => {
-        if (active) setError(errorMessage(cause));
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [attempt]);
+  const { options, error, retry } = useClubFormations(clubId, tournamentId);
 
   const competition =
     options?.find((item) => item.id === selected) ??
@@ -305,10 +290,7 @@ function ClubFormation({ squad }: { squad: AppStateView["squad"] }) {
           <p role="alert">{error}</p>
           <Button
             variant="outline"
-            onClick={() => {
-              setError("");
-              setAttempt((n) => n + 1);
-            }}
+            onClick={retry}
           >
             Reintentar
           </Button>
