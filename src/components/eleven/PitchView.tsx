@@ -23,6 +23,7 @@ export function PitchView({
   highlight,
   onSlotClick,
   caption,
+  showAge = false,
   className,
 }: {
   formation: FormationCode;
@@ -33,6 +34,7 @@ export function PitchView({
   highlight?: { valid: Set<string>; invalid: Set<string> };
   onSlotClick?: (slotId: string) => void;
   caption?: string;
+  showAge?: boolean;
   className?: string;
 }) {
   const definition = FORMATIONS[formation];
@@ -105,6 +107,7 @@ export function PitchView({
               "",
           );
           const isCaptain = player && player.playerId === captainId;
+          const age = showAge && player && player.age > 0 ? player.age : null;
           const state = highlight
             ? highlight.valid.has(slot.id)
               ? "valid"
@@ -121,7 +124,7 @@ export function PitchView({
               onClick={() => onSlotClick?.(slot.id)}
               aria-label={
                 player
-                  ? `${player.name}, ${POSITION_LABEL[player.position]}, OVR ${player.ovr}. Ocupa la posición ${slot.role ?? slot.label}.`
+                  ? `${player.name}, ${POSITION_LABEL[player.position]}${age === null ? "" : `, ${age} años`}, OVR ${player.ovr}. Ocupa la posición ${slot.role ?? slot.label}.`
                   : `Posición ${slot.role ?? POSITION_LABEL[slot.label]} vacía.`
               }
               className={cn(
@@ -159,7 +162,7 @@ export function PitchView({
                     {lastNameOf(player.name)}
                   </span>
                   <span className="text-xs font-semibold uppercase tracking-wide text-white/75">
-                    {slot.role ?? slot.label}
+                    {slot.role ?? slot.label}{age === null ? null : ` · ${age}`}
                   </span>
                 </>
               ) : (
