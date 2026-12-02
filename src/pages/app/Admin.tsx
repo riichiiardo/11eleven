@@ -3,12 +3,29 @@ import { lazy, Suspense } from "react";
 import type { AppStateView } from "@/domain/appTypes";
 import { api } from "@/services/backend/api";
 import { useQuery } from "@/services/backend/react";
-import { useNavigate, useOutletContext, useSearchParams } from "react-router";
+import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router";
 import { SectionCard } from "@/components/eleven/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Crown, Loader2, ScrollText, ShieldCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  ArrowRight, CalendarDays, Crown, Database, Gavel, LayoutList, Loader2,
+  ScrollText, Settings2, ShieldAlert, ShieldCheck, ShoppingBag, Trophy, UsersRound, Zap,
+} from "lucide-react";
+
+const AREA_ICONS = {
+  jornadas: CalendarDays,
+  mercado: ShoppingBag,
+  draft: Zap,
+  plantillas: LayoutList,
+  torneo: Settings2,
+  reglas: Gavel,
+  premios: Trophy,
+  catalogo: Database,
+  presidentes: UsersRound,
+  auditoria: ScrollText,
+  riesgo: ShieldAlert,
+};
 
 // The Rules route and Administration share the same parametrizable editor.
 
@@ -179,13 +196,19 @@ export default function Admin() {
   const activeTab =
     tabs.find((tab) => tab.id === selected)?.id ??
     (can("configuracion") ? "torneo" : tabs[0]?.id);
+  const activeArea = areas.find((area) => area.tabs.some((tab) => tab.id === activeTab));
+  const activeLabel = tabs.find((tab) => tab.id === activeTab)?.label;
   const phase = phaseIndex(overview.tournament.status);
   const recommendation = phase === null ? null : PHASES[phase];
 
-  function selectTab(tab: string) {
+  function paramsForTab(tab: string) {
     const next = new URLSearchParams(params);
     next.set("tab", tab);
-    setParams(next);
+    return next;
+  }
+
+  function selectTab(tab: string) {
+    setParams(paramsForTab(tab));
   }
 
   return (
@@ -247,131 +270,169 @@ export default function Admin() {
           )}
       </section>
 
-      <Suspense fallback={<p role="status">Cargando sección…</p>}>
-        {activeTab ? (
-          <Tabs
-            value={activeTab}
-            onValueChange={selectTab}
-            className="flex flex-col gap-4"
-          >
-            <label className="grid gap-1 text-sm font-semibold md:hidden">
-              Sección administrativa
-              <select
-                value={activeTab}
-                onChange={(event) => selectTab(event.target.value)}
-                className="min-h-11 rounded-md border bg-card px-3"
-              >
-                {areas.map((area) => (
-                  <optgroup key={area.label} label={area.label}>
-                    {area.tabs.map((tab) => (
-                      <option key={tab.id} value={tab.id}>
-                        {tab.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-            <TabsList className="hidden h-auto w-full items-stretch gap-3 bg-transparent p-0 md:grid md:grid-cols-2 xl:grid-cols-3">
+      {activeTab ? (
+        <div className="flex flex-col gap-4">
+          <label className="grid gap-1 text-sm font-semibold md:hidden">
+            Sección administrativa
+            <select
+              value={activeTab}
+              onChange={(event) => selectTab(event.target.value)}
+              className="min-h-11 rounded-md border bg-card px-3"
+            >
               {areas.map((area) => (
-                <div
-                  key={area.label}
-                  className="card-soft flex min-w-0 flex-1 flex-col gap-2 p-3"
-                >
-                  <p className="text-xs font-semibold text-muted-foreground">
-                    {area.label}
-                  </p>
-                  <div className="flex flex-wrap gap-1">
-                    {area.tabs.map((tab) => (
-                      <TabsTrigger
-                        key={tab.id}
-                        value={tab.id}
-                        className="min-h-10 flex-none border"
-                      >
-                        {tab.label}
-                      </TabsTrigger>
-                    ))}
-                  </div>
-                </div>
+                <optgroup key={area.label} label={area.label}>
+                  {area.tabs.map((tab) => (
+                    <option key={tab.id} value={tab.id}>
+                      {tab.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
-            </TabsList>
-
-            <TabsContent value="torneo" className="flex flex-col gap-5">
-              <TournamentPanel overview={overview} />
-              {overview.tournament ? (
-                <CompetitionCard tournament={overview.tournament} />
-              ) : null}
-            </TabsContent>
-
-            <TabsContent value="reglas" className="flex flex-col gap-5">
-              <RulesEditor
-                rules={overview.rules}
-                isAdmin={true}
-                universe={overview.tournament?.name ?? "Universo"}
-              />
-            </TabsContent>
-
-            <TabsContent value="premios" className="flex flex-col gap-5">
-              <PrizesPanel overview={overview} />
-            </TabsContent>
-
-            <TabsContent value="presidentes" className="flex flex-col gap-5">
-              <PresidentsPanel
-                overview={overview}
-                isPrincipal={state.adminRole === "principal"}
-              />
-            </TabsContent>
-
-            <TabsContent value="plantillas">
-              {can("calendario") && <CompetitionEnrollment />}
-              {can("jugadores") && <ClubRosters />}
-            </TabsContent>
-            <TabsContent value="mercado" className="flex flex-col gap-5">
-              <MarketPanel overview={overview} />
-            </TabsContent>
-
-            <TabsContent value="draft" className="flex flex-col gap-5">
-              <DraftReviews />
-              <DraftPanel overview={overview} />
-            </TabsContent>
-
-            <TabsContent value="jornadas" className="flex flex-col gap-5">
-              <CompetitionReportForm key={overview.tournament.id} />
-              <CompetitionPanel overview={overview} />
-            </TabsContent>
-
-            <TabsContent value="auditoria" className="flex flex-col gap-5">
-              <ChatModerationQueue
-                key={overview.tournament.id}
-                tournamentId={overview.tournament.id}
-              />
-              <SectionCard
-                title="Registro de auditoría"
-                icon={ScrollText}
-                bodyClassName="p-0"
+            </select>
+          </label>
+          <nav
+            aria-label="Secciones administrativas"
+            className="hidden h-auto w-full items-start justify-start gap-3 bg-transparent p-0 md:grid md:grid-cols-2 xl:grid-cols-3"
+          >
+            {areas.map((area) => (
+              <div
+                key={area.label}
+                role="group"
+                aria-label={area.label}
+                className="rounded-xl border bg-card p-3"
               >
-                <AuditList entries={overview.activity} />
-              </SectionCard>
-            </TabsContent>
+                <h2 className="mb-2 px-1 text-sm font-semibold text-foreground">
+                  {area.label}
+                </h2>
+                <div className="grid gap-1.5">
+                  {area.tabs.map((tab) => {
+                    const Icon = AREA_ICONS[tab.id as keyof typeof AREA_ICONS];
+                    return (
+                      <Link
+                        key={tab.id}
+                        to={{ search: `?${paramsForTab(tab.id)}` }}
+                        aria-current={activeTab === tab.id ? "page" : undefined}
+                        className={cn(
+                          "flex min-h-11 w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                          activeTab === tab.id
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-accent",
+                        )}
+                      >
+                        <Icon aria-hidden="true" className="size-4 shrink-0" />
+                        <span className="min-w-0 flex-1">{tab.label}</span>
+                        <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
 
-            <TabsContent value="catalogo" className="flex flex-col gap-5">
-              {can("mercado") && <SigningEligibility />}
-              {can("jugadores") && <CatalogPanel />}
-            </TabsContent>
-            <TabsContent value="riesgo" className="flex flex-col gap-5">
-              <RiskPanel
-                overview={overview}
-                isPrincipal={isPrincipal}
-                userId={state.user?.id}
-              />
-            </TabsContent>
-          </Tabs>
-        ) : (
-          <p role="status">
-            Tu rol es de solo lectura y no tiene secciones operativas asignadas.
-          </p>
-        )}
-      </Suspense>
+          <div className="border-b pb-3">
+            <p className="text-sm font-medium text-muted-foreground">{activeArea?.label}</p>
+            <h2 className="display text-xl">{activeLabel}</h2>
+          </div>
+          <Suspense fallback={<p role="status">Cargando sección…</p>}>
+            {activeTab === "torneo" && (
+              <div className="flex flex-col gap-5">
+                <TournamentPanel overview={overview} />
+                {overview.tournament ? (
+                  <CompetitionCard tournament={overview.tournament} />
+                ) : null}
+              </div>
+            )}
+
+            {activeTab === "reglas" && (
+              <div className="flex flex-col gap-5">
+                <RulesEditor
+                  rules={overview.rules}
+                  isAdmin={true}
+                  universe={overview.tournament?.name ?? "Universo"}
+                />
+              </div>
+            )}
+
+            {activeTab === "premios" && (
+              <div className="flex flex-col gap-5">
+                <PrizesPanel overview={overview} />
+              </div>
+            )}
+
+            {activeTab === "presidentes" && (
+              <div className="flex flex-col gap-5">
+                <PresidentsPanel
+                  overview={overview}
+                  isPrincipal={state.adminRole === "principal"}
+                />
+              </div>
+            )}
+
+            {activeTab === "plantillas" && (
+              <div>
+                {can("calendario") && <CompetitionEnrollment />}
+                {can("jugadores") && <ClubRosters />}
+              </div>
+            )}
+            {activeTab === "mercado" && (
+              <div className="flex flex-col gap-5">
+                <MarketPanel overview={overview} />
+              </div>
+            )}
+
+            {activeTab === "draft" && (
+              <div className="flex flex-col gap-5">
+                <DraftReviews />
+                <DraftPanel overview={overview} />
+              </div>
+            )}
+
+            {activeTab === "jornadas" && (
+              <div className="flex flex-col gap-5">
+                <CompetitionReportForm key={overview.tournament.id} />
+                <CompetitionPanel overview={overview} />
+              </div>
+            )}
+
+            {activeTab === "auditoria" && (
+              <div className="flex flex-col gap-5">
+                <ChatModerationQueue
+                  key={overview.tournament.id}
+                  tournamentId={overview.tournament.id}
+                />
+                <SectionCard
+                  title="Registro de auditoría"
+                  icon={ScrollText}
+                  bodyClassName="p-0"
+                >
+                  <AuditList entries={overview.activity} />
+                </SectionCard>
+              </div>
+            )}
+
+            {activeTab === "catalogo" && (
+              <div className="flex flex-col gap-5">
+                {can("mercado") && <SigningEligibility />}
+                {can("jugadores") && <CatalogPanel />}
+              </div>
+            )}
+            {activeTab === "riesgo" && (
+              <div className="flex flex-col gap-5">
+                <RiskPanel
+                  overview={overview}
+                  isPrincipal={isPrincipal}
+                  userId={state.user?.id}
+                />
+              </div>
+            )}
+          </Suspense>
+        </div>
+      ) : (
+        <p role="status">
+          Tu rol es de solo lectura y no tiene secciones operativas asignadas.
+        </p>
+      )}
     </div>
   );
 }
