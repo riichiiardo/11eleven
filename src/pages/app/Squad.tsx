@@ -62,7 +62,7 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
             {stats.size} jugadores · {formatMoney(stats.totalValue)} · OVR medio{" "}
             {stats.averageOvr} · edad media {stats.averageAge}
           </p>
-          <p className="mt-1 inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <Sparkles className="size-3.5" aria-hidden="true" />
             Datos de origen: {FC_VERSION}
           </p>
@@ -121,19 +121,19 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
               />
               <dl className="mt-4 grid grid-cols-3 gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                  <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     Valor del XI
                   </dt>
                   <dd className="num font-bold">{formatMoney(startersValue)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                  <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     Titulares
                   </dt>
                   <dd className="num font-bold">{starters.length} / 11</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                  <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     Banquillo
                   </dt>
                   <dd className="num font-bold">{bench.length}</dd>
@@ -161,7 +161,7 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
                         <span className="block truncate text-sm font-semibold">
                           {player.name}
                         </span>
-                        <span className="block truncate text-[11px] text-muted-foreground">
+                        <span className="block truncate text-xs text-muted-foreground">
                           {player.position} · {formatMoney(player.value)}
                         </span>
                       </span>

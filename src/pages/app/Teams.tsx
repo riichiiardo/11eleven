@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { api } from "@/services/backend/api";
 import type { AppStateView, ClubView, TeamSquadView } from "@/domain/appTypes";
 import { formatMoney, POSITION_LABEL } from "@/domain/rulesEngine";
+import { competitionLabel } from "@/domain/display-format";
 import { useQuery } from "@/services/backend/react";
 import { useOutletContext } from "react-router";
 import { SectionCard, StatTile } from "@/components/eleven/SectionCard";
@@ -71,7 +72,7 @@ function XiChips({ team }: { team: TeamSquadView }) {
         >
           <OvrBadge ovr={slot.ovr} />
           <span className="max-w-[10rem] truncate font-semibold">{slot.name}</span>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {POSITION_LABEL[slot.position]}
           </span>
         </span>
@@ -148,8 +149,8 @@ function TeamSquadDialog({
             </DialogTitle>
             <DialogDescription>
               {club.presidentNickname
-                ? `Presidente ${club.presidentNickname} · ${club.league}`
-                : `Bot · pendiente de presidente · ${club.league}`}
+                ? `Presidente ${club.presidentNickname} · ${competitionLabel(club.league)}`
+                : `Bot · pendiente de presidente · ${competitionLabel(club.league)}`}
             </DialogDescription>
           </DialogHeader>
         ) : null}
@@ -259,7 +260,7 @@ function CompareTable({
           </TableBody>
         </Table>
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">
+      <p className="mt-2 text-xs text-muted-foreground">
         En verde se resalta el mejor valor de cada métrica.
       </p>
     </SectionCard>
@@ -423,20 +424,20 @@ export default function Teams() {
                   <p className="flex items-center gap-2 truncate text-sm font-bold">
                     {club.name}
                     {myClub && club.id === myClub.id ? (
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-primary">
                         Mi club
                       </span>
                     ) : null}
                     {!club.presidentNickname ? (
-                      <span className="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                      <span className="rounded bg-gold/15 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
                         Bot
                       </span>
                     ) : null}
                   </p>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p className="truncate text-xs text-muted-foreground">
                     {club.presidentNickname
-                      ? `${club.presidentNickname} · ${club.league}`
-                      : club.league}
+                      ? `${club.presidentNickname} · ${competitionLabel(club.league)}`
+                      : competitionLabel(club.league)}
                     {" · "}
                     {club.rosterSize} jugadores · OVR {club.averageOvr}
                   </p>

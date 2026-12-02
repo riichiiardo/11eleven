@@ -1,0 +1,140 @@
+import type { Page } from "@playwright/test";
+import { DEFAULT_RULES, FORMATIONS, autoLineup, computeSquadStats } from "../../src/domain/rulesEngine";
+
+export const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+export const token = "ab".repeat(32);
+export const tournament = {
+  id: id(11), name: "Universo QA", season: "2026", status: "inscripciones",
+  statusLabel: "Inscripciones", statusHint: "", currentMatchday: 1, totalMatchdays: 0, marketOpen: true,
+};
+export const club = {
+  id: id(20), name: "Club QA", shortName: "QA", country: "España", league: "Primera",
+  colorPrimary: "#0b1a30", colorSecondary: "#ffffff",
+};
+const user = {
+  id: id(1), aud: "authenticated", role: "authenticated", email: "president@example.invalid",
+  app_metadata: { provider: "email", providers: ["email"] }, user_metadata: {}, created_at: "2026-01-01T00:00:00Z",
+};
+const profile = { id: user.id, email: user.email, name: "Presidente QA", nickname: "Presidente QA", image: null };
+
+function session() {
+  const expires_at = Math.floor(Date.now() / 1000) + 3600;
+  const encoded = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  return {
+    access_token: `${encoded({ alg: "HS256", typ: "JWT" })}.${encoded({ sub: user.id, exp: expires_at, role: "authenticated" })}.test`,
+    refresh_token: "test-refresh", expires_at, expires_in: 3600, token_type: "bearer", user,
+  };
+}
+
+const code = "4-2-3-1";
+const squad = FORMATIONS[code].slots.map((slot, index) => {
+  const position = slot.accepts[0];
+  return {
+    squadPlayerId: id(100 + index), playerId: id(200 + index), name: `Jugador QA ${index + 1}`,
+    position, positions: [position], group: slot.group, ovr: 80, age: 19,
+    nationality: "España", value: 1000000, availability: "neutro",
+  };
+});
+const rules = { ...DEFAULT_RULES, squadSize: squad.length, budget: 500000000, minClubNationXi: 0 };
+const competition = { available: false, leader: null, previousMatch: null, myMatch: null, matchdays: [], standings: [], currentMatchday: 1, totalMatchdays: 0 };
+const market = { open: true, freeAgents: 0, received: 0, sent: 0, reserved: 0, executed: 0, committedCash: 0 };
+export const competitionId = id(31);
+export const draft = {
+  status: "borrador", statusLabel: "Borrador", order: [], history: [], round: 1,
+  totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
+};
+
+export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean } = {}) {
+  const calls: { rpc: string; data: Record<string, unknown> }[] = [];
+  let joined = !options.onboarding;
+  let ownsClub = !options.onboarding;
+  let saved = false;
+  let reserved = false;
+  const offer = {
+    id: id(55), side: "recibida", bidderIsMe: false, bidderNickname: "Rival QA",
+    bidderClubName: "Club rival QA", bidderClubColors: ["#0b1a30", "#ffffff"],
+    sellerNickname: profile.nickname, sellerClubName: club.name,
+    sellerClubColors: ["#0b1a30", "#ffffff"], requested: [], offered: [], blockers: [],
+    checks: [], cash: 52580000, updatedAt: Date.now(),
+  };
+  const role = options.role ?? null;
+  if (options.authenticated) {
+    await page.addInitScript((value) => {
+      localStorage.setItem("sb-fixture-auth-token", JSON.stringify(value));
+    }, session());
+  }
+  await page.routeWebSocket("wss://fixture.supabase.co/**", (socket) => socket.close());
+  await page.route("https://**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname !== "fixture.supabase.co") return route.abort();
+    const json = (value: unknown, status = 200) => route.fulfill({
+      status, json: value, headers: { "access-control-allow-origin": "*" },
+    });
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({ status: 204, headers: {
+        "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,OPTIONS",
+        "access-control-allow-headers": "*",
+      } });
+    }
+    if (url.pathname.endsWith("/health")) return json({ ok: true });
+    if (url.pathname.endsWith("/signup")) return json({ ...user, identities: [] });
+    if (url.pathname.endsWith("/token")) return json(session());
+    if (url.pathname.endsWith("/user")) return json(user);
+    if (url.pathname.endsWith("/profiles")) return json(profile);
+    if (!url.pathname.startsWith("/rest/v1/rpc/")) return json(null, 404);
+    const rpc = url.pathname.split("/").pop()!;
+    const data = route.request().postDataJSON() ?? {};
+    calls.push({ rpc, data });
+    switch (rpc) {
+      case "preview_universe_invite": return json(data.p_token === token ? tournament.name : null);
+      case "redeem_universe_invite": joined = true; return json({ id: tournament.id, name: tournament.name });
+      case "choose_catalog_team": ownsClub = true; return json(club.id);
+      case "save_competition_match_squad": saved = true; return json(null);
+      case "tournament_state":
+        if (!joined) return json({ needsLeague: true, user: profile, leagues: [] });
+        if (!ownsClub) return json({
+          needsClub: true, user: profile, tournament, rules, isAdmin: false, leagues: [],
+          teamCatalog: [{ ...club, colors: [club.colorPrimary, club.colorSecondary], playerCount: 11, takenByMe: false, takenByOther: false }],
+        });
+        return json({
+          user: profile, needsLeague: false, needsClub: false, tournament, club, clubs: [club], leagues: [], rules,
+          president: { id: id(22), nickname: profile.nickname, clubId: club.id, isAdmin: !!role },
+          stats: computeSquadStats(squad as never), squad, budget: { initial: rules.budget, committed: 0, available: rules.budget },
+          market, competition, draft: null, actions: [], activity: [], availability: {},
+          isAdmin: !!role, adminRole: role, nextEvent: null,
+        });
+      case "formation_competitions": return json([{
+        id: competitionId, name: "Primera", ruleId: null, lineup: saved ? autoLineup(squad as never, code) : null, bench: [],
+      }]);
+      case "squad_tactics": return json({ code: "", instructions: "" });
+      case "competition_archive": return json([]);
+      case "market_search": return json({ players: [], total: 0, nationalities: [] });
+      case "market_overview": return json({
+        received: options.incomingOffer && !reserved ? [{ ...offer, status: "enviada", canRespond: true }] : [],
+        sent: [], reserved: reserved ? [{ ...offer, status: "reservada", canRespond: false }] : [], history: [],
+      });
+      case "respond_offer":
+        if (!options.incomingOffer || data.p_offer_id !== offer.id || data.p_action !== "aceptar") {
+          return json({ message: "Operación inesperada" }, 400);
+        }
+        reserved = true;
+        return json(null);
+      case "admin_overview":
+        if (!role) return json({ message: "Sin acceso" }, 403);
+        return json({
+          tournament, rules, clubs: [club], presidents: [], admins: [{ id: id(50), userId: user.id, role,
+            permissions: role === "coAdmin" ? ["calendario"] : [] }],
+          market: { open: true }, draft, competition,
+          activity: [{ id: id(54), action: "oferta.ejecutada", entity: "offers", actorName: profile.nickname,
+            detail: `Acuerdo ${id(55)} por 52580000 €.`, createdAt: Date.UTC(2026, 0, 1) }],
+        });
+      case "admin_competition_report_options":
+        return json([{ id: competitionId, name: "Primera", teams: [{ id: club.id, name: club.name }, { id: id(21), name: "Rival QA" }] }]);
+      case "admin_save_competition_report": return json({ id: id(90), version: 1 });
+      case "chat_moderation_queue": return json([]);
+      case "chat_inbox": return json({ presidentId: id(22), contacts: [], threads: [], unread: 0 });
+      default: return json(null);
+    }
+  });
+  return { calls };
+}

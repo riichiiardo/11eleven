@@ -19,7 +19,7 @@ export function DraftStatusPill({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground",
+          "inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground",
           className,
         )}
       >
@@ -33,7 +33,7 @@ export function DraftStatusPill({
     <span
       title={meta.hint}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold",
         meta.className,
         className,
       )}
@@ -82,7 +82,7 @@ export function TurnStrip({
                 : "border-border bg-card",
             )}
           >
-            <span className="num flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-[11px] font-bold text-muted-foreground">
+            <span className="num flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-bold text-muted-foreground">
               {index + 1}
             </span>
             <Crest
@@ -95,15 +95,15 @@ export function TurnStrip({
               <p className="truncate text-sm font-bold">
                 {turn.nickname}
                 {turn.isMe ? (
-                  <span className="ml-1.5 text-[11px] font-semibold uppercase tracking-wide text-primary">
+                  <span className="ml-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
                     tú
                   </span>
                 ) : null}
               </p>
-              <p className="truncate text-[11px] text-muted-foreground">
+              <p className="truncate text-xs text-muted-foreground">
                 {turn.clubName}
               </p>
-              <p className="num truncate text-[11px] text-muted-foreground">
+              <p className="num truncate text-xs text-muted-foreground">
                 {turn.picks} fichaje(s)
                 {showBudget ? ` · ${formatMoney(turn.budget)}` : ""}
                 {turn.isCurrent ? " · turno actual" : ""}

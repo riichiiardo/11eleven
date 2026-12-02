@@ -152,7 +152,7 @@ export function PrizesPanel({ overview }: { overview: AdminOverviewView }) {
               </legend>
 
               {phaseRows.length === 0 ? (
-                <p className="px-1 text-[11px] text-muted-foreground">
+                <p className="px-1 text-xs text-muted-foreground">
                   Sin premios configurados para esta fase todavía.
                 </p>
               ) : (
@@ -163,7 +163,7 @@ export function PrizesPanel({ overview }: { overview: AdminOverviewView }) {
                       className="grid gap-2 sm:grid-cols-[6rem_1fr_10rem_auto] sm:items-end"
                     >
                       <div className="flex flex-col gap-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                        <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                           Posición
                         </span>
                         <Input
@@ -178,7 +178,7 @@ export function PrizesPanel({ overview }: { overview: AdminOverviewView }) {
                         />
                       </div>
                       <div className="flex flex-col gap-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                        <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                           Nombre del premio
                         </span>
                         <Input
@@ -190,7 +190,7 @@ export function PrizesPanel({ overview }: { overview: AdminOverviewView }) {
                         />
                       </div>
                       <div className="flex flex-col gap-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                        <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                           Importe (€)
                         </span>
                         <Input
@@ -289,7 +289,7 @@ export function PrizesPanel({ overview }: { overview: AdminOverviewView }) {
             text="1) Añade los premios de la fase regular (posición 1, 2, 3…). 2) Si tu formato incluye cuadrangulares o liguillas, añade también esos premios. 3) Repite para la fase siguiente (semifinales y final). 4) Guarda: los premios quedan visibles para todos los Presidentes y no pueden editarse una vez iniciada la competición sin que Administración lo haga."
           />
         </p>
-        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
           Cada fila es posición + nombre + importe. Usa el mismo criterio de nombres en todas las
           fases para que los Presidentes entiendan de un vistazo qué se llevan al finalizar.
         </p>

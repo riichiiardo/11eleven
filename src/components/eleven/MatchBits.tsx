@@ -31,7 +31,7 @@ function ScoreChip({
       <span className="font-bold">{goals}</span>
       <span
         className={cn(
-          "ml-1 text-[11px] font-semibold",
+          "ml-1 text-xs font-semibold",
           won ? "text-brand-bright" : lost ? "text-muted-foreground" : "text-foreground/70",
         )}
       >
@@ -81,7 +81,7 @@ export function MatchCard({
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className={sideClass(fixture.home.clubId)}>
-          <span className="hidden min-w-9 text-[11px] font-semibold text-muted-foreground sm:block">
+          <span className="hidden min-w-9 text-xs font-semibold text-muted-foreground sm:block">
             {fixture.home.shortName}
           </span>
           <Crest
@@ -95,7 +95,7 @@ export function MatchCard({
 
         <div className="flex shrink-0 flex-col items-center gap-0.5">
           {showMatchday ? (
-            <span className="text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               J{fixture.matchday}
             </span>
           ) : null}
@@ -106,7 +106,7 @@ export function MatchCard({
               won={homeWon}
               lost={awayWon}
             />
-            <span className="display text-[10px] text-muted-foreground">VS</span>
+            <span className="display text-xs text-muted-foreground">VS</span>
             <ScoreChip
               goals={fixture.awayGoals}
               points={fixture.awayPoints}
@@ -125,7 +125,7 @@ export function MatchCard({
               colors={fixture.away.colors}
               size="sm"
             />
-            <span className="hidden min-w-9 text-[11px] font-semibold text-muted-foreground sm:block">
+            <span className="hidden min-w-9 text-xs font-semibold text-muted-foreground sm:block">
               {fixture.away.shortName}
             </span>
           </div>
@@ -146,7 +146,7 @@ export function MatchdayChip({ group }: { group: MatchdayGroupView }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide",
+        "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-bold uppercase tracking-wide",
         tone,
       )}
     >
@@ -170,7 +170,7 @@ export function StandingsTable({
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-sm">
         <thead>
-          <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+          <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
             <th scope="col" className="py-2 pr-2 font-semibold">#</th>
             <th scope="col" className="py-2 pr-2 font-semibold">Club</th>
             <th scope="col" className="py-2 text-center font-semibold">PJ</th>
@@ -212,7 +212,7 @@ export function StandingsTable({
                     shortName={row.clubShortName}
                     colors={row.clubColors}
                     size="sm"
-                    className="size-6 text-[8px]"
+                    className="size-6 text-xs"
                   />
                   <span className="truncate">{row.clubName}</span>
                   {row.position === 1 ? (

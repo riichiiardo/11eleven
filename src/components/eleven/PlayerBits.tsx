@@ -115,7 +115,7 @@ export function PlayerFlag({
 }
 
 const AVATAR_SIZES = {
-  xs: "size-8 text-[10px]",
+  xs: "size-8 text-xs",
   sm: "size-10 text-xs",
   md: "size-14 text-base",
   lg: "size-20 text-xl",
@@ -177,7 +177,7 @@ export function PositionPill({
     <span
       title={POSITION_LABEL[position]}
       className={cn(
-        "display inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide",
+        "display inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-bold tracking-wide",
         GROUP_ACCENT[group],
         className,
       )}
@@ -228,7 +228,7 @@ export function AvailabilityBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold",
+        "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold",
         meta.className,
         className,
       )}
@@ -292,7 +292,7 @@ export function AvailabilityPicker({
             </span>
             <span className="flex flex-col">
               <span className="text-sm font-semibold">{meta.label}</span>
-              <span className="text-[11px] leading-snug text-muted-foreground">
+              <span className="text-xs leading-snug text-muted-foreground">
                 {meta.description}
               </span>
             </span>

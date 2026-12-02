@@ -183,12 +183,12 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Ej. Liga Colombiana Fantasy 2026"
-                className="h-11 border-white/15 bg-white/10 text-white placeholder:text-white/40"
+                className="h-11 border-white/15 bg-white/10 text-white placeholder:text-white/75"
                 required
                 minLength={3}
                 maxLength={60}
               />
-              <p className="text-[11px] text-white/50">
+              <p className="text-xs text-white/75">
                 Después de crearla te llevamos directo a configurar sus reglas:
                 presupuesto, plantilla, cupos por posición y draft.
               </p>
@@ -226,11 +226,11 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 placeholder="Pega el enlace de invitación"
-                className="num h-11 border-white/15 bg-white/10 text-white placeholder:text-white/40"
+                className="num h-11 border-white/15 bg-white/10 text-white placeholder:text-white/75"
                 required
                 minLength={4}
               />
-              <p className="text-[11px] text-white/50">
+              <p className="text-xs text-white/75">
                 El Administrador de la liga comparte este enlace. Al entrar
                 eliges un equipo libre del catálogo mundial.
               </p>
@@ -257,7 +257,7 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
 
         {state.leagues.length > 0 ? (
           <section className="flex flex-col gap-3">
-            <h2 className="display text-sm uppercase tracking-[0.18em] text-white/60">
+            <h2 className="display text-sm uppercase tracking-[0.18em] text-white/75">
               Tus ligas
             </h2>
             <ul className="grid gap-3 sm:grid-cols-2">
@@ -274,7 +274,7 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="display truncate text-sm">{league.name}</p>
-                      <p className="truncate text-[11px] text-white/55">
+                      <p className="truncate text-xs text-white/75">
                         {league.season} · {league.memberCount} miembro(s)
                       </p>
                     </div>
@@ -287,7 +287,7 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
                   </div>
 
                   {league.myClubName ? (
-                    <div className="flex items-center gap-2 text-[11px] text-white/70">
+                    <div className="flex items-center gap-2 text-xs text-white/70">
                       <Crest
                         name={league.myClubName}
                         shortName={league.myClubName.slice(0, 3).toUpperCase()}
@@ -297,7 +297,7 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
                       Presides {league.myClubName}
                     </div>
                   ) : (
-                    <p className="text-[11px] text-white/55">
+                    <p className="text-xs text-white/75">
                       Sin equipo todavía: elige uno del catálogo al entrar.
                     </p>
                   )}
@@ -306,7 +306,7 @@ export default function LeagueGate({ state }: { state: NeedsLeagueState }) {
                     {league.isAdmin ? (
                       <Badge
                         variant="outline"
-                        className="border-gold/40 bg-gold/10 text-[10px] text-amber-200"
+                        className="border-gold/40 bg-gold/10 text-xs text-amber-200"
                       >
                         Administrador
                       </Badge>

@@ -25,8 +25,6 @@ const PERMISSION_LABELS: Record<string, string> = {
   mercado: "Mercado",
   draft: "Draft",
   calendario: "Calendario",
-  noticias: "Noticias",
-  ia: "IA / publicaciones",
   auditoria: "Auditoría",
 };
 
@@ -159,7 +157,7 @@ export default function Profile() {
                   maxLength={60}
                   required
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Se usa en la auditoría del torneo y en tu perfil de Presidente.
                 </p>
               </div>
@@ -177,7 +175,7 @@ export default function Profile() {
                     required
                   />
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Así te ven los demás Presidentes en el mercado y en las negociaciones.
                 </p>
               </div>
@@ -206,7 +204,7 @@ export default function Profile() {
                 Presidente
               </Badge>
               {state.isAdmin ? (
-                <Badge variant="outline" className="border-gold/40 bg-gold/15 text-amber-700 dark:text-amber-300">
+                <Badge variant="outline" className="border-gold/40 bg-gold/15 text-amber-800 dark:text-amber-300">
                   <Crown className="size-3" aria-hidden="true" />
                   {state.adminRole === "principal"
                     ? "Administrador principal"
@@ -224,7 +222,7 @@ export default function Profile() {
                 {Object.entries(PERMISSION_LABELS).map(([key, label]) => (
                   <li
                     key={key}
-                    className="rounded-md border bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                    className="rounded-md border bg-muted/50 px-2 py-0.5 text-xs font-medium text-muted-foreground"
                   >
                     {label}
                   </li>
@@ -354,17 +352,23 @@ export default function Profile() {
                         className="size-12 rounded-full bg-muted object-cover"
                       />
                     )}
-                    <span className="w-full truncate text-center text-[10px] font-semibold">
+                    <span className="w-full text-center text-xs font-semibold">
                       {coach.name}
                     </span>
                   </button>
+                  <p className="mt-1 break-words text-center text-xs text-muted-foreground">
+                    <a className="underline" href={coach.page} target="_blank" rel="noreferrer">{coach.author}</a>
+                    {" · "}
+                    {coach.licenseUrl
+                      ? <a className="underline" href={coach.licenseUrl} target="_blank" rel="noreferrer">{coach.license}</a>
+                      : coach.license === "Public domain" ? "Dominio público" : coach.license}
+                  </p>
                 </li>
               );
             })}
           </ul>
-          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-            Fotos de Wikimedia Commons bajo licencias abiertas (CC BY / CC BY-SA / dominio
-            público). Si una imagen no carga, se muestran tus iniciales.
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            La galería muestra miniaturas recortadas. Los créditos enlazan al archivo original de Wikimedia Commons.
           </p>
         </fieldset>
       </SectionCard>
@@ -387,19 +391,19 @@ export default function Profile() {
             </div>
             <dl className="num grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                   Desde
                 </dt>
                 <dd className="font-semibold">{formatDate(state.president.joinedAt)}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                   Plantilla
                 </dt>
                 <dd className="font-semibold">{state.president.squadSize} jugadores</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                   Presupuesto
                 </dt>
                 <dd className="font-semibold">{formatMoney(state.budget.available)}</dd>

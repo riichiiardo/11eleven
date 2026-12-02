@@ -496,7 +496,7 @@ function FormationEditor({
                   <p className="text-sm font-semibold">
                     Colocando a {selectedPlayer.name}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {POSITION_LABEL[selectedPlayer.position]} · OVR{" "}
                     {selectedPlayer.ovr} · posiciones resaltadas compatibles
                   </p>
@@ -581,7 +581,7 @@ function FormationEditor({
                 "Corrige los errores para guardar"
               )}
             </Button>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
               El mismo motor valida en el servidor: si algo cambia mientras
               editas, la operación se rechaza con la explicación exacta.
             </p>
@@ -646,7 +646,7 @@ function FormationEditor({
                         <span className="block truncate text-sm font-semibold">
                           {player.name}
                         </span>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                           <PositionPill
                             position={player.position}
                             group={player.group}

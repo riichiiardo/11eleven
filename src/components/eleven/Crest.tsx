@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { crestFor } from "@/lib/crests";
 
 const SIZES = {
-  sm: "size-8 text-[10px]",
+  sm: "size-8 text-xs",
   md: "size-11 text-xs",
   lg: "size-14 text-sm",
   xl: "size-20 text-lg",

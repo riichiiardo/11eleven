@@ -174,7 +174,7 @@ export function PlayerDialog({
         <div className="flex flex-col gap-4 p-5">
           {/* Facetas del FC */}
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
               Atributos del FC 27
             </p>
             <div className="mt-2 grid grid-cols-3 gap-2">
@@ -184,7 +184,7 @@ export function PlayerDialog({
                   className="rounded-lg border bg-muted/30 p-2 text-center"
                 >
                   <p className="num display text-lg leading-none font-bold">{facet.value}</p>
-                  <p className="mt-1 text-[10px] font-semibold text-muted-foreground">
+                  <p className="mt-1 text-xs font-semibold text-muted-foreground">
                     {facet.code} · {facet.label}
                   </p>
                 </div>
@@ -206,14 +206,14 @@ export function PlayerDialog({
               { term: "Situación", value: player.availability },
             ].map((item) => (
               <div key={item.term} className="rounded-lg border p-2.5">
-                <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {item.term}
                 </dt>
                 <dd className="mt-0.5 truncate text-xs font-semibold">{item.value}</dd>
               </div>
             ))}
             <div className="col-span-2 rounded-lg border bg-muted/30 p-2.5">
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Datos de origen
               </dt>
               <dd className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">

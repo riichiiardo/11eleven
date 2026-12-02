@@ -108,7 +108,7 @@ function ResultCard({ match: m }: { match: RecordedMatch }) {
       aria-label={`${m.home} contra ${m.away}`}
       className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm transition-shadow hover:shadow-md"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2.5 text-[10px] font-semibold">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2.5 text-xs font-semibold">
         <span className="text-muted-foreground">{m.stage || "Partido"}</span>
         <span
           className={cn(
@@ -127,7 +127,7 @@ function ResultCard({ match: m }: { match: RecordedMatch }) {
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-5">
         <div className="min-w-0">
           <TeamIdentity name={m.home} match />
-          <p className="mt-2 text-center text-[9px] uppercase tracking-widest text-muted-foreground sm:text-left">
+          <p className="mt-2 text-center text-xs uppercase tracking-widest text-muted-foreground sm:text-left">
             Local
           </p>
         </div>
@@ -137,16 +137,16 @@ function ResultCard({ match: m }: { match: RecordedMatch }) {
             className="num display flex min-w-20 items-center justify-center gap-2 rounded-xl bg-navy px-3 py-2.5 text-2xl font-bold text-white sm:min-w-24 sm:text-3xl"
           >
             <span>{m.homeGoals ?? "—"}</span>
-            <span className="text-base text-white/40">–</span>
+            <span className="text-base text-white/75">–</span>
             <span>{m.awayGoals ?? "—"}</span>
           </div>
-          <p className="mt-1.5 text-[9px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="mt-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             {m.verified ? "Final" : "Pendiente"}
           </p>
         </div>
         <div className="min-w-0">
           <TeamIdentity name={m.away} match away />
-          <p className="mt-2 text-center text-[9px] uppercase tracking-widest text-muted-foreground sm:text-right">
+          <p className="mt-2 text-center text-xs uppercase tracking-widest text-muted-foreground sm:text-right">
             Visitante
           </p>
         </div>
@@ -174,7 +174,7 @@ function ResultCard({ match: m }: { match: RecordedMatch }) {
             ] as [string, RecordedStat[] | null][]
           ).map(([label, rows]) => (
             <div key={label} className="rounded-lg border bg-card p-3">
-              <dt className="mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <dt className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {label}
               </dt>
               <dd>
@@ -225,7 +225,7 @@ function ResultCard({ match: m }: { match: RecordedMatch }) {
                         loading="lazy"
                         className="max-h-80 w-full object-contain"
                       />
-                      <span className="block p-2 text-[10px] font-semibold text-primary">
+                      <span className="block p-2 text-xs font-semibold text-primary">
                         Ampliar captura {index + 1}
                       </span>
                     </a>
@@ -302,7 +302,7 @@ export function RecordedResults({
           <section key={key} aria-label={group.label} className="space-y-3">
             <h3 className="display flex items-center gap-3 text-sm font-bold">
               {group.label}
-              <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">
+              <span className="rounded-full bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
                 {group.matches.length} partido(s)
               </span>
               <span className="h-px flex-1 bg-border" />
@@ -320,7 +320,7 @@ export function RecordedResults({
 
 const statCell = "num px-3 py-4 text-center text-[13px] tabular-nums";
 const headerCell =
-  "px-3 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground";
+  "px-3 py-3 text-center text-xs font-bold uppercase tracking-wider text-muted-foreground";
 export function RecordedStandings({
   competition: c,
 }: {
@@ -390,7 +390,7 @@ export function RecordedStandings({
                         i === 0 ? "Líder provisional" : `Posición ${i + 1}`
                       }
                       className={cn(
-                        "num flex size-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold",
+                        "num flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-bold",
                         i === 0
                           ? "bg-amber-500/20 text-amber-800 dark:text-amber-200"
                           : "bg-background text-muted-foreground",
@@ -449,7 +449,7 @@ export function RecordedStandings({
           </tbody>
         </table>
       </div>
-      <p className="border-t bg-muted/20 px-4 py-3 text-[10px] leading-relaxed text-muted-foreground">
+      <p className="border-t bg-muted/20 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
         PJ: jugados · G: ganados · E: empatados · P: perdidos · GF/GC: goles a
         favor/en contra · DG: diferencia. En móvil, desliza para ver todas las
         columnas.
@@ -567,7 +567,7 @@ export function RecordedPlayerStats({
           {playerMetrics.map((m) => (
             <span
               key={m.key}
-              className="rounded-full border bg-card px-3 py-1.5 text-[10px] text-muted-foreground"
+              className="rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground"
             >
               {m.label} · Sin verificar
             </span>
@@ -652,7 +652,7 @@ export function RecordedPlayerStats({
                     )}
                   >
                     <span className="flex items-center gap-3">
-                      <span className="num flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-[10px] text-primary">
+                      <span className="num flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs text-primary">
                         {p[sort] === null ? "—" : i + 1}
                       </span>
                       <span className="min-w-0 break-words">{p.name}</span>
@@ -699,7 +699,7 @@ export function RecordedPlayerStats({
             </tbody>
           </table>
         </div>
-        <p className="border-t bg-muted/20 px-4 py-3 text-[10px] text-muted-foreground">
+        <p className="border-t bg-muted/20 px-4 py-3 text-xs text-muted-foreground">
           «—» significa sin verificar; 0 es un valor confirmado. En móvil,
           desliza para consultar todas las estadísticas.
         </p>

@@ -377,7 +377,7 @@ function ReportForm({
           )}
           Guardar resultado
         </Button>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {canSave
             ? existing
               ? "Se actualizará el resultado detallado existente."
@@ -501,7 +501,7 @@ function SideColumn({
         <h4 className="display truncate text-sm">{title}</h4>
         <span
           className={cn(
-            "num rounded-md px-2 py-0.5 text-[11px] font-bold",
+            "num rounded-md px-2 py-0.5 text-xs font-bold",
             goalSum === score
               ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
               : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
@@ -513,7 +513,7 @@ function SideColumn({
 
       {/* Goals */}
       <div className="flex flex-col gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+        <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
           Goles por jugador
         </span>
         <div className="flex gap-2">
@@ -537,7 +537,7 @@ function SideColumn({
             {goalChips.map((chip) => (
               <li
                 key={chip.playerId}
-                className="flex items-center gap-1 rounded-md border bg-muted/50 px-1.5 py-1 text-[11px]"
+                className="flex items-center gap-1 rounded-md border bg-muted/50 px-1.5 py-1 text-xs"
               >
                 <span className="font-semibold">{chip.name}</span>
                 <span className="num font-bold text-primary">×{chip.count}</span>
@@ -561,13 +561,13 @@ function SideColumn({
             ))}
           </ul>
         ) : (
-          <p className="text-[11px] text-muted-foreground">Sin goles asignados todavía.</p>
+          <p className="text-xs text-muted-foreground">Sin goles asignados todavía.</p>
         )}
       </div>
 
       {/* Cards */}
       <div className="flex flex-col gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+        <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
           Tarjetas por jugador
         </span>
         <div className="grid grid-cols-2 gap-2">
@@ -603,7 +603,7 @@ function SideColumn({
             {yellowChips.map((chip) => (
               <li
                 key={`y-${chip.playerId}`}
-                className="flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-1.5 py-1 text-[11px]"
+                className="flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-1.5 py-1 text-xs"
               >
                 <span aria-hidden="true" className="size-2.5 rounded-sm bg-amber-400" />
                 <span className="font-semibold">{chip.name}</span>
@@ -621,7 +621,7 @@ function SideColumn({
             {redChips.map((chip) => (
               <li
                 key={`r-${chip.playerId}`}
-                className="flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/10 px-1.5 py-1 text-[11px]"
+                className="flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/10 px-1.5 py-1 text-xs"
               >
                 <span aria-hidden="true" className="size-2.5 rounded-sm bg-rose-600" />
                 <span className="font-semibold">{chip.name}</span>
@@ -638,13 +638,13 @@ function SideColumn({
             ))}
           </ul>
         ) : (
-          <p className="text-[11px] text-muted-foreground">Sin tarjetas registradas.</p>
+          <p className="text-xs text-muted-foreground">Sin tarjetas registradas.</p>
         )}
       </div>
 
       {/* Injuries */}
       <div className="flex flex-col gap-2">
-        <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+        <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
           <Stethoscope className="size-3" aria-hidden="true" />
           Lesiones (jugador + duración)
         </span>
@@ -679,7 +679,7 @@ function SideColumn({
             {injuryChips.map((chip) => (
               <li
                 key={chip.playerId}
-                className="flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/[0.08] px-1.5 py-1 text-[11px]"
+                className="flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/[0.08] px-1.5 py-1 text-xs"
               >
                 <span className="font-semibold">{chip.name}</span>
                 <span className="num text-muted-foreground">{chip.matchdays} jornada(s)</span>
@@ -695,11 +695,11 @@ function SideColumn({
             ))}
           </ul>
         ) : (
-          <p className="text-[11px] text-muted-foreground">Sin lesionados en este partido.</p>
+          <p className="text-xs text-muted-foreground">Sin lesionados en este partido.</p>
         )}
       </div>
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         El jugador seleccionado ahora es «{selectedName || "—"}»: úsalo para goles, tarjetas o
         lesión.
       </p>

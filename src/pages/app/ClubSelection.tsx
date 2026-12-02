@@ -154,7 +154,7 @@ export default function ClubSelection({ state }: { state: AppStateView }) {
                 Administrador de la liga
               </Badge>
             ) : null}
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/75">
               {state.teamCatalog.length} equipos ·{" "}
               {new Set(state.teamCatalog.map((t) => t.country)).size} países ·{" "}
               {new Set(state.teamCatalog.map((t) => t.league)).size} ligas
@@ -200,33 +200,33 @@ export default function ClubSelection({ state }: { state: AppStateView }) {
         <section className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-3">
             <div className="relative flex-1">
-              <Globe className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/45" aria-hidden="true" />
+              <Globe className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/75" aria-hidden="true" />
               <Input
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 placeholder="País…"
                 aria-label="Filtrar por país"
-                className="h-11 border-white/15 bg-white/10 pl-9 text-white placeholder:text-white/45"
+                className="h-11 border-white/15 bg-white/10 pl-9 text-white placeholder:text-white/75"
               />
             </div>
             <div className="relative flex-1">
-              <Flag className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/45" aria-hidden="true" />
+              <Flag className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/75" aria-hidden="true" />
               <Input
                 value={league}
                 onChange={(e) => setLeague(e.target.value)}
                 placeholder="Liga…"
                 aria-label="Filtrar por liga"
-                className="h-11 border-white/15 bg-white/10 pl-9 text-white placeholder:text-white/45"
+                className="h-11 border-white/15 bg-white/10 pl-9 text-white placeholder:text-white/75"
               />
             </div>
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/45" aria-hidden="true" />
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/75" aria-hidden="true" />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar equipo…"
                 aria-label="Buscar equipo"
-                className="h-11 border-white/15 bg-white/10 pl-9 text-white placeholder:text-white/45"
+                className="h-11 border-white/15 bg-white/10 pl-9 text-white placeholder:text-white/75"
               />
             </div>
           </div>
@@ -273,21 +273,21 @@ export default function ClubSelection({ state }: { state: AppStateView }) {
                     />
                     <div className="min-w-0">
                       <p className="display truncate text-sm text-white">{entry.name}</p>
-                      <p className="truncate text-[11px] text-white/60">
+                      <p className="truncate text-xs text-white/75">
                         {entry.league} · {entry.country}
                       </p>
                     </div>
                   </div>
 
-                  <dl className="num grid grid-cols-2 gap-2 text-[11px] text-white/70">
+                  <dl className="num grid grid-cols-2 gap-2 text-xs text-white/70">
                     <div>
-                      <dt className="uppercase tracking-wide text-white/45">Presupuesto</dt>
+                      <dt className="uppercase tracking-wide text-white/75">Presupuesto</dt>
                       <dd className="text-sm font-semibold text-white">
                         {formatMoney(rules?.budget ?? 0)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="uppercase tracking-wide text-white/45">Jugadores</dt>
+                      <dt className="uppercase tracking-wide text-white/75">Jugadores</dt>
                       <dd className="text-sm font-semibold text-white">
                         {rules?.squadSize ?? "—"}
                       </dd>
@@ -295,12 +295,12 @@ export default function ClubSelection({ state }: { state: AppStateView }) {
                   </dl>
 
                   {taken ? (
-                    <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/60">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/75">
                       <Info className="size-3.5" aria-hidden="true" />
                       {entry.takenByMe ? "Tu equipo seleccionado" : "Ya presidido por otro Presidente"}
                     </p>
                   ) : (
-                    <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
                       <CheckCircle2 className="size-3.5" aria-hidden="true" />
                       Disponible
                     </p>
@@ -350,7 +350,7 @@ export default function ClubSelection({ state }: { state: AppStateView }) {
                 />
                 <div>
                   <p className="display text-sm">{candidate.name}</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {candidate.league} · {candidate.country}
                   </p>
                 </div>
@@ -358,13 +358,13 @@ export default function ClubSelection({ state }: { state: AppStateView }) {
 
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-lg border p-3">
-                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Presupuesto
                   </dt>
                   <dd className="num mt-0.5 font-bold">{formatMoney(rules?.budget ?? 0)}</dd>
                 </div>
                 <div className="rounded-lg border p-3">
-                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Plantilla inicial
                   </dt>
                   <dd className="num mt-0.5 font-bold">
@@ -420,11 +420,11 @@ function RuleChip({
 }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/45">
+      <span className="text-xs font-bold uppercase tracking-[0.18em] text-white/75">
         {label}
       </span>
       <span className="num display text-base text-white">{value}</span>
-      {hint ? <span className="text-[11px] text-white/55">{hint}</span> : null}
+      {hint ? <span className="text-xs text-white/75">{hint}</span> : null}
     </div>
   );
 }

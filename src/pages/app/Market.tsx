@@ -264,7 +264,7 @@ export default function Market() {
               : `${players.length ? offset + 1 : 0}–${offset + players.length} de ${browseView?.total ?? 0} jugadores en ${SCOPE_LABEL[scope].toLowerCase()}`}
           </h2>
           {players.length > 0 ? (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Presupuesto reservado: {formatMoney(summary.committedCash)}
             </p>
           ) : null}

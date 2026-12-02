@@ -65,7 +65,7 @@ export function OfferCard({ offer }: { offer: OfferView }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <OfferStatusPill status={offer.status as OfferStatus} />
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {TRANSFER_MODES[transferMode(offer)]}
             </span>
           </div>
@@ -76,7 +76,7 @@ export function OfferCard({ offer }: { offer: OfferView }) {
           </p>
         </div>
         {awaitingMe ? (
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-200">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-200">
             Requiere tu respuesta
           </span>
         ) : null}
@@ -118,7 +118,7 @@ export function OfferCard({ offer }: { offer: OfferView }) {
           <BadgeEuro aria-hidden="true" className="size-4 text-muted-foreground" />
           {formatMoney(offer.cash)}
         </span>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {offer.bidderIsMe
             ? "Salen de tu presupuesto si se ejecuta"
             : "Entran al presupuesto del club vendedor"}
@@ -203,7 +203,7 @@ export function OfferCard({ offer }: { offer: OfferView }) {
       </footer>
 
       {!awaitingMe && offer.status === "enviada" && offer.side === "enviada" ? (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Esperando la respuesta de {offer.sellerNickname ?? "el club"}. Si no
           responde, la operación expira sin efecto.
         </p>
@@ -297,7 +297,7 @@ function ClubBlock({
       <Crest name={clubName} shortName={initialsOf(clubName)} colors={colors} size="sm" />
       <div className="min-w-0">
         <p className="truncate text-sm font-bold">{clubName}</p>
-        <p className="truncate text-[11px] text-muted-foreground">
+        <p className="truncate text-xs text-muted-foreground">
           {nickname}
           {isMe ? " · tú" : ""}
         </p>
@@ -317,7 +317,7 @@ function PlayerColumn({
 }) {
   return (
     <div className="rounded-lg border p-2.5">
-      <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
         {title}
       </p>
       {players.length === 0 ? (
@@ -329,7 +329,7 @@ function PlayerColumn({
               <span className="truncate text-sm font-semibold">
                 {player.flag} {player.name}
               </span>
-              <span className="num shrink-0 text-[11px] text-muted-foreground">
+              <span className="num shrink-0 text-xs text-muted-foreground">
                 {player.position} · OVR {player.ovr} · {formatMoney(player.value)}
               </span>
             </li>
