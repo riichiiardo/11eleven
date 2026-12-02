@@ -173,8 +173,8 @@ y afecta solo los envíos del Universo donde se aplicó.
 - Historial persistente, estado de lectura por presidente, máximo 2000 caracteres,
   reintentos idempotentes y límite de 60 mensajes por minuto/presidente. Lectura
   en páginas de 50 y consulta incremental para no perder ráfagas de mensajes.
-- La conversación visible consulta cada 5 segundos; la bandeja/contador cada 15.
-  Las consultas periódicas se pausan con la pestaña oculta. La bandeja muestra
+- Realtime avisa al chat y a la bandeja mediante canales privados. La consulta
+  periódica de respaldo se ejecuta cada 60 segundos con la pestaña visible. La bandeja muestra
   los 100 hilos más recientes; un hilo anterior sigue accesible desde su oferta
   o contacto. No se interpreta «sin coincidencias» como una pantalla en blanco.
 - Tablas internas con RLS y sin permisos directos de cliente. RPCs autenticadas

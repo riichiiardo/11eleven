@@ -1,3 +1,4 @@
+import type { DatabaseProjection } from "@/infrastructure/supabase/schema.generated";
 /** Client view contracts, independent of generated Convex server types. */
 import type {
   AdminOverviewView, AppStateView, NeedsLeagueState, MarketOverviewView,
@@ -17,7 +18,7 @@ type Evaluation = {
 };
 
 type ReadResults = {
-  "users.currentUser": Record<string, unknown> | null;
+  "users.currentUser": Pick<DatabaseProjection["public"]["Tables"]["profiles"]["Row"], "id" | "nickname"> | null;
   "tournament.state": AppStateView | NeedsLeagueState | null;
   "tournament.adminOverview": AdminOverviewView | null;
   "market.browse": { players: MarketPlayerView[]; total: number };

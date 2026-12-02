@@ -55,20 +55,21 @@ export function useAuthActions() {
  * useQuery / useMutation
  * ------------------------------------------------------------------ */
 
-const REFRESH_MS = 15_000;
+const REFRESH_MS = 60_000;
 /** Mapeo lectura Convex → RPC/tabla Supabase. */
-function resolveRead(
+export function resolveRead(
   ref: string,
   args: Record<string, unknown> | undefined,
 ): Promise<unknown> {
   switch (ref) {
     case "users.currentUser": {
-      return supabase.auth.getUser().then(({ data }) => {
-        if (!data.user) return null;
+      return supabase.auth.getSession().then(({ data }) => {
+        const userId = data.session?.user.id;
+        if (!userId) return null;
         return supabase
           .from("profiles")
-          .select("*")
-          .eq("id", data.user.id)
+          .select("id,nickname")
+          .eq("id", userId)
           .maybeSingle()
           .then(({ data: row }) => row ?? null);
       });
@@ -206,7 +207,7 @@ export function useMutation(hookRef?: unknown): unknown {
         // Asking for confirmation has not changed data. Clearing the dashboard
         // here would unmount the screen and discard its pending dialog.
         const awaitingWithdrawal = ref === "squads.setAvailability" && result !== null && typeof result === "object" && "requiresWithdrawal" in result && result.requiresWithdrawal === true;
-        if (!awaitingWithdrawal) queryStore.invalidateAll();
+        if (!awaitingWithdrawal) invalidateAfterMutation(ref);
         return result;
       } catch (cause) {
         throwNetwork(cause);
@@ -214,6 +215,22 @@ export function useMutation(hookRef?: unknown): unknown {
     },
     [hookRefStr],
   );
+}
+
+function invalidateAfterMutation(ref: string) {
+  if (ref.startsWith("leagues.") || ref === "tournament.ensureSetup" || ref === "tournament.resetLeague") {
+    queryStore.invalidateAll();
+    return;
+  }
+  if (ref.startsWith("market.") || ref.startsWith("draft.") || ref.startsWith("squads.")) {
+    queryStore.invalidate(["tournament.state:", "tournament.adminOverview:", "market.", "draft.", "squads.", "teams."]);
+    return;
+  }
+  if (ref.startsWith("users.")) {
+    queryStore.invalidate(["users.", "tournament.state:", "tournament.adminOverview:"]);
+    return;
+  }
+  queryStore.invalidateAll();
 }
 
 /** Actions use the same Supabase RPC bridge as mutations in the compatibility layer. */

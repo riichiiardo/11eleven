@@ -172,7 +172,7 @@ try {
   );
   const dashboardSnapshot = { club: "keeps the owning screen mounted" };
   await queryStore.load(
-    "confirmation-regression",
+    "tournament.state:{}",
     async () => dashboardSnapshot,
   );
   assert.equal(
@@ -180,7 +180,7 @@ try {
     false,
   );
   assert.equal(
-    queryStore.get("confirmation-regression").data,
+    queryStore.get("tournament.state:{}").data,
     dashboardSnapshot,
     "A confirmation response must not unmount the dashboard",
   );
@@ -236,9 +236,9 @@ try {
   );
   const withdrawn = lastResult;
   assert.equal(
-    queryStore.get("confirmation-regression").data,
-    undefined,
-    "A confirmed change must refresh the dashboard",
+    queryStore.get("tournament.state:{}").status,
+    "idle",
+    "A confirmed change must refresh the dashboard without clearing it",
   );
   assert.equal(withdrawn.withdrawn, true);
   assert.equal(withdrawn.requiresWithdrawal, false);

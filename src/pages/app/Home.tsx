@@ -18,8 +18,8 @@ import {
   evaluateCompetitionLineup,
   type CompetitionFormation,
 } from "@/lib/competition-lineup";
-import { api } from "@/services/backend/api";
-import { useQuery } from "@/services/backend/react";
+import type { MarketOverviewView } from "@/domain/appTypes";
+import { useScopedRead } from "@/services/backend/use-scoped-read";
 import { DashboardUnavailable } from "./DashboardUnavailable";
 import {
   useCompetitionArchive,
@@ -132,7 +132,7 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
   const context = useDashboardState();
   const archive = useCompetitionArchive();
   const state = directState ?? context;
-  const offers = useQuery(api.market.overview);
+  const offers = useScopedRead<MarketOverviewView | null>("market.overview", state?.tournament?.id).data;
 
   if (!state) return <DashboardUnavailable title="Inicio" />;
   const { club, tournament, nextEvent, competition } = state;

@@ -15,6 +15,7 @@ export class QueryStore {
   private listeners = new Map<string, Set<() => void>>();
   private pending = new Map<string, Promise<void>>();
   private generation = 0;
+  private invalidateHook: (prefixes?: readonly string[]) => void = () => {};
   private sessionUser: string | null | undefined;
 
   setSessionUser(userId: string | null): void {
@@ -40,12 +41,26 @@ export class QueryStore {
     for (const listener of this.listeners.get(key) ?? []) listener();
   }
 
+  onInvalidate(callback: (prefixes?: readonly string[]) => void): void {
+    this.invalidateHook = callback;
+  }
+
+  invalidate(prefixes: readonly string[]): void {
+    for (const key of new Set([...this.snapshots.keys(), ...this.pending.keys()])) {
+      if (!prefixes.some((prefix) => key.startsWith(prefix))) continue;
+      this.pending.delete(key);
+      this.publish(key, { ...this.get(key), status: "idle", error: null, updatedAt: 0 });
+    }
+    this.invalidateHook(prefixes);
+  }
+
   invalidateAll(): void {
     this.generation += 1;
     this.pending.clear();
     this.snapshots.clear();
     for (const listeners of this.listeners.values())
       for (const listener of listeners) listener();
+    this.invalidateHook();
   }
 
   load(key: string, fetcher: () => Promise<unknown>, force = false): Promise<void> {
@@ -58,11 +73,11 @@ export class QueryStore {
     this.publish(key, { ...previous, status: "loading", error: null });
     const task = Promise.resolve().then(fetcher).then(
       (data) => {
-        if (generation === this.generation)
+        if (generation === this.generation && this.pending.get(key) === task)
           this.publish(key, { status: "success", data, error: null, updatedAt: Date.now() });
       },
       (cause: unknown) => {
-        if (generation === this.generation)
+        if (generation === this.generation && this.pending.get(key) === task)
           this.publish(key, { ...previous, status: "error", error: cause instanceof Error ? cause : new Error(String(cause)) });
       },
     ).finally(() => {

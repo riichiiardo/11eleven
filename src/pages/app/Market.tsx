@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { api } from "@/services/backend/api";
 import type { AppStateView, MarketPlayerView } from "@/domain/appTypes";
 import type { MarketScope } from "@/domain/marketEngine";
 import { MARKET_SCOPE_LABEL } from "@/domain/marketEngine";
 import { formatMoney } from "@/domain/rulesEngine";
-import { useQuery } from "@/services/backend/react";
+import { useScopedRead } from "@/services/backend/use-scoped-read";
 import { Link, useOutletContext } from "react-router";
 import { SectionCard, StatTile } from "@/components/eleven/SectionCard";
 import { OfferDialog } from "@/components/eleven/OfferDialog";
@@ -77,11 +76,11 @@ export default function Market() {
 
   // browse returns { players, total, nationalities }; the list body consumes the
   // players array while total is still the server-side facet for the count.
-  const browseView = useQuery<{
+  const browse = useScopedRead<{
     players: MarketPlayerView[];
     total: number;
     nationalities: string[];
-  }>(api.market.browse, typedTerm !== searchTerm ? "skip" : {
+  }>("market.browse", state.tournament?.id, {
     scope,
     search: searchTerm || undefined,
     group: group as "GK" | "DEF" | "MID" | "FWD" | "todos",
@@ -89,7 +88,9 @@ export default function Market() {
     onlyAffordable,
     limit: pageSize,
     offset,
-  });
+  }, typedTerm === searchTerm);
+  const browseView = browse.data;
+  const updating = browse.isPlaceholderData || typedTerm !== searchTerm;
   const players: MarketPlayerView[] = browseView?.players ?? EMPTY_PLAYERS;
 
   const summary = state.market;
@@ -258,7 +259,7 @@ export default function Market() {
               aria-hidden="true"
               className="h-4 w-1 rounded-full bg-brand"
             />
-            {browseView === undefined
+            {browse.error ? "No se pudo actualizar el mercado." : updating ? "Actualizando resultados…" : browseView === undefined
               ? "Cargando jugadores…"
               : `${players.length ? offset + 1 : 0}–${offset + players.length} de ${browseView?.total ?? 0} jugadores en ${SCOPE_LABEL[scope].toLowerCase()}`}
           </h2>
@@ -269,7 +270,9 @@ export default function Market() {
           ) : null}
         </div>
 
-        {browseView === undefined ? (
+        {browse.error && !browseView ? (
+          <Button variant="outline" onClick={() => void browse.refetch()}>Reintentar búsqueda</Button>
+        ) : browseView === undefined ? (
           <div className="card-soft flex items-center gap-3 p-6 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             Consultando el catálogo del torneo…
@@ -285,7 +288,7 @@ export default function Market() {
             }}
           />
         ) : (
-          <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+          <ul inert={updating} aria-busy={updating} className="divide-y overflow-hidden rounded-lg border bg-card">
             {players.map((player) => (
               <li key={player.playerId}>
                 <MarketPlayerCard
@@ -302,9 +305,9 @@ export default function Market() {
         )}
         {browseView && browseView.total > pageSize && (
           <nav aria-label="Páginas de jugadores" className="flex items-center justify-end gap-3">
-            <Button variant="outline" disabled={offset === 0} onClick={() => setOffset(offset - pageSize)}>Anterior</Button>
+            <Button variant="outline" disabled={updating || offset === 0} onClick={() => setOffset(offset - pageSize)}>Anterior</Button>
             <span>Página {1 + offset / pageSize} de {Math.ceil(browseView.total / pageSize)}</span>
-            <Button variant="outline" disabled={offset + pageSize >= browseView.total} onClick={() => setOffset(offset + pageSize)}>Siguiente</Button>
+            <Button variant="outline" disabled={updating || offset + pageSize >= browseView.total} onClick={() => setOffset(offset + pageSize)}>Siguiente</Button>
           </nav>
         )}
       </section>

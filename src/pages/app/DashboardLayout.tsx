@@ -1,6 +1,7 @@
+import { DashboardUnavailable } from "./DashboardUnavailable";
 import { Button } from "@/components/ui/button";
 import { rpc } from "@/infrastructure/supabase/client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { api } from "@/services/backend/api";
 import { errorMessage } from "@/lib/errors";
 import { AppError, AppLoading, AppShell } from "@/components/eleven/AppShell";
@@ -13,17 +14,13 @@ import { toast } from "sonner";
 import { Link, Outlet, useLocation, useSearchParams } from "react-router";
 import ClubSelection from "./ClubSelection";
 import LeagueGate from "./LeagueGate";
-import HomePage from "./Home.tsx";
-import ClubPage from "./Club.tsx";
-import SquadPage from "./Squad.tsx";
-import FormationPage from "./Formation.tsx";
 import { DashboardStateProvider } from "./dashboard-context";
 import { SectionErrorBoundary } from "@/components/eleven/SectionErrorBoundary";
 import { TransferNotifications } from "@/components/eleven/TransferNotifications";
 import { ChatNotificationLink } from "@/components/eleven/ChatNotificationLink";
 
 export default function DashboardLayout() {
-  const { state, isLoading } = useTournamentState();
+  const { state, isLoading, queryError, retry } = useTournamentState();
   const { error } = useEnsureTournament(state === null);
   const location = useLocation();
   const joinLeague = useMutation(api.leagues.joinLeague);
@@ -80,6 +77,10 @@ export default function DashboardLayout() {
     );
   }
 
+  if (queryError && state === undefined) {
+    return <DashboardUnavailable title="Inicio" onRetry={retry} />;
+  }
+
   if (error) {
     return (
       <AppError
@@ -111,21 +112,6 @@ export default function DashboardLayout() {
     }
   }
 
-  const routePath = location.pathname.replace(/\/+$/, "");
-  const fallbackPage = routePath.endsWith("/club/plantilla") ? (
-    <SquadPage state={state} />
-  ) : routePath.endsWith("/formacion") ? (
-    <FormationPage state={state} />
-  ) : routePath.endsWith("/club") ? (
-    <ClubPage state={state} />
-  ) : (
-    <HomePage state={state} />
-  );
-  const isCoreDashboardRoute =
-    routePath === "/dashboard" ||
-    routePath.endsWith("/dashboard/club") ||
-    routePath.endsWith("/dashboard/club/plantilla") ||
-    routePath.endsWith("/dashboard/formacion");
   return (
     <DashboardStateProvider state={state}>
       <AppShell state={state} notifications={!state.needsClub && (
@@ -141,7 +127,9 @@ export default function DashboardLayout() {
           </aside>
         )}
         <SectionErrorBoundary key={location.pathname}>
-          {isCoreDashboardRoute ? fallbackPage : <Outlet context={state} />}
+          <Suspense fallback={<p role="status" className="p-4 text-sm text-muted-foreground">Cargando sección…</p>}>
+            <Outlet context={state} />
+          </Suspense>
         </SectionErrorBoundary>
       </AppShell>
     </DashboardStateProvider>

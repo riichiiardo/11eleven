@@ -31,7 +31,7 @@ export function useChatInbox(tournamentId: string) {
     void load();
     const timer = window.setInterval(() => {
       if (!document.hidden) void load();
-    }, 15000);
+    }, 60_000);
     window.addEventListener("eleven:chat", load);
     window.addEventListener("focus", load);
     return () => {
@@ -107,7 +107,7 @@ export function useChatConversation(
     void load();
     const timer = window.setInterval(() => {
       if (!document.hidden) void load();
-    }, 5000);
+    }, 60_000);
     window.addEventListener("focus", load);
     window.addEventListener("eleven:chat", load);
     return () => {
