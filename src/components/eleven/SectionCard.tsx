@@ -86,7 +86,7 @@ export function StatTile({
       </span>
       <span className="min-w-0">
         <span className="num display block truncate text-lg leading-tight">{value}</span>
-        <span className="block truncate text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="block break-words text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {label}
         </span>
         {hint ? (

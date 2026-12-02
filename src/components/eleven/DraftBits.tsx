@@ -95,7 +95,7 @@ export function TurnStrip({
               <p className="truncate text-sm font-bold">
                 {turn.nickname}
                 {turn.isMe ? (
-                  <span className="ml-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+                  <span className="ml-1.5 inline-block rounded bg-primary/10 px-1 text-xs font-semibold uppercase tracking-wide text-primary">
                     tú
                   </span>
                 ) : null}
