@@ -53,9 +53,9 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
 
   if (!state?.club || !state.tournament) return <DashboardUnavailable title="Inicio" />;
   const { club, tournament, competition } = state;
-  const leagueName = competitionLabel(club.league);
+  const leagueName = competitionLabel(club.league ?? "");
   const leagueEntry = competitions?.find((entry) => sameName(competitionLabel(entry.name), leagueName));
-  const selected = (selection?.clubId === club.id && selection.tournamentId === tournament.id
+  const selected = (selection && selection.clubId === club.id && selection.tournamentId === tournament.id
     ? competitions?.find((entry) => entry.id === selection.competitionId)
     : undefined) ?? leagueEntry ?? competitions?.[0];
   const useLeagueCalendar = Boolean(selected && selected.id === leagueEntry?.id);
@@ -118,7 +118,7 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
         style={{ borderLeftColor: club.colorPrimary }}
       >
         <div className="flex min-w-0 items-center gap-4">
-          <Crest name={club.name} shortName={club.shortName} colors={[club.colorPrimary, club.colorSecondary]} crestUrl={club.crestUrl} size="lg" />
+          <Crest name={club.name} shortName={club.shortName ?? club.name} colors={[club.colorPrimary, club.colorSecondary]} crestUrl={club.crestUrl} size="lg" />
           <div className="min-w-0">
             <h1 aria-label={`Inicio de ${club.name}`} className="display break-words text-2xl sm:text-3xl">{club.name}</h1>
             <p className="mt-1 text-sm text-white/80">Temporada {tournament.season}</p>
