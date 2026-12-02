@@ -43,7 +43,7 @@ test("invitación explícita, elección de club y guardado de once completo", as
   await join.click();
   await page.getByRole("button", { name: "Seleccionar equipo" }).click();
   await page.getByRole("button", { name: "Confirmar equipo" }).click();
-  await page.getByRole("heading", { name: "Inicio", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Inicio de Club QA", exact: true }).waitFor();
   await page.getByRole("link", { name: "Revisar once" }).click();
   await expect(page).toHaveURL(new RegExp(`competicion=${competitionId}`));
   await page.getByRole("button", { name: "Guardar automático" }).click();
@@ -120,4 +120,21 @@ test("abre el panel con una sesión cuyo perfil no tiene nombre", async ({ page 
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Mi temporada" })).toBeVisible({ timeout: 5000 });
   await expect(page.getByRole("button", { name: /Presidente QA/ })).toBeVisible();
+});
+
+test("Inicio cambia el once y muestra solo el calendario de la competición elegida", async ({ page }) => {
+  await mockBackend(page, { authenticated: true, homeCalendar: true, incomingOffer: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard");
+  const selector = page.getByLabel("Competición", { exact: true });
+  await expect(selector).toHaveValue(competitionId);
+  await expect(page.getByRole("heading", { name: "Próximo partido" })).toBeVisible();
+  await expect(page.getByText("Rival de Primera QA", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 oferta por responder")).toBeVisible();
+  await selector.selectOption({ label: "Champions" });
+  await expect(page.getByText("Rival de Primera QA", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Aún no hay partidos programados ni resultados disponibles.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Revisar once" })).toHaveAttribute("href", new RegExp(`competicion=${id(32)}$`));
+  expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
+  await assertAccessibility(page, "main");
 });
