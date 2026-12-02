@@ -128,9 +128,12 @@ export default function DashboardLayout() {
     routePath.endsWith("/dashboard/formacion");
   return (
     <DashboardStateProvider state={state}>
-      <AppShell state={state}>
-        {!state.needsClub && state.tournament && <ChatNotificationLink key={`${state.user.id}:${state.tournament.id}`} tournamentId={state.tournament.id} />}
-        {!state.needsClub && <TransferNotifications />}
+      <AppShell state={state} notifications={!state.needsClub && (
+        <>
+          {state.tournament && <ChatNotificationLink key={`${state.user.id}:${state.tournament.id}`} tournamentId={state.tournament.id} />}
+          <TransferNotifications key={`${state.user.id}:${state.tournament?.id ?? ""}`} />
+        </>
+      )}>
         {profile && !profile.nickname && (
           <aside className="card-soft mb-4 flex flex-wrap items-center justify-between gap-3 p-4">
             <p>Elige el alias público que verán los demás presidentes.</p>

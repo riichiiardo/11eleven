@@ -28,7 +28,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   BookOpen,
-  ClipboardList,
   Gauge,
   Handshake,
   LayoutDashboard,
@@ -53,58 +52,41 @@ type NavItem = {
   to: string;
   icon: LucideIcon;
   end?: boolean;
-  adminOnly?: boolean;
   badge?: string;
 };
 
-const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
-  {
-    title: "Control",
-    items: [
-      { label: "Inicio", to: "/dashboard", icon: LayoutDashboard, end: true },
-      { label: "Mi Club", to: "/dashboard/club", icon: Shield, end: true },
-    ],
-  },
-  {
-    title: "Plantilla",
-    items: [
+function navigation(state: AppStateView) {
+  const draftActive = state.draft?.status === "en_curso" || state.draft?.status === "pausado";
+  const groups: Array<{ title: string; items: NavItem[] }> = [
+    { title: "Inicio", items: [{ label: "Inicio", to: "/dashboard", icon: LayoutDashboard, end: true }] },
+    { title: "Mi club", items: [
+      { label: "Resumen", to: "/dashboard/club", icon: Shield, end: true },
       { label: "Plantilla", to: "/dashboard/club/plantilla", icon: Users },
       { label: "Formación", to: "/dashboard/formacion", icon: Shirt },
-      { label: "Estado de jugadores", to: "/dashboard/club/estado", icon: ClipboardList },
-    ],
-  },
-  {
-    title: "Mercado y Draft",
-    items: [
-      { label: "Mercado", to: "/dashboard/mercado", icon: ShoppingBag, end: true },
-      {
-        label: "Negociaciones",
-        to: "/dashboard/mercado/negociaciones",
-        icon: Handshake,
-      },
-      { label: "Draft", to: "/dashboard/draft", icon: Zap },
-    ],
-  },
-  {
-    title: "Torneo",
-    items: [
+    ] },
+    { title: "Mercado", items: [
+      { label: "Explorar", to: "/dashboard/mercado", icon: ShoppingBag, end: true },
+      { label: "Negociaciones", to: "/dashboard/mercado/negociaciones", icon: Handshake },
+      ...(draftActive ? [{ label: "Draft", to: "/dashboard/draft", icon: Zap }] : []),
+    ] },
+    { title: "Competición", items: [
       { label: "Resultados", to: "/dashboard/competicion", icon: Swords },
       { label: "Transmisiones", to: "/dashboard/transmision", icon: Tv },
       { label: "Equipos", to: "/dashboard/equipos", icon: UsersRound },
-      { label: "Chat interno", to: "/dashboard/chat", icon: MessageCircle },
+    ] },
+    { title: "Comunidad", items: [
+      { label: "Chat", to: "/dashboard/chat", icon: MessageCircle },
       { label: "Reglas del torneo", to: "/dashboard/reglas", icon: BookOpen },
-      { label: "Administración", to: "/dashboard/admin", icon: Gauge, adminOnly: true },
-      { label: "Perfil", to: "/dashboard/perfil", icon: User },
-    ],
-  },
-];
+    ] },
+  ];
+  return groups;
+}
 
 const MOBILE_NAV: NavItem[] = [
   { label: "Inicio", to: "/dashboard", icon: LayoutDashboard, end: true },
   { label: "Club", to: "/dashboard/club", icon: Shield, end: true },
+  { label: "Formación", to: "/dashboard/formacion", icon: Shirt },
   { label: "Mercado", to: "/dashboard/mercado", icon: ShoppingBag, end: true },
-  { label: "Equipos", to: "/dashboard/equipos", icon: UsersRound },
-  { label: "Draft", to: "/dashboard/draft", icon: Zap },
 ];
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
@@ -217,9 +199,7 @@ function UserMenu({
 
 function MoreSheet({ state }: { state: AppStateView }) {
   const [open, setOpen] = useState(false);
-  const items = NAV_GROUPS.flatMap((group) => group.items).filter(
-    (item) => !item.adminOnly || state.isAdmin,
-  );
+  const items = navigation(state).flatMap((group) => group.items);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -270,9 +250,11 @@ function MoreSheet({ state }: { state: AppStateView }) {
 export function AppShell({
   state,
   children,
+  notifications,
 }: {
   state: AppStateView | null | undefined;
   children: ReactNode;
+  notifications?: ReactNode;
 }) {
   const verifiedSeason = useVerifiedSeason();
   if (!state) return <AppLoading />;
@@ -307,11 +289,8 @@ export function AppShell({
         ) : null}
 
         <nav className="scroll-thin mt-5 flex-1 overflow-y-auto pr-1">
-          {NAV_GROUPS.map((group) => {
-            const items = group.items.filter(
-              (item) => !item.adminOnly || state.isAdmin,
-            );
-            if (items.length === 0) return null;
+          {navigation(state).map((group) => {
+            const items = group.items;
             return (
               <div key={group.title} className="mb-4">
                 <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
@@ -330,16 +309,6 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-brand/30 via-transparent to-pitch/25 p-3.5">
-          <p className="display text-sm leading-tight text-white">
-            Más que un jugador,
-            <br />
-            una liga de Presidentes.
-          </p>
-          <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/55">
-            11Eleven · {tournament?.season ?? "Temporada"}
-          </p>
-        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -385,6 +354,7 @@ export function AppShell({
                   <Countdown target={lockAt} label="" className="text-xs" compact />
                 </span>
               ) : null}
+              {notifications}
               <UserMenu state={state} />
             </div>
           </div>

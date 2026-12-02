@@ -22,8 +22,9 @@ import { Button } from "@/components/ui/button";
 import { Info, Shirt, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export default function PlayerStatus() {
-  const state = useOutletContext<AppStateView>();
+export default function PlayerStatus({ state: directState }: { state?: AppStateView } = {}) {
+  const context = useOutletContext<AppStateView>();
+  const state = directState ?? context;
   const navigate = useNavigate();
   const { saveAvailability, savingAvailability, pendingAvailability, confirmAvailability, cancelAvailability, pendingSale, cancelSale } = useSquadActions();
 
@@ -36,7 +37,8 @@ export default function PlayerStatus() {
       <AvailabilityWithdrawalDialog change={pendingAvailability} busy={savingAvailability} onCancel={cancelAvailability} onConfirm={confirmAvailability} />
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="display text-2xl">Estado de jugadores</h1>
+          {directState ? <h2 className="display text-xl">Estado de jugadores</h2>
+            : <h1 className="display text-2xl">Estado de jugadores</h1>}
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             La situación que marques en cada jugador es exactamente lo que verán los demás
             Presidentes cuando abran la plantilla de {state.club?.name}. Cada estado incluye
