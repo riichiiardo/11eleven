@@ -1,307 +1,221 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import {
-  CalendarClock,
-  ClipboardList,
-  Handshake,
-  ShoppingBag,
-  Trophy,
-} from "lucide-react";
+import { CalendarClock, ClipboardList, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Crest } from "@/components/eleven/Crest";
 import { Countdown, SectionCard } from "@/components/eleven/SectionCard";
 import { MatchCard } from "@/components/eleven/MatchBits";
-import type { AppStateView, MyAction } from "@/domain/appTypes";
-import { selectVerifiedCompetition } from "@/domain/competition-records";
-import { FORMATIONS } from "@/domain/rulesEngine";
+import type { AppStateView, MarketOverviewView, MyAction } from "@/domain/appTypes";
+import { competitionLabel } from "@/domain/display-format";
+import { isFormationCode } from "@/domain/rulesEngine";
 import { rpc } from "@/infrastructure/supabase/client";
-import {
-  evaluateCompetitionLineup,
-  type CompetitionFormation,
-} from "@/lib/competition-lineup";
-import type { MarketOverviewView } from "@/domain/appTypes";
+import { evaluateCompetitionLineup, type CompetitionFormation } from "@/lib/competition-lineup";
 import { useScopedRead } from "@/services/backend/use-scoped-read";
 import { DashboardUnavailable } from "./DashboardUnavailable";
-import {
-  useCompetitionArchive,
-  useDashboardState,
-} from "./use-dashboard-state";
+import { useCompetitionArchive, useDashboardState } from "./use-dashboard-state";
 
-function LineupStatus({ state }: { state: AppStateView }) {
-  const clubId = state.club?.id;
-  const [saved, setSaved] = useState<{
+function useClubCompetitions(clubId: string | undefined, tournamentId: string | undefined) {
+  const [result, setResult] = useState<{
     clubId: string;
+    tournamentId: string;
     rows: CompetitionFormation[] | null;
   }>();
+
   useEffect(() => {
-    if (!clubId) return;
+    if (!clubId || !tournamentId) return;
     let active = true;
-    rpc<CompetitionFormation[]>("formation_competitions")
-      .then((rows) => {
-        if (active) setSaved({ clubId, rows });
-      })
-      .catch(() => {
-        if (active) setSaved({ clubId, rows: null });
-      });
-    return () => {
-      active = false;
+    const save = (rows: CompetitionFormation[] | null) => {
+      if (active) setResult({ clubId, tournamentId, rows });
     };
-  }, [clubId]);
+    void rpc<CompetitionFormation[]>("formation_competitions").then(save, () => save(null));
+    return () => { active = false; };
+  }, [clubId, tournamentId]);
 
-  if (!saved || saved.clubId !== clubId)
-    return <p role="status">Comprobando los onces…</p>;
-  if (!saved.rows)
-    return (
-      <p role="alert">
-        No se pudieron comprobar los onces.{" "}
-        <Link className="underline" to="/dashboard/formacion">
-          Abrir Formación
-        </Link>
-      </p>
-    );
-  if (!saved.rows.length)
-    return <p>Tu club aún no tiene competiciones asignadas.</p>;
-
-  const rows = saved.rows
-    .map((entry) => {
-      const lineup = entry.lineup;
-      const evaluation =
-        lineup &&
-        Object.prototype.hasOwnProperty.call(FORMATIONS, lineup.formation)
-          ? evaluateCompetitionLineup(state, lineup, entry)
-          : null;
-      const missing =
-        lineup && evaluation
-          ? FORMATIONS[lineup.formation].slots
-              .filter((slot) => {
-                const id = lineup.slots.find(
-                  (position) => position.slotId === slot.id,
-                )?.playerId;
-                return (
-                  !id || !state.squad.some((player) => player.playerId === id)
-                );
-              })
-              .map((slot) => slot.label)
-          : [];
-      return { entry, evaluation, missing };
-    })
-    .sort(
-      (a, b) =>
-        Number(Boolean(a.evaluation?.valid)) -
-        Number(Boolean(b.evaluation?.valid)),
-    );
-
-  return (
-    <details open={rows.some(({ evaluation }) => !evaluation?.valid)}>
-      <summary className="min-h-9 cursor-pointer font-semibold">
-        Onces por competición
-      </summary>
-      <ul className="divide-y">
-        {rows.map(({ entry, evaluation, missing }) => (
-          <li
-            key={entry.id}
-            className="flex flex-wrap items-center justify-between gap-2 py-2"
-          >
-            <div>
-              <p className="font-semibold">{entry.name}</p>
-              <p className="text-sm text-muted-foreground">
-                {!evaluation
-                  ? "Sin once guardado"
-                  : missing.length
-                    ? `${evaluation.starters.length}/11 titulares. Falta: ${missing.join(", ")}.`
-                    : evaluation.valid
-                      ? "Once completo y válido"
-                      : evaluation.checks.find((check) => !check.passed)
-                          ?.detail}
-              </p>
-            </div>
-            <Button asChild size="sm" variant="outline">
-              <Link
-                to={`/dashboard/formacion?competicion=${encodeURIComponent(entry.id)}`}
-              >
-                {evaluation?.valid ? "Ver once" : "Revisar once"}
-              </Link>
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
+  return result?.clubId === clubId && result?.tournamentId === tournamentId ? result?.rows : undefined;
 }
+
+function sameName(a: string, b: string) {
+  return a.localeCompare(b, "es", { sensitivity: "base" }) === 0;
+}
+
+const kickoffDate = new Intl.DateTimeFormat("es-CO", {
+  dateStyle: "full",
+  timeStyle: "short",
+});
 
 export default function Home({ state: directState }: { state?: AppStateView }) {
   const context = useDashboardState();
   const archive = useCompetitionArchive();
   const state = directState ?? context;
   const offers = useScopedRead<MarketOverviewView | null>("market.overview", state?.tournament?.id).data;
+  const competitions = useClubCompetitions(state?.club?.id, state?.tournament?.id);
+  const [selection, setSelection] = useState<{ clubId: string; tournamentId: string; competitionId: string }>();
 
-  if (!state) return <DashboardUnavailable title="Inicio" />;
-  const { club, tournament, nextEvent, competition } = state;
-  if (!club || !tournament) return <DashboardUnavailable title="Inicio" />;
-
-  const received =
-    offers?.received.filter((offer) => offer.canRespond).length ?? 0;
-  const activeOffers =
-    (offers?.received.length ?? 0) +
-    (offers?.sent.length ?? 0) +
-    (offers?.reserved.length ?? 0);
-  const featured = selectVerifiedCompetition(archive?.data);
-  const position =
-    featured?.standings.findIndex(
-      (row) =>
-        row.team.localeCompare(club.name, "es", { sensitivity: "base" }) === 0,
-    ) ?? -1;
-  const latest = featured?.matches
-    .filter(
-      (match) =>
-        match.verified &&
-        [match.home, match.away].some(
-          (name) =>
-            name.localeCompare(club.name, "es", { sensitivity: "base" }) === 0,
-        ),
-    )
-    .slice(-1)[0];
-  const legacyPosition = competition.standings.find(
-    (row) => row.clubId === club.id,
+  if (!state?.club || !state.tournament) return <DashboardUnavailable title="Inicio" />;
+  const { club, tournament, competition } = state;
+  const leagueName = competitionLabel(club.league);
+  const leagueEntry = competitions?.find((entry) => sameName(competitionLabel(entry.name), leagueName));
+  const selected = (selection?.clubId === club.id && selection.tournamentId === tournament.id
+    ? competitions?.find((entry) => entry.id === selection.competitionId)
+    : undefined) ?? leagueEntry ?? competitions?.[0];
+  const useLeagueCalendar = Boolean(selected && selected.id === leagueEntry?.id);
+  const next = useLeagueCalendar ? state.nextEvent : null;
+  const fixture = useLeagueCalendar && competition.myMatch?.fixture.status !== "jugado"
+    ? competition.myMatch?.fixture : undefined;
+  const fixtureRival = fixture && (fixture.home.clubId === club.id ? fixture.away : fixture.home);
+  const rivalName = next?.rivalName ?? fixtureRival?.name;
+  const kickoff = next?.kickoffAt ?? fixture?.kickoffAt;
+  const featured = selected && archive?.data?.find((entry) =>
+    entry.id === selected.id || sameName(competitionLabel(entry.name), competitionLabel(selected.name)),
   );
+  const position = featured?.standings.findIndex((row) => sameName(row.team, club.name)) ?? -1;
+  const latest = featured?.matches.filter((match) => match.verified && (
+    match.homeId === club.id || match.awayId === club.id ||
+    sameName(match.home, club.name) || sameName(match.away, club.name)
+  )).slice(-1)[0];
+  const legacyPosition = useLeagueCalendar ? competition.standings.find((row) => row.clubId === club.id) : undefined;
+  const previousFixture = useLeagueCalendar ? competition.previousMatch?.fixture : undefined;
+  const lineup = selected?.lineup;
+  const evaluation = lineup && isFormationCode(lineup.formation)
+    ? evaluateCompetitionLineup(state, lineup, selected) : null;
+  const lineupStatus = competitions === undefined ? "Comprobando el once…"
+    : competitions === null ? "No se pudo comprobar el once"
+    : !selected ? "Tu club aún no tiene competiciones asignadas"
+    : !evaluation ? "Sin once guardado"
+    : evaluation.valid ? "Once completo y válido"
+    : evaluation.starters.length < 11 ? `${evaluation.starters.length}/11 titulares`
+    : "Once pendiente de ajustes";
+  const formationUrl = selected
+    ? `/dashboard/formacion?competicion=${encodeURIComponent(selected.id)}`
+    : "/dashboard/formacion";
+  const received = offers?.received.filter((offer) => offer.canRespond).length ?? 0;
+  const myDraftTurn = state.draft?.status === "en_curso" && state.draft.isMyTurn;
   const tasks: MyAction[] = [
-    ...(received
-      ? [
-          {
-            id: "offers-to-answer",
-            tone: "warning" as const,
-            title: `${received} oferta(s) por responder`,
-            description: "Revisa las ofertas recibidas.",
-            action: {
-              label: "Ver ofertas",
-              to: "/dashboard/mercado/negociaciones?tab=recibidas",
-            },
-          },
-        ]
-      : []),
-    ...(state.actions ?? []).filter(
-      (item) =>
-        !item.action.to.includes("/formacion") &&
-        (!received || !item.action.to.includes("/negociaciones")),
+    ...(myDraftTurn ? [{
+      id: "my-draft-turn",
+      tone: "warning" as const,
+      title: "Es tu turno en el draft",
+      description: "Revisa tu elección para esta ronda.",
+      action: { label: "Abrir draft", to: "/dashboard/draft" },
+    }] : []),
+    ...(received ? [{
+      id: "offers-to-answer",
+      tone: "warning" as const,
+      title: received === 1 ? "1 oferta por responder" : `${received} ofertas por responder`,
+      description: "Revisa las ofertas recibidas.",
+      action: { label: "Ver ofertas", to: "/dashboard/mercado/negociaciones?tab=recibidas" },
+    }] : []),
+    ...(state.actions ?? []).filter((item) =>
+      !item.action.to.includes("/formacion") && (!received || !item.action.to.includes("/negociaciones")) &&
+      (!myDraftTurn || !item.action.to.includes("/draft")),
     ),
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-      <header>
-        <h1 className="display text-2xl">Inicio</h1>
-        <p className="text-sm text-muted-foreground">
-          {club.name} · Temporada {tournament.season}
-        </p>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+      <header
+        className="rail-surface flex flex-wrap items-center justify-between gap-5 rounded-2xl border-l-4 px-5 py-5 text-white sm:px-7"
+        style={{ borderLeftColor: club.colorPrimary }}
+      >
+        <div className="flex min-w-0 items-center gap-4">
+          <Crest name={club.name} shortName={club.shortName} colors={[club.colorPrimary, club.colorSecondary]} crestUrl={club.crestUrl} size="lg" />
+          <div className="min-w-0">
+            <h1 aria-label={`Inicio de ${club.name}`} className="display break-words text-2xl sm:text-3xl">{club.name}</h1>
+            <p className="mt-1 text-sm text-white/80">Temporada {tournament.season}</p>
+          </div>
+        </div>
+        {selected && (
+          <div className="grid w-full gap-1.5 sm:w-auto">
+            <label htmlFor="home-competition" className="text-sm font-semibold">Competición</label>
+            <select
+              id="home-competition"
+              value={selected.id}
+              onChange={(event) => setSelection({ clubId: club.id, tournamentId: tournament.id, competitionId: event.target.value })}
+              className="min-h-11 min-w-0 rounded-lg border bg-background px-3 pr-8 text-sm text-foreground sm:min-w-44"
+            >
+              {competitions?.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+            </select>
+          </div>
+        )}
       </header>
 
-      <SectionCard title="Ahora" icon={ClipboardList} bodyClassName="space-y-4">
-        <LineupStatus state={state} />
-        {nextEvent && !nextEvent.locked && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">
-            <CalendarClock className="size-4" aria-hidden="true" />
-            <span>Cierre de alineación</span>
-            <Countdown target={nextEvent.lockAt} label="" compact />
-          </div>
-        )}
-        {tasks.slice(0, nextEvent && !nextEvent.locked ? 1 : 2).map((task) => (
-          <div
-            key={task.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
-          >
-            <div>
-              <p className="font-semibold">{task.title}</p>
-              <p className="text-sm text-muted-foreground">
-                {task.description}
-              </p>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <SectionCard title={rivalName ? "Próximo partido" : latest || previousFixture ? "Último resultado" : "Partidos"} icon={CalendarClock} bodyClassName="space-y-4">
+          {rivalName ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <Crest
+                name={rivalName}
+                shortName={next?.rivalShortName ?? fixtureRival?.shortName ?? rivalName}
+                colors={next?.rivalColors ?? fixtureRival?.colors ?? ["#334155", "#1e293b"]}
+                size="lg"
+              />
+              <div className="min-w-0">
+                <p className="display break-words text-xl">{rivalName}</p>
+                <p className="text-sm text-muted-foreground">
+                  {kickoff && Number.isFinite(kickoff) ? kickoffDate.format(kickoff) : "Fecha por confirmar"}
+                </p>
+              </div>
             </div>
-            <Button asChild size="sm" variant="outline">
-              <Link to={task.action.to}>{task.action.label}</Link>
+          ) : latest ? (
+            <p className="text-lg font-semibold">{latest.home} <span className="num">{latest.homeGoals}–{latest.awayGoals}</span> {latest.away}</p>
+          ) : previousFixture ? (
+            <MatchCard fixture={previousFixture} highlightClubId={club.id} />
+          ) : (
+            <p className="text-sm text-muted-foreground">Aún no hay partidos programados ni resultados disponibles.</p>
+          )}
+          {!rivalName && (latest || previousFixture) && (
+            <p className="text-sm text-muted-foreground">Próximo partido por programar.</p>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/40 p-3">
+            <div className="min-w-0">
+              <p className="font-semibold">{lineupStatus}</p>
+              {evaluation && !evaluation.valid && evaluation.starters.length === 11 && (
+                <p className="text-sm text-muted-foreground">{evaluation.checks.find((check) => !check.passed)?.detail}</p>
+              )}
+              {next && !next.locked && (
+                <p className="text-sm text-muted-foreground">Cierre de alineación · <Countdown target={next.lockAt} label="" compact /></p>
+              )}
+            </div>
+            <Button asChild size="sm" className="min-h-11">
+              <Link to={formationUrl}>{evaluation?.valid ? "Ver once" : "Revisar once"}</Link>
             </Button>
           </div>
-        ))}
-      </SectionCard>
-
-      <SectionCard
-        title="Mi temporada"
-        icon={Trophy}
-        action={{ label: "Ver resultados", to: "/dashboard/competicion" }}
-        bodyClassName="space-y-3"
-      >
-        {featured ? (
-          <>
-            <p className="font-semibold">{featured.name}</p>
-            {position >= 0 && (
-              <p className="text-sm">
-                Posición {position + 1} · {featured.standings[position].points}{" "}
-                puntos
-              </p>
-            )}
-            {featured.standings[0] && (
-              <p className="text-sm text-muted-foreground">
-                Líder: {featured.standings[0].team} (
-                {featured.standings[0].points} pts)
-              </p>
-            )}
-            {latest && (
-              <p className="text-sm">
-                Último resultado · {latest.home} {latest.homeGoals}–
-                {latest.awayGoals} {latest.away}
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            {legacyPosition && (
-              <p className="text-sm">
-                Posición {legacyPosition.position} · {legacyPosition.points}{" "}
-                puntos
-              </p>
-            )}
-            {competition.previousMatch && (
-              <MatchCard
-                fixture={competition.previousMatch.fixture}
-                highlightClubId={club.id}
-              />
-            )}
-          </>
-        )}
-        {nextEvent?.rivalName ? (
-          <p className="text-sm">
-            Próximo partido · {nextEvent.rivalName} ·{" "}
-            {new Date(nextEvent.kickoffAt).toLocaleString("es-CO")}
-          </p>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Tu próximo partido aún no está programado.
-          </p>
-        )}
-      </SectionCard>
-
-      {tournament.marketOpen || activeOffers > 0 ? (
-        <SectionCard
-          title="Mercado"
-          icon={ShoppingBag}
-          action={{ label: "Explorar mercado", to: "/dashboard/mercado" }}
-        >
-          <p className="text-sm">
-            {tournament.marketOpen ? "Ventana abierta" : "Ventana cerrada"} ·{" "}
-            {activeOffers} negociación(es) activa(s)
-          </p>
-          {activeOffers > 0 && (
-            <Link
-              className="mt-2 inline-flex items-center gap-2 text-sm underline"
-              to="/dashboard/mercado/negociaciones"
-            >
-              <Handshake className="size-4" aria-hidden="true" /> Gestionar
-              negociaciones
-            </Link>
-          )}
         </SectionCard>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Mercado cerrado. Reapertura por confirmar.
-        </p>
-      )}
+
+        <SectionCard title="Pendientes" icon={ClipboardList}>
+          {tasks.length ? (
+            <ul className="divide-y">
+              {tasks.map((task) => (
+                <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{task.title}</p>
+                    <p className="text-sm text-muted-foreground">{task.description}</p>
+                  </div>
+                  <Button asChild size="sm" variant="outline" className="min-h-11">
+                    <Link to={task.action.to}>{task.action.label}</Link>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-sm text-muted-foreground">No hay acciones pendientes.</p>}
+        </SectionCard>
+      </div>
+
+      <SectionCard title="Mi temporada" icon={Trophy} action={{ label: "Ver resultados", to: "/dashboard/competicion" }}>
+        {position >= 0 && featured ? (
+          <p className="text-sm">Posición <strong>{position + 1}</strong> · <strong>{featured.standings[position].points}</strong> puntos</p>
+        ) : legacyPosition ? (
+          <p className="text-sm">Posición <strong>{legacyPosition.position}</strong> · <strong>{legacyPosition.points}</strong> puntos</p>
+        ) : (
+          <p className="text-sm text-muted-foreground">Aún no hay una posición de tu club disponible.</p>
+        )}
+        {rivalName && latest && (
+          <p className="mt-2 text-sm text-muted-foreground">Último resultado · {latest.home} {latest.homeGoals}–{latest.awayGoals} {latest.away}</p>
+        )}
+        {rivalName && !latest && previousFixture && (
+          <div className="mt-2"><MatchCard fixture={previousFixture} highlightClubId={club.id} /></div>
+        )}
+      </SectionCard>
     </div>
   );
 }

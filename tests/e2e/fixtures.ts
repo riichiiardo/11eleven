@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const calls: { rpc: string; data: Record<string, unknown> }[] = [];
   let joined = !options.onboarding;
@@ -102,11 +102,15 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
           president: { id: id(22), nickname: profile.nickname, clubId: club.id, isAdmin: !!role },
           stats: computeSquadStats(squad as never), squad, budget: { initial: rules.budget, committed: 0, available: rules.budget },
           market, competition, draft: null, actions: [], activity: [], availability: {},
-          isAdmin: !!role, adminRole: role, nextEvent: null,
+          isAdmin: !!role, adminRole: role, nextEvent: options.homeCalendar ? {
+            matchday: 2, kickoffAt: Date.UTC(2027, 0, 9, 21), lockAt: Date.UTC(2027, 0, 9, 20),
+            locked: false, rivalName: "Rival de Primera QA", rivalShortName: "RP", rivalColors: ["#0b1a30", "#ffffff"],
+          } : null,
         });
-      case "formation_competitions": return json([{
-        id: competitionId, name: "Primera", ruleId: null, lineup: saved ? autoLineup(squad as never, code) : null, bench: [],
-      }]);
+      case "formation_competitions": return json([
+        { id: competitionId, name: "Primera", ruleId: null, lineup: saved ? autoLineup(squad as never, code) : null, bench: [] },
+        ...(options.homeCalendar ? [{ id: id(32), name: "Champions", ruleId: null, lineup: null, bench: [] }] : []),
+      ]);
       case "squad_tactics": return json({ code: "", instructions: "" });
       case "competition_archive": return json([]);
       case "market_search": return json({ players: [], total: 0, nationalities: [] });
