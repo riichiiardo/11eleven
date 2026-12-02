@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { isLoading, isAuthenticated, sessionDelayed } = useAuth();
+  const { isLoading, isAuthenticated, sessionDelayed, needsPasswordRotation } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -25,7 +25,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || needsPasswordRotation) {
     const returnTo = `${location.pathname}${location.search}`;
     return (
       <Navigate
