@@ -79,7 +79,7 @@ export function useChatConversation(
           if (!alive.current || current !== revision.current) return;
           setHistory((old) => ({
             ...next,
-            messages: mergeChatMessages(old.messages, next.messages),
+            messages: mergeChatMessages(old.messages, next.messages, next.hiddenIds),
             hasMore: after === null ? next.hasMore : old.hasMore,
           }));
           cursor.current =
@@ -109,7 +109,9 @@ export function useChatConversation(
       if (!document.hidden) void load();
     }, 5000);
     window.addEventListener("focus", load);
+    window.addEventListener("eleven:chat", load);
     return () => {
+      window.removeEventListener("eleven:chat", load);
       alive.current = false;
       clearInterval(timer);
       window.removeEventListener("focus", load);

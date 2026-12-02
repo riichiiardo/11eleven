@@ -44,6 +44,10 @@ try {
     mergeChatMessages([next, message], [message]).map((m) => m.id),
     [message.id, next.id],
   );
+  const redacted = mergeChatMessages([message], [], [message.id])[0];
+  assert.ok(redacted.hidden);
+  assert.equal(redacted.body, "");
+  assert.equal(mergeChatMessages([redacted], [message])[0].body, "");
   const { MemoryRouter } = await import("react-router");
   const { ChatRoom, ChatRoomView } = await server.ssrLoadModule(
     "/src/components/eleven/ChatRoom.tsx",
@@ -61,6 +65,12 @@ try {
   );
   assert.ok(html.includes("&lt;img"));
   assert.ok(!html.includes("<img src=x"));
+  const hiddenHtml = render(React.createElement(ChatRoomView, {
+    title: "General", presidentId: id, loading: false, error: "",
+    history: { messages: [{ ...message, hidden: true }], hasMore: false, offer: null },
+  }));
+  assert.ok(hiddenHtml.includes("Mensaje retirado por la administración"));
+  assert.ok(!hiddenHtml.includes("onerror"));
   html = render(
     React.createElement(ChatRoomView, {
       title: "General",

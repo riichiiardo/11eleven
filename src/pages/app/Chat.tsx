@@ -145,6 +145,7 @@ function ChatInboxPage({ tournamentId }: { tournamentId: string }) {
           selection={selected}
           title={title}
           presidentId={inbox?.presidentId ?? ""}
+          canModerate={inbox?.canModerate}
         />
       </div>
     </div>

@@ -6,6 +6,7 @@ export type ChatMessage = {
   authorName: string;
   sender: "president" | "bot";
   body: string;
+  hidden?: boolean;
   metadata: {
     event?: string;
     offerId?: string;
@@ -23,12 +24,14 @@ export type ChatThread = ChatSelection & {
 };
 export type ChatInbox = {
   presidentId: string;
+  canModerate?: boolean;
   unread: number;
   contacts: { id: string; name: string; club: string }[];
   threads: ChatThread[];
 };
 export type ChatHistory = {
   messages: ChatMessage[];
+  hiddenIds?: string[];
   hasMore: boolean;
   hasNewer?: boolean;
   offer: { id: string; status: string; cash: number } | null;
@@ -46,10 +49,29 @@ export function chatUrl(selection: ChatSelection) {
   if (selection.targetId) query.set("destino", selection.targetId);
   return `/dashboard/chat?${query}`;
 }
-export function mergeChatMessages(older: ChatMessage[], latest: ChatMessage[]) {
-  const rows = new Map(
-    [...older, ...latest].map((message) => [message.id, message]),
-  );
+export function mergeChatMessages(
+  older: ChatMessage[],
+  latest: ChatMessage[],
+  hiddenIds: string[] = [],
+) {
+  const rows = new Map<string, ChatMessage>();
+  const hidden = new Set(hiddenIds);
+  for (const message of [...older, ...latest]) {
+    if (
+      message.hidden ||
+      hidden.has(message.id) ||
+      rows.get(message.id)?.hidden
+    ) {
+      rows.set(message.id, {
+        ...message,
+        hidden: true,
+        body: "",
+        metadata: {},
+      });
+    } else {
+      rows.set(message.id, message);
+    }
+  }
   return [...rows.values()].sort((a, b) =>
     BigInt(a.id) < BigInt(b.id) ? -1 : BigInt(a.id) > BigInt(b.id) ? 1 : 0,
   );
