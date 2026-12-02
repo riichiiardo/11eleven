@@ -8,7 +8,7 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:5198",
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], channel: process.env.CI ? "chrome" : undefined } }],
   webServer: {
     command: "npm exec vite -- --host 127.0.0.1 --port 5198 --strictPort",
     url: "http://127.0.0.1:5198",
