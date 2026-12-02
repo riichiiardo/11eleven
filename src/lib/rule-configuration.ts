@@ -28,6 +28,15 @@ export const customRuleSchema = z
     max: z.number().min(0),
   })
   .refine((v) => v.min <= v.max, "El mínimo no puede superar el máximo.");
+export const defaultSeasonLineup = {
+  under20Min: 0,
+  clubNationMin: 0,
+  oneUnder20ClubNationMin: 0,
+  distinctKeeperFrom: [] as string[],
+  americaMin: 0,
+  americaDistinct: false,
+};
+
 export const competitionSchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1).max(100),
@@ -42,6 +51,14 @@ export const competitionSchema = z.object({
   nationals: range,
   nationality: z.string().trim().max(240),
   extraNationals: range.optional(),
+  seasonLineup: z.object({
+    under20Min: z.number().int().min(0).max(11),
+    clubNationMin: z.number().int().min(0).max(11),
+    oneUnder20ClubNationMin: z.number().int().min(0).max(11),
+    distinctKeeperFrom: z.array(z.string().min(1)),
+    americaMin: z.number().int().min(0).max(11).default(0),
+    americaDistinct: z.boolean().default(false),
+  }).optional(),
   customRules: z.array(customRuleSchema),
 });
 export const ruleConfigurationSchema = z

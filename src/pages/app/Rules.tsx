@@ -3,6 +3,7 @@ import { useDashboardState } from "./use-dashboard-state";
 import { DashboardUnavailable } from "./DashboardUnavailable";
 import {
   configurationFor,
+  defaultSeasonLineup,
   ruleConfigurationSchema,
   type ConfiguredRules,
   type RuleConfiguration,
@@ -614,6 +615,58 @@ export function RulesEditor({
                           placeholder="Ej.: México, Inglaterra"
                         />
                       </label>
+                      <fieldset className="space-y-3 rounded-lg border p-3">
+                        <legend className="px-1 text-sm font-semibold">Avisos del once para el cierre de temporada</legend>
+                        <div className="flex flex-wrap gap-3">
+                          {([
+                            ["under20Min", "Mínimo de Sub-20 titulares"],
+                            ["clubNationMin", "Mínimo de nacionales del club"],
+                            ["oneUnder20ClubNationMin", "Nacionales requeridos con un solo Sub-20 disponible"],
+                            ["americaMin", "Mínimo de titulares de América"],
+                          ] as const).map(([field, label]) => (
+                            <Stepper
+                              key={field}
+                              label={label}
+                              max={11}
+                              value={(c.seasonLineup ?? defaultSeasonLineup)[field]}
+                              onChange={(value) => update({ seasonLineup: { ...(c.seasonLineup ?? defaultSeasonLineup), [field]: value } })}
+                            />
+                          ))}
+                        </div>
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={(c.seasonLineup ?? defaultSeasonLineup).americaDistinct}
+                            onChange={(event) => update({
+                              seasonLineup: { ...(c.seasonLineup ?? defaultSeasonLineup), americaDistinct: event.target.checked },
+                            })}
+                          />
+                          Exigir jugadores de América adicionales a la cuota nacional
+                        </label>
+                        <fieldset className="space-y-1">
+                          <legend className="text-sm font-medium">Portero distinto al de</legend>
+                          {draft.competitions.filter((other) => other.id !== c.id).map((other) => {
+                            const policy = c.seasonLineup ?? defaultSeasonLineup;
+                            return (
+                              <label key={other.id} className="flex items-center gap-2 text-sm">
+                                <input
+                                  type="checkbox"
+                                  checked={policy.distinctKeeperFrom.includes(other.id)}
+                                  onChange={(event) => update({
+                                    seasonLineup: {
+                                      ...policy,
+                                      distinctKeeperFrom: event.target.checked
+                                        ? [...policy.distinctKeeperFrom, other.id]
+                                        : policy.distinctKeeperFrom.filter((id) => id !== other.id),
+                                    },
+                                  })}
+                                />
+                                {other.name}
+                              </label>
+                            );
+                          })}
+                        </fieldset>
+                      </fieldset>
                       <CustomRules
                         rules={c.customRules}
                         onChange={(customRules) => update({ customRules })}
