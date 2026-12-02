@@ -6,12 +6,13 @@ import { competitionLabel } from "@/domain/display-format";
 import { useQuery } from "@/services/backend/react";
 import { useOutletContext } from "react-router";
 import { SectionCard, StatTile } from "@/components/eleven/SectionCard";
+import { TeamFormations } from "@/components/eleven/TeamFormations";
 import { Crest } from "@/components/eleven/Crest";
 import { SquadShapeRow, SquadTable } from "@/components/eleven/SquadTable";
 import { OvrBadge } from "@/components/eleven/PlayerBits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -119,11 +120,13 @@ function TeamSquadDialog({
   team,
   onClose,
   rules,
+  canViewFormations,
 }: {
   club: ClubView | null;
   team: TeamSquadView | null;
   onClose: () => void;
   rules: NonNullable<AppStateView["rules"]>;
+  canViewFormations: boolean;
 }) {
   const limit = {
     GK: { min: rules.gkMin, max: rules.gkMax },
@@ -131,6 +134,32 @@ function TeamSquadDialog({
     MID: { min: rules.midMin, max: rules.midMax },
     FWD: { min: rules.fwdMin, max: rules.fwdMax },
   };
+
+  const roster = team && (
+    <div className="flex flex-col gap-4 pb-2">
+      <div className="grid grid-cols-3 gap-2">
+        <StatTile icon={Users} label="Jugadores" value={String(team.stats.size)} />
+        <StatTile icon={ScanSearch} label="OVR medio" value={String(team.stats.averageOvr)} />
+        <StatTile icon={Shield} label="OVR del XI" value={String(team.xiOvr)} />
+      </div>
+
+      <div>
+        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          Once inicial ({team.formation})
+        </p>
+        <XiChips team={team} />
+      </div>
+
+      <div>
+        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          Forma de la plantilla
+        </p>
+        <SquadShapeRow stats={team.stats} limits={limit} />
+      </div>
+
+      <SquadTable squad={team.squad} stats={team.stats} />
+    </div>
+  );
 
   return (
     <Dialog open={Boolean(club)} onOpenChange={(open) => !open && onClose()}>
@@ -157,29 +186,18 @@ function TeamSquadDialog({
 
         {team ? (
           <div className="scroll-thin -mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-            <div className="flex flex-col gap-4 pb-2">
-              <div className="grid grid-cols-3 gap-2">
-                <StatTile icon={Users} label="Jugadores" value={String(team.stats.size)} />
-                <StatTile icon={ScanSearch} label="OVR medio" value={String(team.stats.averageOvr)} />
-                <StatTile icon={Shield} label="OVR del XI" value={String(team.xiOvr)} />
-              </div>
-
-              <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Once inicial ({team.formation})
-                </p>
-                <XiChips team={team} />
-              </div>
-
-              <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Forma de la plantilla
-                </p>
-                <SquadShapeRow stats={team.stats} limits={limit} />
-              </div>
-
-              <SquadTable squad={team.squad} stats={team.stats} />
-            </div>
+            {canViewFormations ? (
+              <Tabs key={team.clubId} defaultValue="plantilla" className="gap-3">
+                <TabsList aria-label="Ficha del equipo" className="h-auto">
+                  <TabsTrigger value="plantilla" className="min-h-10">Plantilla</TabsTrigger>
+                  <TabsTrigger value="formaciones" className="min-h-10">Formaciones</TabsTrigger>
+                </TabsList>
+                <TabsContent value="plantilla">{roster}</TabsContent>
+                <TabsContent value="formaciones">
+                  <TeamFormations team={team} />
+                </TabsContent>
+              </Tabs>
+            ) : roster}
           </div>
         ) : (
           <div className="flex items-center justify-center py-10">
@@ -447,6 +465,7 @@ export default function Teams() {
                     variant="outline"
                     size="sm"
                     className="min-h-9"
+                    aria-label={`Plantilla de ${club.name}`}
                     onClick={() => setDetailId(club.id)}
                   >
                     <Eye className="size-3.5" aria-hidden="true" />
@@ -483,6 +502,7 @@ export default function Teams() {
         team={detailClub ? (detailSquadQuery ?? null) : null}
         onClose={() => setDetailId(null)}
         rules={rules}
+        canViewFormations={state.isAdmin}
       />
     </div>
   );

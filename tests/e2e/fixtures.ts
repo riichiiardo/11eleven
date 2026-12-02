@@ -107,6 +107,16 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
             locked: false, rivalName: "Rival de Primera QA", rivalShortName: "RP", rivalColors: ["#0b1a30", "#ffffff"],
           } : null,
         });
+      case "team_squad": return json({
+        clubId: club.id, clubName: club.name, squad, formation: code,
+        stats: computeSquadStats(squad as never), xi: [], xiOvr: 0,
+      });
+      case "admin_team_formations":
+        if (!role || data.p_club_id !== club.id) return json({ message: "Sin acceso" }, 403);
+        return json([
+          { id: competitionId, name: "Primera", ruleId: "primera", lineup: autoLineup(squad as never, code), bench: [] },
+          { id: id(32), name: "Champions", ruleId: "champions", lineup: null, bench: [] },
+        ]);
       case "formation_competitions": return json([
         { id: competitionId, name: "Primera", ruleId: null, lineup: saved ? autoLineup(squad as never, code) : null, bench: [] },
         ...(options.homeCalendar ? [{ id: id(32), name: "Champions", ruleId: null, lineup: null, bench: [] }] : []),
