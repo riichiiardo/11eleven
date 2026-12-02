@@ -1,8 +1,18 @@
+import { visibleAdminAreas } from "../src/pages/app/admin/navigation.ts";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
+
+const tabsFor = (isPrincipal, permissions) =>
+  visibleAdminAreas(isPrincipal, permissions).flatMap((area) => area.tabs.map((tab) => tab.id));
+
+assert.deepEqual(tabsFor(false, []), []);
+assert.deepEqual(tabsFor(false, ["calendario"]), ["jornadas", "plantillas"]);
+assert.deepEqual(tabsFor(false, ["mercado"]), ["mercado", "catalogo"]);
+assert.deepEqual(tabsFor(false, ["auditoria"]), ["auditoria"]);
+assert.equal(tabsFor(true, []).length, 11);
 
 const server = await createServer({
   server: { middlewareMode: true },
@@ -40,7 +50,7 @@ try {
   assert.equal(prepared.draft.totalPicks, 7);
   assert.equal(prepared.draft.turnOrder.length, 1);
   assert.deepEqual(prepared.draft.picks, []);
-  const { DraftPanel } = await server.ssrLoadModule("/src/pages/app/Admin.tsx");
+  const { DraftPanel } = await server.ssrLoadModule("/src/pages/app/admin/Draft.tsx");
   const html = renderToString(React.createElement(DraftPanel, { overview }));
   for (const label of [
     "Sin preparar",

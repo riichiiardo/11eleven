@@ -12,16 +12,15 @@ export function ChatNotificationLink({
   return (
     <Link
       to="/dashboard/chat"
-      className="mb-4 flex min-h-11 items-center gap-2 rounded-lg border bg-card p-3 text-sm font-semibold"
+      aria-label={`Chat interno · ${inbox?.unread ?? 0} sin leer`}
+      className="relative grid size-11 shrink-0 place-items-center rounded-lg border bg-card"
     >
-      <MessageCircle className="size-4" aria-hidden="true" />
-      Chat interno
-      <span
-        aria-live="polite"
-        className="ml-auto text-xs text-muted-foreground"
-      >
-        {inbox ? `${inbox.unread} sin leer` : "Abrir conversaciones"}
-      </span>
+      <MessageCircle className="size-5" aria-hidden="true" />
+      {Boolean(inbox?.unread) && (
+        <span aria-hidden="true" className="absolute -right-1 -top-1 rounded-full bg-primary px-1 text-xs text-primary-foreground">
+          {inbox?.unread}
+        </span>
+      )}
     </Link>
   );
 }

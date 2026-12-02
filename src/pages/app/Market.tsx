@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/services/backend/api";
 import type { AppStateView, MarketPlayerView } from "@/domain/appTypes";
 import type { MarketScope } from "@/domain/marketEngine";
@@ -94,11 +94,6 @@ export default function Market() {
 
   const summary = state.market;
 
-  const freeAgents = useMemo(
-    () => players.filter((player) => player.kind === "libre").length,
-    [players],
-  );
-
   const canTrade = countSellable(state);
 
   return (
@@ -115,7 +110,7 @@ export default function Market() {
 
       <section
         aria-label="Resumen del mercado"
-        className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
+        className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
       >
         <StatTile
           icon={marketOpen ? Sparkles : Lock}
@@ -134,13 +129,6 @@ export default function Market() {
           value={formatMoney(state.budget.available)}
           label="Presupuesto disponible"
           hint={`Inicial ${formatMoney(state.budget.initial)}`}
-        />
-        <StatTile
-          icon={ShoppingBag}
-          tone="brand"
-          value={String(summary.freeAgents)}
-          label="Agentes libres"
-          hint={`${freeAgents} en la vista actual`}
         />
         <StatTile
           icon={Handshake}

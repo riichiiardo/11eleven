@@ -216,7 +216,9 @@ function AccountForm({
             </div>
             <div className="space-y-1">
               <label htmlFor="president-account-password">
-                {target ? "Nueva contraseña temporal (opcional)" : "Contraseña temporal (opcional)"}
+                {target
+                  ? "Nueva contraseña temporal (opcional)"
+                  : "Contraseña temporal (opcional)"}
               </label>
               <Input
                 id="president-account-password"
@@ -259,7 +261,11 @@ function AccountForm({
             <Button
               type="button"
               variant="outline"
-              onClick={() => { setError(""); setReady(false); setCheckAttempt((a) => a + 1); }}
+              onClick={() => {
+                setError("");
+                setReady(false);
+                setCheckAttempt((a) => a + 1);
+              }}
             >
               Reintentar conexión
             </Button>
@@ -283,7 +289,9 @@ function AccountForm({
                 ? "Guardando…"
                 : target
                   ? "Guardar acceso"
-                  : "Crear presidente"}
+                  : password
+                    ? "Crear con contraseña temporal"
+                    : "Enviar invitación"}
             </Button>
           </DialogFooter>
         </form>

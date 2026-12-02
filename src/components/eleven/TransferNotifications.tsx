@@ -1,3 +1,4 @@
+import { Bell } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -80,12 +81,14 @@ export function TransferNotifications() {
     }
   }
   return (
-    <details className="mb-4 rounded-lg border bg-card p-3">
-      <summary className="cursor-pointer font-semibold">
-        <span aria-live="polite">
-          Notificaciones de mercado · {inbox.unread} sin leer
-        </span>
+    <details className="relative">
+      <summary aria-label={`Notificaciones de mercado · ${inbox.unread} sin leer`}
+        className="relative grid size-11 cursor-pointer list-none place-items-center rounded-lg border bg-card">
+        <Bell className="size-5" aria-hidden="true" />
+        {inbox.unread > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 rounded-full bg-primary px-1 text-xs text-primary-foreground">{inbox.unread}</span>}
       </summary>
+      <div className="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[min(20rem,80vw)] overflow-auto rounded-lg border bg-card p-3 shadow-md">
+        <h2 className="font-semibold">Notificaciones de mercado</h2>
       {error && (
         <p role="alert" className="mt-2 text-sm">
           {error} Se reintentará automáticamente.
@@ -126,6 +129,7 @@ export function TransferNotifications() {
       {!inbox.items.length && !error && (
         <p className="mt-2 text-sm">Sin novedades de tus bajas anunciadas.</p>
       )}
+      </div>
     </details>
   );
 }

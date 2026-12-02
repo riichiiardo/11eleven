@@ -161,7 +161,7 @@ export function OfferCard({ offer }: { offer: OfferView }) {
               ) : (
                 <Check className="size-4" aria-hidden="true" />
               )}
-              Aceptar
+              {offer.sellerNickname ? "Reservar acuerdo" : "Confirmar fichaje"}
             </Button>
             <Button
               type="button"

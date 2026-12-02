@@ -3,8 +3,9 @@ import { AvailabilityWithdrawalDialog } from "@/components/eleven/AvailabilityWi
 import { useState } from "react";
 import type { AppStateView } from "@/domain/appTypes";
 import { FC_VERSION, formatMoney, type SquadPlayerView } from "@/domain/rulesEngine";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useDashboardState } from "./use-dashboard-state";
+import PlayerStatus from "./PlayerStatus";
 import { DashboardUnavailable } from "./DashboardUnavailable";
 import { SectionCard } from "@/components/eleven/SectionCard";
 import { PitchView } from "@/components/eleven/PitchView";
@@ -24,6 +25,8 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
   const contextState = useDashboardState();
   const state = directState ?? contextState;
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab");
   const { saveAvailability, savingAvailability, pendingAvailability, confirmAvailability, cancelAvailability, pendingSale, cancelSale } = useSquadActions();
   const [selected, setSelected] = useState<SquadPlayerView | null>(null);
 
@@ -74,15 +77,6 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
             <Shirt className="size-4" aria-hidden="true" />
             Formación y táctica
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => navigate("/dashboard/club/estado")}
-          >
-            <ClipboardList className="size-4" aria-hidden="true" />
-            Estado de jugadores
-          </Button>
         </div>
       </header>
 
@@ -98,7 +92,11 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
         ))}
       </div>
 
-      <Tabs defaultValue="campo" className="flex flex-col gap-4">
+      <Tabs value={tab === "estados" || tab === "lista" ? tab : "campo"} onValueChange={(value) => {
+        const next = new URLSearchParams(params);
+        next.set("tab", value);
+        setParams(next);
+      }} className="flex flex-col gap-4">
         <TabsList className="self-start">
           <TabsTrigger value="campo" className="min-h-10">
             <LayoutGrid className="size-4" aria-hidden="true" />
@@ -108,7 +106,9 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
             <ClipboardList className="size-4" aria-hidden="true" />
             Lista completa
           </TabsTrigger>
+          <TabsTrigger value="estados" className="min-h-10">Estados</TabsTrigger>
         </TabsList>
+        <TabsContent value="estados"><PlayerStatus state={state} /></TabsContent>
 
         <TabsContent value="campo" className="flex flex-col gap-5">
           <div className="grid gap-5 xl:grid-cols-3">
