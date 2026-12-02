@@ -47,6 +47,33 @@ try {
     draft: null,
     availability: {},
   };
+  const { seasonLineupWarnings } = await server.ssrLoadModule("/src/lib/competition-lineup.ts");
+  const { FORMATIONS } = await server.ssrLoadModule("/src/domain/rulesEngine.ts");
+  const formation = "4-2-3-1";
+  const keeperSlot = FORMATIONS[formation].slots.find((slot) => slot.group === "GK").id;
+  const lineup = { formation, slots: [{ slotId: keeperSlot, playerId: "keeper" }, { slotId: "other", playerId: "young" }] };
+  const primera = { id: "first", ruleId: "primera", name: "Primera", lineup };
+  const mx = { id: "mx", ruleId: "liga-mx", name: "Liga MX", lineup };
+  const champions = { id: "cup", ruleId: "champions", name: "Champions", lineup };
+  const options = [primera, mx, champions];
+  const policyState = {
+    ...raw,
+    club: { ...raw.club, country: "México" },
+    squad: [{ playerId: "keeper", age: 25, nationality: "Mexico" }, { playerId: "young", age: 19, nationality: "Argentina" }],
+    rules: { configuration: { competitions: [
+      { id: "primera", seasonLineup: { under20Min: 2, clubNationMin: 2, oneUnder20ClubNationMin: 3, distinctKeeperFrom: ["liga-mx"], americaMin: 0 } },
+      { id: "liga-mx", seasonLineup: { under20Min: 0, clubNationMin: 1, oneUnder20ClubNationMin: 0, distinctKeeperFrom: ["primera"], americaMin: 2, americaDistinct: true } },
+      { id: "champions" },
+    ] } },
+  };
+  assert.deepEqual(seasonLineupWarnings(policyState, lineup, options, primera), [
+    "Nacionales del club titulares: 1 de 3 requeridos.",
+    "El portero titular también está guardado como titular en Liga MX.",
+  ]);
+  assert.deepEqual(seasonLineupWarnings(policyState, lineup, options, champions), []);
+  assert.ok(seasonLineupWarnings(policyState, lineup, options, mx).includes("Titulares de América adicionales a la cuota nacional: 1 de 2 requeridos."));
+  const withoutYouth = { ...policyState, squad: policyState.squad.filter((player) => player.age >= 20) };
+  assert.ok(seasonLineupWarnings(withoutYouth, lineup, options, primera).includes("Sub-20 titulares: 0 de 2 requeridos."));
   const ready = adaptTournamentState(raw);
   assert.equal(ready.lineup.slots.length, 11);
   assert.ok(ready.evaluation);

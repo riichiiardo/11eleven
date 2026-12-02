@@ -20,7 +20,7 @@ import { errorMessage } from "@/lib/errors";
 import { useLocation, useSearchParams } from "react-router";
 import { useDashboardState } from "./use-dashboard-state";
 import { DashboardUnavailable } from "./DashboardUnavailable";
-import { evaluateCompetitionLineup, type CompetitionFormation } from "@/lib/competition-lineup";
+import { evaluateCompetitionLineup, seasonLineupWarnings, type CompetitionFormation } from "@/lib/competition-lineup";
 import { SectionCard } from "@/components/eleven/SectionCard";
 import { PitchView } from "@/components/eleven/PitchView";
 import { RuleCheckList } from "@/components/eleven/RuleCheckList";
@@ -155,6 +155,7 @@ function CompetitionNavigator({
         key={key}
         state={state}
         competition={competition}
+        allCompetitions={options}
         draft={drafts[key] ?? null}
         setDraft={(lineup) =>
           setDrafts((previous) => ({ ...previous, [key]: lineup }))
@@ -180,6 +181,7 @@ function CompetitionNavigator({
 function FormationEditor({
   state,
   competition,
+  allCompetitions,
   draft,
   setDraft,
   benchDraft,
@@ -190,6 +192,7 @@ function FormationEditor({
 }: {
   state: AppStateView;
   competition?: CompetitionFormation;
+  allCompetitions: CompetitionFormation[];
   draft: Lineup | null;
   setDraft: (lineup: Lineup | null) => void;
   benchDraft: string[] | null;
@@ -220,6 +223,8 @@ function FormationEditor({
     () => lineup ? evaluateCompetitionLineup(state, lineup, competition) : null,
     [state, lineup, competition],
   );
+
+  const seasonWarnings = lineup ? seasonLineupWarnings(state, lineup, allCompetitions, competition) : [];
 
   const assignedIds = new Set(
     (lineup?.slots ?? [])
@@ -548,17 +553,25 @@ function FormationEditor({
             <div className="mb-3 rounded-lg border p-3">
               <p className="display text-sm">
                 {evaluation.valid
-                  ? "Alineación válida"
+                  ? seasonWarnings.length ? "Alineación con incumplimientos" : "Alineación válida"
                   : "Alineación incompleta"}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 {evaluation.valid
-                  ? "Puedes guardar: el once cumple posición, cupos y reglas del torneo."
+                  ? seasonWarnings.length ? "Puedes guardar el once. Revisa los avisos antes de jugar." : "Puedes guardar: el once cumple posición, cupos y reglas del torneo."
                   : (evaluation.errors[0] ??
                     evaluation.checks.find((check) => !check.passed)?.detail ??
                     "Completa el once para poder guardar.")}
               </p>
             </div>
+            {seasonWarnings.length > 0 && (
+              <div role="status" className="mb-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+                <p className="font-semibold">El once incumple reglas que se revisarán para la multa al cierre de la competición.</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5">
+                  {seasonWarnings.map((warning) => <li key={warning}>{warning}</li>)}
+                </ul>
+              </div>
+            )}
             <RuleCheckList checks={evaluation.checks} />
             <Button
               type="button"
