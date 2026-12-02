@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
   const currentSquad = options.squadChampions ? [...squad, substitute] : squad;
@@ -114,7 +114,7 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
         stats: computeSquadStats(squad as never), xi: [], xiOvr: 0,
       });
       case "admin_team_formations":
-        if (!role || data.p_club_id !== club.id) return json({ message: "Sin acceso" }, 403);
+        if ((role !== "principal" && !options.teamAccess) || data.p_club_id !== club.id) return json({ message: "Sin acceso" }, 403);
         return json([
           { id: competitionId, name: "Primera", ruleId: "primera", lineup: autoLineup(squad as never, code), bench: [] },
           { id: id(32), name: "Champions", ruleId: "champions", lineup: null, bench: [] },
@@ -144,7 +144,7 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
         if (!role) return json({ message: "Sin acceso" }, 403);
         return json({
           tournament, rules, clubs: [club], presidents: [], admins: [{ id: id(50), userId: user.id, role,
-            permissions: role === "coAdmin" ? ["calendario"] : [] }],
+            permissions: role === "coAdmin" ? ["calendario", ...(options.teamAccess ? ["equipos"] : [])] : [] }],
           market: { open: true }, draft, competition,
           activity: [{ id: id(54), action: "oferta.ejecutada", entity: "offers", actorName: profile.nickname,
             detail: `Acuerdo ${id(55)} por 52580000 €.`, createdAt: Date.UTC(2026, 0, 1) }],

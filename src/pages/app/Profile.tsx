@@ -22,6 +22,7 @@ const PERMISSION_LABELS: Record<string, string> = {
   configuracion: "Configuración",
   presidentes: "Presidentes",
   jugadores: "Jugadores",
+  equipos: "Equipos",
   mercado: "Mercado",
   draft: "Draft",
   calendario: "Calendario",

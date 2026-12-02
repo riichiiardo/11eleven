@@ -648,17 +648,20 @@ try {
   );
   await db.query("update public.profiles set active_tournament_id=$1 where id=$2", [id(10), id(1)]);
   await db.query("update app.universe_competitions set archived=false where id=$1", [league]);
+  const adminRoles = readFileSync("supabase/admin-role-assignment.sql", "utf8");
+  await db.exec(adminRoles.slice(0, adminRoles.indexOf("create function public.grant_admin_by_email")));
+  await db.exec(readFileSync("supabase/migrations/20261202213500_team_formations_permission.sql", "utf8"));
   const formations = (club) => db.query("select public.admin_team_formations($1) as rows", [club]);
   await login(1);
   await denied(formations(id(80)));
   await login(1, "anon");
   await denied(formations(id(80)));
   await db.exec("reset role");
-  for (const role of ["principal", "coAdmin"]) {
+  for (const [role, permissions] of [["principal", []], ["coAdmin", ["equipos"]]]) {
     await db.query(
-      `insert into public.tournament_admins(tournament_id,user_id,role) values($1,$2,$3)
-       on conflict(tournament_id,user_id) do update set role=excluded.role`,
-      [id(10), id(1), role],
+      `insert into public.tournament_admins(tournament_id,user_id,role,permissions) values($1,$2,$3,$4)
+       on conflict(tournament_id,user_id) do update set role=excluded.role,permissions=excluded.permissions`,
+      [id(10), id(1), role, permissions],
     );
     await login(1);
     const result = (await formations(id(80))).rows[0].rows;
@@ -666,6 +669,9 @@ try {
     await denied(formations(id(81)));
     await db.exec("reset role");
   }
+  await db.query("update public.tournament_admins set permissions=array['jugadores'] where tournament_id=$1 and user_id=$2", [id(10), id(1)]);
+  await login(1);
+  await assert.rejects(formations(id(80)), /permiso Equipos/);
   console.log(
     `PASS competition archive: ${checks} assertions; tenant isolation, scoped access, validated evidence and stats, unknown values, versioned corrections, no double counting, assists/cards, cups, archiving and seasons.`,
   );

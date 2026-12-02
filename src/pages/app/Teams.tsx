@@ -323,6 +323,15 @@ export default function Teams() {
     detailClub ? { clubId: detailClub.id } : "skip",
   );
 
+  const administration = useQuery(
+    api.tournament.adminOverview,
+    detailClub && state.adminRole === "coAdmin" ? undefined : "skip",
+  );
+  const canViewFormations = state.adminRole === "principal" ||
+    administration?.admins.some((admin) =>
+      admin.userId === state.user.id && admin.permissions.includes("equipos"),
+    ) === true;
+
   const clubs = useMemo(() => {
     const text = queryText.trim().toLowerCase();
     const sorted = [...state.clubs].sort((a, b) => {
@@ -502,7 +511,7 @@ export default function Teams() {
         team={detailClub ? (detailSquadQuery ?? null) : null}
         onClose={() => setDetailId(null)}
         rules={rules}
-        canViewFormations={state.isAdmin}
+        canViewFormations={canViewFormations}
       />
     </div>
   );

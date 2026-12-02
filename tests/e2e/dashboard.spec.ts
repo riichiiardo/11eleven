@@ -149,8 +149,8 @@ test("Inicio cambia el once y muestra solo el calendario de la competición eleg
   await assertAccessibility(page, "main");
 });
 
-test("un coadministrador consulta el once del equipo por competición", async ({ page }) => {
-  const { calls } = await mockBackend(page, { authenticated: true, role: "coAdmin" });
+test("un coadministrador con Equipos consulta el once por competición", async ({ page }) => {
+  const { calls } = await mockBackend(page, { authenticated: true, role: "coAdmin", teamAccess: true });
   await page.goto("/dashboard/equipos");
   await page.getByRole("button", { name: "Plantilla de Club QA" }).click();
   const dialog = page.getByRole("dialog", { name: "Club QA" });
@@ -174,4 +174,14 @@ test("Plantilla muestra de entrada el LI y la banca guardados en Champions", asy
   await picker.selectOption({ label: "Primera" });
   await expect(field.getByText("No hay una formación guardada para Primera.")).toBeVisible();
   await expect(field.getByRole("button", { name: /Suplente Champions QA/ })).toHaveCount(0);
+});
+
+test("un coadministrador sin Equipos solo ve la plantilla pública", async ({ page }) => {
+  const { calls } = await mockBackend(page, { authenticated: true, role: "coAdmin" });
+  await page.goto("/dashboard/equipos");
+  await page.getByRole("button", { name: "Plantilla de Club QA" }).click();
+  const dialog = page.getByRole("dialog", { name: "Club QA" });
+  await expect(dialog.getByRole("table")).toBeVisible();
+  await expect(dialog.getByRole("tab", { name: "Formaciones" })).toHaveCount(0);
+  expect(calls.some(({ rpc }) => rpc === "admin_team_formations")).toBe(false);
 });

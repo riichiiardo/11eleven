@@ -39,6 +39,7 @@ const PERMISSION_LABELS: Record<string, string> = {
   configuracion: "Configuración",
   presidentes: "Presidentes",
   jugadores: "Jugadores",
+  equipos: "Equipos",
   mercado: "Mercado",
   draft: "Draft",
   calendario: "Calendario",
@@ -257,7 +258,7 @@ export function PresidentsPanel({
                   Permisos del Co-Administrador
                   <Tip
                     side="right"
-                    text="Marca lo que podrá hacer: «Calendario» = cerrar jornadas y registrar resultados detallados; «Presidentes» = cambiar equipos, eliminar presidencias y asignar presupuesto extra; «Configuración» = reglas, competición FC 27, y premios. Déjalo vacío para un rol de solo lectura."
+                    text="Marca lo que podrá hacer: «Calendario» = cerrar jornadas y registrar resultados detallados; «Presidentes» = cambiar equipos, eliminar presidencias y asignar presupuesto extra; «Configuración» = reglas, competición FC 27 y premios; «Equipos» = consultar las formaciones guardadas de otros clubes. Déjalo vacío para un rol de solo lectura."
                   />
                 </legend>
                 <div className="grid gap-2 sm:grid-cols-3">

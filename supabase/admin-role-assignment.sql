@@ -31,7 +31,7 @@ begin
  if not app.is_admin(tid) then raise exception 'Solo el administrador principal puede asignar roles.';end if;
  perform app.lock_draft_outgoing(tid);
  if p_role is null or p_role not in ('principal','coAdmin') or p_permissions is null or
- exists(select from unnest(p_permissions) x where x is null or x not in ('configuracion','presidentes','jugadores','mercado','draft','calendario','noticias','ia','auditoria')) then
+ exists(select from unnest(p_permissions) x where x is null or x not in ('configuracion','presidentes','jugadores','mercado','draft','calendario','noticias','ia','auditoria','equipos')) then
   raise exception 'Rol o permisos inválidos.';
  end if;
  select m.user_id into target from public.league_members m join auth.users u on u.id=m.user_id
