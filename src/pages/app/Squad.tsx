@@ -2,7 +2,7 @@ import { SoldPlayerDialog } from "@/components/eleven/SoldPlayerDialog";
 import { AvailabilityWithdrawalDialog } from "@/components/eleven/AvailabilityWithdrawalDialog";
 import { useState } from "react";
 import type { AppStateView } from "@/domain/appTypes";
-import { FC_VERSION, formatMoney, type SquadPlayerView } from "@/domain/rulesEngine";
+import { FC_VERSION, formatMoney, isFormationCode, type SquadPlayerView } from "@/domain/rulesEngine";
 import { useNavigate, useSearchParams } from "react-router";
 import { useDashboardState } from "./use-dashboard-state";
 import PlayerStatus from "./PlayerStatus";
@@ -16,6 +16,7 @@ import {
   PlayerAvatar,
 } from "@/components/eleven/PlayerBits";
 import { PlayerDialog } from "@/components/eleven/PlayerDialog";
+import { useClubFormations } from "@/hooks/use-club-formations";
 import { useSquadActions } from "@/hooks/use-squad-actions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -29,13 +30,14 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
   const tab = params.get("tab");
   const { saveAvailability, savingAvailability, pendingAvailability, confirmAvailability, cancelAvailability, pendingSale, cancelSale } = useSquadActions();
   const [selected, setSelected] = useState<SquadPlayerView | null>(null);
+  const { options, error, retry } = useClubFormations(state?.club?.id, state?.tournament?.id);
 
   if (!state) return <DashboardUnavailable title="Plantilla" />;
 
   const club = state.club;
   const rules = state.rules;
   const stats = state.stats;
-  if (!club || !rules || !stats || !state.lineup) return <DashboardUnavailable title="Plantilla" />;
+  if (!club || !rules || !stats) return <DashboardUnavailable title="Plantilla" />;
 
   const limits = {
     GK: { min: rules.gkMin, max: rules.gkMax },
@@ -44,12 +46,25 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
     FWD: { min: rules.fwdMin, max: rules.fwdMax },
   };
 
-  const starters = state.lineupEvaluation?.starters ?? [];
-  const bench = state.lineupEvaluation?.bench ?? [];
+  const competition = options?.find((item) => item.id === params.get("competicion")) ??
+    options?.find((item) => item.ruleId === "champions" || /\bchampions\b/i.test(item.name)) ??
+    options?.[0];
+  const saved = competition?.lineup;
+  const lineup = saved && isFormationCode(saved.formation) ? saved : null;
+  const byId = new Map(state.squad.map((player) => [String(player.playerId), player]));
+  const starterIds = new Set(lineup?.slots.flatMap((slot) => slot.playerId ?? []));
+  const starters = state.squad.filter((player) => starterIds.has(player.playerId));
+  const bench = (competition?.bench ?? []).flatMap((id) => {
+    const player = byId.get(id);
+    return player && !starterIds.has(id) ? [player] : [];
+  });
   const startersValue = starters.reduce((sum, player) => sum + player.value, 0);
+  const formationUrl = competition
+    ? `/dashboard/formacion?competicion=${encodeURIComponent(competition.id)}`
+    : "/dashboard/formacion";
 
   const goToFormation = (player: SquadPlayerView) =>
-    navigate("/dashboard/formacion", { state: { playerId: player.playerId } });
+    navigate(formationUrl, { state: { playerId: player.playerId } });
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
@@ -72,7 +87,7 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
             type="button"
             variant="outline"
             className="min-h-11"
-            onClick={() => navigate("/dashboard/formacion")}
+            onClick={() => navigate(formationUrl)}
           >
             <Shirt className="size-4" aria-hidden="true" />
             Formación y táctica
@@ -112,14 +127,43 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
 
         <TabsContent value="campo" className="flex flex-col gap-5">
           <div className="grid gap-5 xl:grid-cols-3">
-            <SectionCard title="Once titular" icon={Shirt} accent="pitch" className="xl:col-span-2">
-              <PitchView
-                formation={state.lineup.formation}
-                lineup={state.lineup}
-                squad={state.squad}
-                onSlotClick={() => navigate("/dashboard/formacion")}
-              />
-              <dl className="mt-4 grid grid-cols-3 gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
+            <SectionCard title={competition ? `Once titular · ${competition.name}` : "Once titular"} icon={Shirt} accent="pitch" className="xl:col-span-2">
+              {competition && (
+                <label className="mb-3 grid gap-1 text-sm font-semibold sm:max-w-64">
+                  Competición
+                  <select
+                    className="min-h-11 rounded-md border bg-background px-3"
+                    value={competition.id}
+                    onChange={(event) => {
+                      const next = new URLSearchParams(params);
+                      next.set("competicion", event.target.value);
+                      setParams(next);
+                    }}
+                  >
+                    {options?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                  </select>
+                </label>
+              )}
+              {error ? (
+                <div role="alert" className="space-y-2">
+                  <p>No se pudieron cargar las formaciones. {error}</p>
+                  <Button variant="outline" onClick={retry}>Reintentar</Button>
+                </div>
+              ) : !options ? (
+                <p role="status">Cargando formaciones…</p>
+              ) : lineup ? (
+                <PitchView
+                  formation={lineup.formation}
+                  lineup={lineup}
+                  squad={state.squad}
+                  onSlotClick={() => navigate(formationUrl)}
+                />
+              ) : competition ? (
+                <p className="text-sm text-muted-foreground">No hay una formación guardada para {competition.name}.</p>
+              ) : (
+                <p className="text-sm text-muted-foreground">Tu club aún no tiene competiciones habilitadas.</p>
+              )}
+              {lineup && <dl className="mt-4 grid grid-cols-3 gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
                 <div>
                   <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
                     Valor del XI
@@ -138,7 +182,7 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
                   </dt>
                   <dd className="num font-bold">{bench.length}</dd>
                 </div>
-              </dl>
+              </dl>}
             </SectionCard>
 
             <SectionCard title="Banquillo" icon={ClipboardList}>
@@ -169,9 +213,9 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
                     </button>
                   </li>
                 ))}
-                {bench.length === 0 ? (
+                {options && bench.length === 0 ? (
                   <li className="text-sm text-muted-foreground">
-                    Todos tus jugadores están en el once.
+                    No hay jugadores guardados en la banca de esta competición.
                   </li>
                 ) : null}
               </ul>

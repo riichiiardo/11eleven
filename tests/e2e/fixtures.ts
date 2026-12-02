@@ -44,8 +44,10 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
+  const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
+  const currentSquad = options.squadChampions ? [...squad, substitute] : squad;
   const calls: { rpc: string; data: Record<string, unknown> }[] = [];
   let joined = !options.onboarding;
   let ownsClub = !options.onboarding;
@@ -100,7 +102,7 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
         return json({
           user: currentProfile, needsLeague: false, needsClub: false, tournament, club, clubs: [club], leagues: [], rules,
           president: { id: id(22), nickname: profile.nickname, clubId: club.id, isAdmin: !!role },
-          stats: computeSquadStats(squad as never), squad, budget: { initial: rules.budget, committed: 0, available: rules.budget },
+          stats: computeSquadStats(currentSquad as never), squad: currentSquad, budget: { initial: rules.budget, committed: 0, available: rules.budget },
           market, competition, draft: null, actions: [], activity: [], availability: {},
           isAdmin: !!role, adminRole: role, nextEvent: options.homeCalendar ? {
             matchday: 2, kickoffAt: Date.UTC(2027, 0, 9, 21), lockAt: Date.UTC(2027, 0, 9, 20),
@@ -119,7 +121,11 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
         ]);
       case "formation_competitions": return json([
         { id: competitionId, name: "Primera", ruleId: null, lineup: saved ? autoLineup(squad as never, code) : null, bench: [] },
-        ...(options.homeCalendar ? [{ id: id(32), name: "Champions", ruleId: null, lineup: null, bench: [] }] : []),
+        ...(options.homeCalendar || options.squadChampions ? [{
+          id: id(32), name: "Champions", ruleId: "champions",
+          lineup: options.squadChampions ? autoLineup(squad as never, code) : null,
+          bench: options.squadChampions ? [substitute.playerId] : [],
+        }] : []),
       ]);
       case "squad_tactics": return json({ code: "", instructions: "" });
       case "competition_archive": return json([]);
