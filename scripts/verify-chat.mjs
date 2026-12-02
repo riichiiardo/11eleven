@@ -329,13 +329,67 @@ try {
     "Reinstall preserves history",
   );
   await db.exec("reset role");
+  const adminRoles = readFileSync("supabase/admin-role-assignment.sql", "utf8");
+  await db.exec(adminRoles.slice(0, adminRoles.indexOf("create function public.grant_admin_by_email")));
+  await db.exec(readFileSync("supabase/migrations/20261202163130_chat_moderation.sql", "utf8"));
+  await db.exec(`insert into tournament_admins(tournament_id,user_id,role,permissions)
+    values('${id(10)}','${id(3)}','coAdmin',array['auditoria']),('${id(11)}','${id(4)}','principal','{}')`);
+  const report = (kind, target, message) =>
+    db.query("select chat_report($1,$2,$3,'Mensaje de prueba reportado',$4)", [kind, target, message, id(10)]);
+  const queue = (universe = id(10)) =>
+    call("select chat_moderation_queue($1)data", [universe]);
+  const moderate = (message, action, minutes = null, universe = id(10)) =>
+    db.query("select chat_moderate($1,$2,'Motivo de prueba',$3,$4)", [message, action, minutes, universe]);
+
+  await login(2);
+  const generalMessage = await send("general", null, "Texto ocultable QA");
+  const privateMessage = await send("direct", id(31), "Privado reportable QA");
+  await denied(report("general", null, generalMessage), /no se puede reportar/);
+  await denied(moderate(generalMessage, "hide"), /no tiene permiso/);
+  await denied(queue(), /no tiene permiso/);
+  await login(3);
+  await denied(moderate(privateMessage, "hide"), /no está disponible/);
+  await denied(report("general", null, privateMessage), /no se puede reportar/);
+  await report("general", null, generalMessage);
+  await report("general", null, generalMessage);
+  ok((await queue())[0].reportCount === 1, "Repeated reports are deduplicated");
+  await login(1);
+  await report("direct", id(32), privateMessage);
+  await login(4);
+  await denied(queue(), /Universo cambió/);
+  await denied(moderate(generalMessage, "hide", null, id(11)), /no está disponible/);
+  await login(3);
+  ok((await queue()).length === 2, "Audit delegate can see individual reported messages");
+  await moderate(generalMessage, "hide");
+  const hidden = (await history("general")).messages.find((message) => message.id === generalMessage);
+  ok(hidden?.hidden && hidden.body === "", "History redacts hidden messages");
+  const delta = await call("select chat_history('general',null,null,$1,$2)data", [generalMessage,id(10)]);
+  ok(delta.hiddenIds.includes(generalMessage), "Forward cursor redacts cached messages");
+  ok((await inbox()).threads.find((thread) => thread.kind === "general").preview ===
+    "Mensaje retirado por la administración", "Inbox preview is redacted");
+  await moderate(privateMessage, "mute", 5);
+  await moderate(privateMessage, "dismiss");
+  ok((await queue()).length === 0, "Resolved reports leave the queue");
+  await login(2);
+  await denied(send("general",null,"Envío estando silenciado"), /silenciada temporalmente/);
+  await denied(send("direct",id(31),"Privado estando silenciado"), /silenciada temporalmente/);
+  await db.exec("reset role");
+  await db.query("update app.chat_mutes set until_at=now()-interval '1 minute' where user_id=$1", [id(2)]);
+  ok((await db.query("select count(*)::int as n from audit_log where action in ('chat.hide','chat.mute','chat.dismiss')")).rows[0].n === 3, "Moderation actions are audited");
+  await login(2);
+  ok(Boolean(await send("general",null,"Envío tras vencer el silencio")), "Silence expires automatically");
+  await denied(db.query("select * from app.chat_reports"), /permission denied/);
+  await denied(db.query("select * from app.chat_mutes"), /permission denied/);
+  await login(null,"anon");
+  await denied(queue(), /permission denied/);
+  await db.exec("reset role");
   await db.exec(
     `delete from league_members where tournament_id='${id(10)}'and user_id='${id(2)}'`,
   );
   await login(2);
   await denied(inbox(), /Selecciona/);
   console.log(
-    `PASS chat PostgreSQL: ${checks} assertions; general/DM/offer/bot, real offer and result RPCs, corrections, retry idempotency, pagination, read ownership, rate limit, tenant isolation, anonymous/removed-member/internal-writer denial, reinstall without data loss.`,
+    `PASS chat PostgreSQL: ${checks} assertions; general/DM/offer/bot, real offer and result RPCs, corrections, retry idempotency, pagination, read ownership, rate limit, tenant isolation, anonymous/removed-member/internal-writer denial, reinstall without data loss, report privacy, hidden-history redaction, scoped moderation, audit and mute expiry.`,
   );
 } finally {
   await db.close();

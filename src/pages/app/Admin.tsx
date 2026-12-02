@@ -84,6 +84,12 @@ const CompetitionCard = lazy(() =>
   })),
 );
 
+const ChatModerationQueue = lazy(() =>
+  import("@/components/eleven/admin/ChatModerationQueue").then((module) => ({
+    default: module.ChatModerationQueue,
+  })),
+);
+
 const PHASES = [
   { label: "Configuración", tab: "torneo", action: "Configurar torneo" },
   {
@@ -334,7 +340,11 @@ export default function Admin() {
               <CompetitionPanel overview={overview} />
             </TabsContent>
 
-            <TabsContent value="auditoria">
+            <TabsContent value="auditoria" className="flex flex-col gap-5">
+              <ChatModerationQueue
+                key={overview.tournament.id}
+                tournamentId={overview.tournament.id}
+              />
               <SectionCard
                 title="Registro de auditoría"
                 icon={ScrollText}

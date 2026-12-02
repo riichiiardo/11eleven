@@ -12,14 +12,22 @@ import { validateChatBody } from "@/domain/chat";
 import { chatBackend } from "@/services/backend/chat";
 import { refreshChat, useChatConversation } from "@/hooks/use-chat";
 import { Button } from "@/components/ui/button";
+import {
+  ChatModerationDialog,
+  type ChatReviewTarget,
+} from "./ChatModerationDialog";
 import { errorMessage } from "@/lib/errors";
 
 export function ChatMessages({
   messages,
   presidentId,
+  onReview,
+  canModerate,
 }: {
   messages: ChatMessage[];
   presidentId: string;
+  onReview?: (target: ChatReviewTarget) => void;
+  canModerate?: boolean;
 }) {
   return (
     <ol className="space-y-3" aria-label="Mensajes de la conversación">
@@ -38,15 +46,17 @@ export function ChatMessages({
             </time>
           </div>
           <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">
-            {m.body}
+            {m.hidden ? "Mensaje retirado por la administración" : m.body}
           </p>
-          {m.metadata?.event === "fixture" && m.metadata.kickoffAt && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              Horario local:{" "}
-              {new Date(m.metadata.kickoffAt).toLocaleString("es-CO")}
-            </p>
-          )}
-          {m.metadata?.event === "offer" && (
+          {!m.hidden &&
+            m.metadata?.event === "fixture" &&
+            m.metadata.kickoffAt && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Horario local:{" "}
+                {new Date(m.metadata.kickoffAt).toLocaleString("es-CO")}
+              </p>
+            )}
+          {!m.hidden && m.metadata?.event === "offer" && (
             <Link
               className="mt-2 inline-block text-sm underline"
               to="/dashboard/mercado/negociaciones"
@@ -54,14 +64,47 @@ export function ChatMessages({
               Ver negociación
             </Link>
           )}
-          {(m.metadata?.event === "fixture" ||
-            m.metadata?.event === "result") && (
-            <Link
-              className="mt-2 inline-block text-sm underline"
-              to="/dashboard/competicion"
-            >
-              Ver partido y resultados
-            </Link>
+          {!m.hidden &&
+            (m.metadata?.event === "fixture" ||
+              m.metadata?.event === "result") && (
+              <Link
+                className="mt-2 inline-block text-sm underline"
+                to="/dashboard/competicion"
+              >
+                Ver partido y resultados
+              </Link>
+            )}
+          {!m.hidden && m.sender === "president" && onReview && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {presidentId && m.authorId !== presidentId && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onReview({ messageId: m.id, kind: "report" })}
+                >
+                  Reportar
+                </Button>
+              )}
+              {canModerate && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    onReview({
+                      messageId: m.id,
+                      kind: "moderate",
+                      canMute: Boolean(
+                        m.authorId && m.authorId !== presidentId,
+                      ),
+                    })
+                  }
+                >
+                  Moderar
+                </Button>
+              )}
+            </div>
           )}
         </li>
       ))}
@@ -75,6 +118,8 @@ export function ChatRoomView({
   loading,
   error,
   children,
+  canModerate,
+  onReview,
 }: {
   title: string;
   history: ChatHistory;
@@ -82,6 +127,8 @@ export function ChatRoomView({
   loading: boolean;
   error: string;
   children?: ReactNode;
+  canModerate?: boolean;
+  onReview?: (target: ChatReviewTarget) => void;
 }) {
   const scroll = useRef<HTMLDivElement | null>(null);
   const following = useRef(true);
@@ -138,7 +185,12 @@ export function ChatRoomView({
         tabIndex={0}
         aria-label="Historial del chat"
       >
-        <ChatMessages messages={history.messages} presidentId={presidentId} />
+        <ChatMessages
+          messages={history.messages}
+          presidentId={presidentId}
+          canModerate={canModerate}
+          onReview={onReview}
+        />
       </div>
       {children}
     </section>
@@ -149,14 +201,17 @@ export function ChatRoom({
   title,
   presidentId,
   tournamentId,
+  canModerate,
 }: {
   selection: ChatSelection;
   title: string;
   presidentId: string;
   tournamentId: string;
+  canModerate?: boolean;
 }) {
   const { history, error, loading, loadingOlder, loadOlder, reload } =
     useChatConversation(selection, tournamentId);
+  const [review, setReview] = useState<ChatReviewTarget>();
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
@@ -220,7 +275,18 @@ export function ChatRoom({
       presidentId={presidentId}
       loading={loading}
       error={error}
+      onReview={setReview}
+      canModerate={canModerate && selection.kind === "general"}
     >
+      {review && (
+        <ChatModerationDialog
+          target={review}
+          selection={selection}
+          tournamentId={tournamentId}
+          onClose={() => setReview(undefined)}
+          onSaved={refreshChat}
+        />
+      )}
       {history.hasMore && (
         <Button
           variant="outline"

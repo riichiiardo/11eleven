@@ -146,9 +146,16 @@ ofertas y avisos ficticios; `?bidder` permite revisar el formulario de puja.
 
 ## Chat interno
 
-Aplicar `chat.sql` al final y antes de publicar el frontend que incorpora Chat.
-La instalación es idempotente: no borra conversaciones ni reproduce eventos
-anteriores. No modifica presupuestos, ofertas o resultados, ni crea correos.
+Para instalaciones desde los módulos SQL históricos, aplicar `chat.sql` y luego
+la migración versionada `chat_moderation` antes de habilitar el tráfico. Volver a
+ejecutar el módulo histórico restaura sus RPC originales. La instalación
+conserva las conversaciones y no reproduce eventos anteriores.
+
+Administración puede revisar reportes en **Auditoría → Reportes de chat**.
+El permiso de Auditoría permite moderar Sala general y los mensajes privados
+reportados individualmente. Retirar un mensaje conserva su registro y oculta el
+contenido en el historial y la bandeja. El silenciamiento vence automáticamente
+y afecta solo los envíos del Universo donde se aplicó.
 
 - **Conversación casual:** sala general del Universo y mensajes privados entre
   sus presidentes. Cambiar de Universo o de usuario separa también el estado local.

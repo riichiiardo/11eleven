@@ -56,3 +56,49 @@ export const chatBackend = {
       p_tournament_id: tournamentId,
     }),
 };
+
+export type ModerationAction = "hide" | "mute" | "dismiss";
+
+export type ChatReportSummary = {
+  messageId: string;
+  authorName: string;
+  kind: Exclude<ChatSelection["kind"], "bot">;
+  body: string;
+  reportCount: number;
+  reportedAt: string;
+  reason: string;
+  canMute: boolean;
+};
+
+export const chatModeration = {
+  queue: (tournamentId: string) =>
+    rpc<ChatReportSummary[]>("chat_moderation_queue", {
+      p_tournament_id: tournamentId,
+    }),
+  report: (
+    selection: ChatSelection,
+    tournamentId: string,
+    messageId: string,
+    reason: string,
+  ) =>
+    rpc("chat_report", {
+      ...params(selection),
+      p_tournament_id: tournamentId,
+      p_message_id: messageId,
+      p_reason: reason,
+    }),
+  moderate: (
+    tournamentId: string,
+    messageId: string,
+    action: ModerationAction,
+    reason: string,
+    minutes: number | null,
+  ) =>
+    rpc("chat_moderate", {
+      p_tournament_id: tournamentId,
+      p_message_id: messageId,
+      p_action: action,
+      p_reason: reason,
+      p_minutes: minutes,
+    }),
+};
