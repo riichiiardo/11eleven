@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-import { getCompetitionArchive } from "@/services/backend/competition-records";
-import type { RecordedCompetition } from "@/domain/competition-records";
-import { errorMessage } from "@/lib/errors";
+import { useState } from "react";
+import { useCompetitionArchive } from "@/pages/app/use-dashboard-state";
+import { latestVerifiedRound, selectVerifiedCompetition, type RecordedCompetition } from "@/domain/competition-records";
 import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/components/eleven/SectionCard";
 import { Trophy, Swords, BarChart3, Users } from "lucide-react";
@@ -11,58 +10,11 @@ import {
   RecordedPlayerStats,
 } from "./CompetitionTables";
 
-export function CompetitionArchive({
-  universeId,
-  scope,
-}: {
-  universeId: string;
-  scope: string;
-}) {
-  return (
-    <ArchiveLoader key={`${scope}:${universeId}`} universeId={universeId} />
-  );
+export function CompetitionArchive() {
+  const archive = useCompetitionArchive();
+  return <CompetitionArchiveView data={archive?.data ?? null} error={archive?.error} onRetry={archive?.reload} />;
 }
-function ArchiveLoader({ universeId }: { universeId: string }) {
-  const [data, setData] = useState<RecordedCompetition[] | null>(null),
-    [error, setError] = useState(""),
-    [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let active = true,
-      pending = false;
-    const load = async () => {
-      if (pending) return;
-      pending = true;
-      try {
-        const next = await getCompetitionArchive(universeId);
-        if (active) {
-          setData(next);
-          setError("");
-        }
-      } catch (e) {
-        if (active) setError(errorMessage(e));
-      } finally {
-        pending = false;
-      }
-    };
-    void load();
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void load();
-    }, 30000);
-    window.addEventListener("focus", load);
-    return () => {
-      active = false;
-      clearInterval(timer);
-      window.removeEventListener("focus", load);
-    };
-  }, [universeId, retry]);
-  return (
-    <CompetitionArchiveView
-      data={data}
-      error={error}
-      onRetry={() => setRetry((n) => n + 1)}
-    />
-  );
-}
+
 export function CompetitionArchiveView({
   data,
   error,
@@ -75,9 +27,11 @@ export function CompetitionArchiveView({
   const [selected, setSelected] = useState("");
   const c =
     data?.find((item) => item.id === selected) ??
+    selectVerifiedCompetition(data) ??
     data?.find((item) => item.slug === "primera") ??
     data?.[0];
   const [view, setView] = useState("matches");
+  const verifiedRound = c ? latestVerifiedRound(c) : null;
   return (
     <SectionCard title="Competiciones del Universo" icon={Trophy}>
       {error ? (
@@ -109,6 +63,8 @@ export function CompetitionArchiveView({
               <h3 className="display mt-1 text-2xl font-bold">{c.name}</h3>
               <p className="mt-1 text-xs text-muted-foreground">
                 Temporada {c.season}
+                {verifiedRound && ` · Última jornada verificada: ${verifiedRound}`}
+                {c.standings[0] && ` · Líder: ${c.standings[0].team} (${c.standings[0].points} pts)`}
               </p>
             </div>
             <label className="w-full text-xs font-semibold sm:w-64">

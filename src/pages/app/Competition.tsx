@@ -8,6 +8,7 @@ import {
   StandingsTable,
 } from "@/components/eleven/MatchBits";
 import { Crest } from "@/components/eleven/Crest";
+import { useVerifiedSeason } from "./use-dashboard-state";
 import { CompetitionArchive } from "@/components/eleven/CompetitionArchive";
 import { CalendarDays, History, Info, Swords, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,7 @@ function roundDate(kickoffAt: number): string {
 export default function Competition() {
   const state = useOutletContext<AppStateView>();
   const summary = state.competition;
+  const verifiedSeason = useVerifiedSeason();
 
   const myClubId = state.club?.id ?? null;
   const fixtureGroups = summary.matchdays;
@@ -45,14 +47,13 @@ export default function Competition() {
     ];
   }, [fixtureGroups, summary.currentMatchday]);
 
+  if (verifiedSeason) return <CompetitionArchive />;
+
   if (!summary.available) {
     return (
       <div className="flex flex-col gap-5">
         {state.tournament ? (
-          <CompetitionArchive
-            universeId={state.tournament.id}
-            scope={state.user.id}
-          />
+          <CompetitionArchive />
         ) : null}
         <SectionCard title="Calendario" icon={CalendarDays}>
           <p className="text-sm text-muted-foreground">
@@ -69,10 +70,7 @@ export default function Competition() {
   return (
     <div className="flex flex-col gap-5">
       {state.tournament ? (
-        <CompetitionArchive
-          universeId={state.tournament.id}
-          scope={state.user.id}
-        />
+        <CompetitionArchive />
       ) : null}
       {/* ------------------------------------------------ Match Center */}
       <SectionCard

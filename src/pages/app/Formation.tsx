@@ -6,7 +6,6 @@ import type { AppStateView } from "@/domain/appTypes";
 import { api } from "@/services/backend/api";
 import {
   FORMATIONS,
-  evaluateLineup,
   formatMoney,
   remapLineup,
   autoLineup,
@@ -21,10 +20,7 @@ import { errorMessage } from "@/lib/errors";
 import { useLocation, useSearchParams } from "react-router";
 import { useDashboardState } from "./use-dashboard-state";
 import { DashboardUnavailable } from "./DashboardUnavailable";
-import {
-  additionalChecks,
-  type ConfiguredRules,
-} from "@/lib/rule-configuration";
+import { evaluateCompetitionLineup, type CompetitionFormation } from "@/lib/competition-lineup";
 import { SectionCard } from "@/components/eleven/SectionCard";
 import { PitchView } from "@/components/eleven/PitchView";
 import { RuleCheckList } from "@/components/eleven/RuleCheckList";
@@ -49,14 +45,6 @@ import {
 import { cn } from "@/lib/utils";
 
 const EMPTY_SQUAD: AppStateView["squad"] = [];
-
-export type CompetitionFormation = {
-  id: string;
-  name: string;
-  ruleId: string | null;
-  lineup: Lineup | null;
-  bench?: string[];
-};
 
 export default function Formation({
   state: directState,
@@ -227,48 +215,11 @@ function FormationEditor({
   const [query, setQuery] = useState("");
 
   const lineup = draft ?? serverLineup;
-  const rules = useMemo(() => {
-    const base = state.rules as ConfiguredRules | null;
-    if (!competition || !base?.configuration) return base;
-    return {
-      ...base,
-      configuration: {
-        ...base.configuration,
-        activeCompetitionId: competition.ruleId ?? "",
-      },
-    };
-  }, [state.rules, competition]);
-  const squad = state?.squad ?? EMPTY_SQUAD;
-
-  const evaluationInput = state?.evaluation;
-
-  const evaluation = useMemo(() => {
-    if (!rules || !lineup) return null;
-    const result = evaluateLineup(
-      rules,
-      squad,
-      lineup,
-      evaluationInput ?? undefined,
-    );
-    const configured = rules as ConfiguredRules;
-    if (configured.configuration)
-      result.checks = result.checks.filter(
-        (check) =>
-          check.id !== "lineup-u20" && check.id !== "lineup-club-nation",
-      );
-    result.checks.push(
-      ...additionalChecks(
-        configured,
-        squad,
-        result.starters,
-        "xi",
-        state.club?.name,
-        state.club?.country,
-      ),
-    );
-    result.valid = result.checks.every((check) => check.passed);
-    return result;
-  }, [rules, squad, lineup, evaluationInput, state.club]);
+  const squad = state.squad ?? EMPTY_SQUAD;
+  const evaluation = useMemo(
+    () => lineup ? evaluateCompetitionLineup(state, lineup, competition) : null,
+    [state, lineup, competition],
+  );
 
   const assignedIds = new Set(
     (lineup?.slots ?? [])
@@ -298,7 +249,7 @@ function FormationEditor({
     );
   });
 
-  if (!state || !rules || !lineup || !evaluation || !state.club)
+  if (!state || !lineup || !evaluation || !state.club)
     return <DashboardUnavailable title="Formación" />;
 
   const definition = FORMATIONS[lineup.formation];
