@@ -48,6 +48,9 @@ test("invitación explícita, elección de club y guardado de once completo", as
   await expect(page).toHaveURL(new RegExp(`competicion=${competitionId}`));
   await page.getByRole("button", { name: "Guardar automático" }).click();
   await expect(page.getByText("Alineación automática aplicada")).toBeVisible();
+  const pitch = page.getByRole("group", { name: /Alineación titular/ });
+  await expect(pitch.getByRole("button", { name: /19 años.*posición LI/ })).toBeVisible();
+  await expect(pitch.getByText("LI · 19", { exact: true })).toBeVisible();
   const saved = calls.find(({ rpc }) => rpc === "save_competition_match_squad");
   expect(saved?.data.p_competition).toBe(competitionId);
   expect((saved?.data.p_slots as { playerId: string | null }[]).every(({ playerId }) => Boolean(playerId))).toBe(true);

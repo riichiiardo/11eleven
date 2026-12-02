@@ -502,7 +502,8 @@ function FormationEditor({
                     Colocando a {selectedPlayer.name}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {POSITION_LABEL[selectedPlayer.position]} · OVR{" "}
+                    {POSITION_LABEL[selectedPlayer.position]}
+                    {selectedPlayer.age > 0 && ` · ${selectedPlayer.age} años`} · OVR{" "}
                     {selectedPlayer.ovr} · posiciones resaltadas compatibles
                   </p>
                 </div>
@@ -542,6 +543,7 @@ function FormationEditor({
               lineup={lineup}
               squad={squad}
               mode="edit"
+              showAge
               highlight={highlight}
               onSlotClick={handleSlotClick}
             />
@@ -659,12 +661,13 @@ function FormationEditor({
                         <span className="block truncate text-sm font-semibold">
                           {player.name}
                         </span>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
                           <PositionPill
                             position={player.position}
                             group={player.group}
                           />
-                          {formatMoney(player.value)}
+                          {player.age > 0 && <span>{player.age} años</span>}
+                          <span>{formatMoney(player.value)}</span>
                         </span>
                       </span>
                       <OvrBadge ovr={player.ovr} />
