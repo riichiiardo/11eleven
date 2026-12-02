@@ -145,3 +145,17 @@ test("Inicio cambia el once y muestra solo el calendario de la competición eleg
   expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
   await assertAccessibility(page, "main");
 });
+
+test("un coadministrador consulta el once del equipo por competición", async ({ page }) => {
+  const { calls } = await mockBackend(page, { authenticated: true, role: "coAdmin" });
+  await page.goto("/dashboard/equipos");
+  await page.getByRole("button", { name: "Plantilla de Club QA" }).click();
+  const dialog = page.getByRole("dialog", { name: "Club QA" });
+  await dialog.getByRole("tab", { name: "Formaciones" }).click();
+  const picker = dialog.getByLabel("Competición");
+  await expect(picker).toHaveValue(competitionId);
+  await expect(dialog.getByRole("heading", { name: "Banca guardada" })).toBeVisible();
+  await picker.selectOption({ label: "Champions" });
+  await expect(dialog.getByText("El equipo aún no ha guardado una formación para Champions.")).toBeVisible();
+  expect(calls.find(({ rpc }) => rpc === "admin_team_formations")?.data).toEqual({ p_club_id: id(20) });
+});

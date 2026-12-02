@@ -630,6 +630,42 @@ try {
     (await getChampions()).reportedLeaders === null,
     "Reported rankings stay in their own season",
   );
+  await db.exec("reset role");
+  for (const source of [
+    "supabase/club-competition-enrollment.sql",
+    "supabase/formation-bench.sql",
+    "supabase/migrations/20261202194500_admin_team_formations.sql",
+  ]) await db.exec(readFileSync(source, "utf8"));
+  await db.query(
+    `insert into public.clubs(id,tournament_id,name,short_name,league,country)
+     values($1,$2,'Home','H','Primera','España'),($3,$4,'Other','O','Primera','España')`,
+    [id(80), id(10), id(81), id(11)],
+  );
+  await db.query("update app.competition_teams set club_id=$1,current_participant=true where id=$2", [id(80), id(21)]);
+  await db.query(
+    "insert into app.competition_lineups(club_id,competition_id,formation,slots) values($1,$2,'4-2-3-1','[]')",
+    [id(80), league],
+  );
+  await db.query("update public.profiles set active_tournament_id=$1 where id=$2", [id(10), id(1)]);
+  await db.query("update app.universe_competitions set archived=false where id=$1", [league]);
+  const formations = (club) => db.query("select public.admin_team_formations($1) as rows", [club]);
+  await login(1);
+  await denied(formations(id(80)));
+  await login(1, "anon");
+  await denied(formations(id(80)));
+  await db.exec("reset role");
+  for (const role of ["principal", "coAdmin"]) {
+    await db.query(
+      `insert into public.tournament_admins(tournament_id,user_id,role) values($1,$2,$3)
+       on conflict(tournament_id,user_id) do update set role=excluded.role`,
+      [id(10), id(1), role],
+    );
+    await login(1);
+    const result = (await formations(id(80))).rows[0].rows;
+    ok(result.length === 1 && result[0].id === league && result[0].lineup.formation === "4-2-3-1", `${role} reads enrolled formations`);
+    await denied(formations(id(81)));
+    await db.exec("reset role");
+  }
   console.log(
     `PASS competition archive: ${checks} assertions; tenant isolation, scoped access, validated evidence and stats, unknown values, versioned corrections, no double counting, assists/cards, cups, archiving and seasons.`,
   );
