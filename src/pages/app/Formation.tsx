@@ -478,7 +478,13 @@ function FormationEditor({
         </p>
       </SectionCard>
 
-      <SquadTactics key={state.club.id} clubId={state.club.id} />
+      {competition && (
+        <SquadTactics
+          key={`${state.club.id}:${competition.id}`}
+          clubId={state.club.id}
+          competition={competition}
+        />
+      )}
 
       <div className="grid gap-5 xl:grid-cols-3">
         <div className="flex flex-col gap-5 xl:col-span-2">

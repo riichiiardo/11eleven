@@ -7,8 +7,16 @@ import { Loader2, Save, Shirt } from "lucide-react";
 import { errorMessage } from "@/lib/errors";
 
 type Tactics = { code: string; instructions: string };
-export function SquadTactics({ clubId }: { clubId: string }) {
-  const [saved, setSaved] = useState<Tactics | null>(null);
+type SavedTactics = Tactics & { previous: Tactics | null };
+
+export function SquadTactics({
+  clubId,
+  competition,
+}: {
+  clubId: string;
+  competition: { id: string; name: string };
+}) {
+  const [saved, setSaved] = useState<SavedTactics | null>(null);
   const [draft, setDraft] = useState<Tactics>({ code: "", instructions: "" });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -17,11 +25,14 @@ export function SquadTactics({ clubId }: { clubId: string }) {
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let current = true;
-    rpc<Tactics>("squad_tactics", { p_club: clubId })
+    rpc<SavedTactics>("competition_tactics", {
+      p_club: clubId,
+      p_competition: competition.id,
+    })
       .then((value) => {
         if (current) {
           setSaved(value);
-          setDraft(value);
+          setDraft({ code: value.code, instructions: value.instructions });
         }
       })
       .catch((cause) => {
@@ -33,7 +44,7 @@ export function SquadTactics({ clubId }: { clubId: string }) {
     return () => {
       current = false;
     };
-  }, [clubId, retry]);
+  }, [clubId, competition.id, retry]);
   const dirty =
     saved !== null &&
     (draft.code.trim() !== saved.code ||
@@ -43,14 +54,15 @@ export function SquadTactics({ clubId }: { clubId: string }) {
     setError("");
     setNotice("");
     try {
-      const value = await rpc<Tactics>("save_squad_tactics", {
+      const value = await rpc<SavedTactics>("save_competition_tactics", {
         p_club: clubId,
+        p_competition: competition.id,
         p_code: draft.code.trim(),
         p_instructions: draft.instructions,
       });
       setSaved(value);
-      setDraft(value);
-      setNotice("Código e instrucciones guardados para tu equipo.");
+      setDraft({ code: value.code, instructions: value.instructions });
+      setNotice(`Código e instrucciones guardados para ${competition.name}.`);
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -59,7 +71,7 @@ export function SquadTactics({ clubId }: { clubId: string }) {
   };
   return (
     <SectionCard
-      title="Código e instrucciones de FC 27"
+      title={`Código e instrucciones de FC 27 · ${competition.name}`}
       icon={Shirt}
       accent="pitch"
     >
@@ -104,8 +116,7 @@ export function SquadTactics({ clubId }: { clubId: string }) {
             className="mt-1.5 text-xs text-muted-foreground"
           >
             Pega aquí el código que usarás para importar la táctica en FC 27. Se
-            guarda para tu equipo y es independiente de la formación del
-            tablero.
+            guarda para la competición seleccionada.
           </p>
         </div>
         <div>
@@ -133,6 +144,17 @@ export function SquadTactics({ clubId }: { clubId: string }) {
             Guardar.
           </p>
         </div>
+        {saved?.previous && (
+          <details className="text-sm">
+            <summary className="cursor-pointer font-medium">
+              Código e instrucciones guardados antes del cambio
+            </summary>
+            <p className="mt-2 break-all font-mono">{saved.previous.code}</p>
+            <p className="mt-2 whitespace-pre-wrap break-words">
+              {saved.previous.instructions}
+            </p>
+          </details>
+        )}
         {loading ? (
           <p role="status" className="text-sm text-muted-foreground">
             Cargando táctica guardada…
