@@ -37,6 +37,8 @@ export const defaultSeasonLineup = {
   americaDistinct: false,
 };
 
+export const DEFAULT_YOUTH_AGE_LIMIT = 20;
+
 export const competitionSchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1).max(100),
@@ -48,6 +50,7 @@ export const competitionSchema = z.object({
   promotionTarget: z.string(),
   relegationTarget: z.string(),
   u20: range,
+  youthAgeLimit: z.number().int().min(1).max(100).optional(),
   nationals: range,
   nationality: z.string().trim().max(240),
   extraNationals: range.optional(),
@@ -213,14 +216,15 @@ export function additionalChecks(
   void ownClubName;
   void squad;
   if (scope === "xi" && active) {
+    const ageLimit = active.youthAgeLimit ?? DEFAULT_YOUTH_AGE_LIMIT;
     if (active.u20.enabled)
       check(
         "competition-u20",
-        "Sub-20 en el XI",
-        xi.filter((p) => p.age < 20).length,
+        `Sub-${ageLimit} en el XI`,
+        xi.filter((p) => p.age < ageLimit).length,
         active.u20.min,
         active.u20.max,
-        "R-11 · Sub-20 por competición",
+        `R-11 · Sub-${ageLimit} por competición`,
       );
     const normalize = (country: string) =>
       country

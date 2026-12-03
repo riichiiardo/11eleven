@@ -74,6 +74,23 @@ try {
   assert.ok(seasonLineupWarnings(policyState, lineup, options, mx).includes("Titulares de América adicionales a la cuota nacional: 1 de 2 requeridos."));
   const withoutYouth = { ...policyState, squad: policyState.squad.filter((player) => player.age >= 20) };
   assert.ok(seasonLineupWarnings(withoutYouth, lineup, options, primera).includes("Sub-20 titulares: 0 de 2 requeridos."));
+  const { additionalChecks } = await server.ssrLoadModule("/src/lib/rule-configuration.ts");
+  const youthPlayers = [{ age: 20 }, { age: 21 }];
+  const youthRules = { configuration: {
+    activeCompetitionId: "primera",
+    customRules: [],
+    competitions: [{
+      ...policyState.rules.configuration.competitions[0],
+      youthAgeLimit: 21,
+      u20: { enabled: true, min: 2, max: 11 },
+      nationals: { enabled: false },
+    }],
+  } };
+  assert.equal(additionalChecks(youthRules, youthPlayers, youthPlayers, "xi")[0].value, "1 / 2–11");
+  assert.ok(seasonLineupWarnings(
+    { ...policyState, rules: youthRules, squad: [{ playerId: "young", age: 21, nationality: "Argentina" }] },
+    lineup, options, primera,
+  ).includes("Sub-21 titulares: 0 de 2 requeridos."));
   const ready = adaptTournamentState(raw);
   assert.equal(ready.lineup.slots.length, 11);
   assert.ok(ready.evaluation);
