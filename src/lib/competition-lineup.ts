@@ -1,6 +1,6 @@
 import type { AppStateView } from "@/domain/appTypes";
 import { evaluateLineup, FORMATIONS, isFormationCode, type Lineup } from "@/domain/rulesEngine";
-import { additionalChecks, type ConfiguredRules } from "@/lib/rule-configuration";
+import { additionalChecks, DEFAULT_YOUTH_AGE_LIMIT, type ConfiguredRules } from "@/lib/rule-configuration";
 
 export type CompetitionFormation = {
   id: string;
@@ -57,21 +57,23 @@ export function seasonLineupWarnings(
   competition?: CompetitionFormation,
 ) {
   const configuration = (state.rules as ConfiguredRules | null)?.configuration;
-  const policy = configuration?.competitions.find((item) => item.id === competition?.ruleId)?.seasonLineup;
+  const rules = configuration?.competitions.find((item) => item.id === competition?.ruleId);
+  const policy = rules?.seasonLineup;
+  const ageLimit = rules?.youthAgeLimit ?? DEFAULT_YOUTH_AGE_LIMIT;
   if (!policy || !state.club) return [];
 
   const country = normalizeCountry(state.club.country ?? "");
   const starters = new Set(lineup.slots.map((slot) => slot.playerId));
   const xi = state.squad.filter((player) => starters.has(player.playerId));
   const countries = xi.map((player) => normalizeCountry(player.nationality ?? ""));
-  const availableUnder20 = state.squad.filter((player) => player.age < 20).length;
-  const exception = availableUnder20 === 1 && policy.oneUnder20ClubNationMin > 0;
+  const availableYouth = state.squad.filter((player) => player.age < ageLimit).length;
+  const exception = availableYouth === 1 && policy.oneUnder20ClubNationMin > 0;
   const minimumYoung = exception ? 1 : policy.under20Min;
   const minimumNational = exception ? policy.oneUnder20ClubNationMin : policy.clubNationMin;
-  const young = xi.filter((player) => player.age < 20).length;
+  const young = xi.filter((player) => player.age < ageLimit).length;
   const nationals = countries.filter((nationality) => country && nationality === country).length;
   const warnings: string[] = [];
-  if (young < minimumYoung) warnings.push(`Sub-20 titulares: ${young} de ${minimumYoung} requeridos.`);
+  if (young < minimumYoung) warnings.push(`Sub-${ageLimit} titulares: ${young} de ${minimumYoung} requeridos.`);
   if (nationals < minimumNational) warnings.push(`Nacionales del club titulares: ${nationals} de ${minimumNational} requeridos.`);
 
   const fromAmerica = countries.filter((nationality) => americanNationalities.has(nationality)).length;

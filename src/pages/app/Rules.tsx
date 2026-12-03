@@ -4,6 +4,7 @@ import { DashboardUnavailable } from "./DashboardUnavailable";
 import {
   configurationFor,
   defaultSeasonLineup,
+  DEFAULT_YOUTH_AGE_LIMIT,
   ruleConfigurationSchema,
   type ConfiguredRules,
   type RuleConfiguration,
@@ -570,8 +571,20 @@ export function RulesEditor({
                           ))}
                         </div>
                       )}
+                      <div className="space-y-1">
+                        <Stepper
+                          label="Edad límite de la categoría juvenil"
+                          min={1}
+                          max={100}
+                          value={c.youthAgeLimit ?? DEFAULT_YOUTH_AGE_LIMIT}
+                          onChange={(youthAgeLimit) => update({ youthAgeLimit })}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Cuenta a los jugadores menores de esta edad en el XI y en los avisos de temporada.
+                        </p>
+                      </div>
                       <RangeEditor
-                        label="R-11 · Sub-20 en el XI (menores de 20 años)"
+                        label={`R-11 · Sub-${c.youthAgeLimit ?? DEFAULT_YOUTH_AGE_LIMIT} en el XI`}
                         value={c.u20}
                         max={11}
                         onChange={(u20) => update({ u20 })}
@@ -619,9 +632,9 @@ export function RulesEditor({
                         <legend className="px-1 text-sm font-semibold">Avisos del once para el cierre de temporada</legend>
                         <div className="flex flex-wrap gap-3">
                           {([
-                            ["under20Min", "Mínimo de Sub-20 titulares"],
+                            ["under20Min", `Mínimo de Sub-${c.youthAgeLimit ?? DEFAULT_YOUTH_AGE_LIMIT} titulares`],
                             ["clubNationMin", "Mínimo de nacionales del club"],
-                            ["oneUnder20ClubNationMin", "Nacionales requeridos con un solo Sub-20 disponible"],
+                            ["oneUnder20ClubNationMin", `Nacionales requeridos con un solo Sub-${c.youthAgeLimit ?? DEFAULT_YOUTH_AGE_LIMIT} disponible`],
                             ["americaMin", "Mínimo de titulares de América"],
                           ] as const).map(([field, label]) => (
                             <Stepper
