@@ -56,7 +56,12 @@ export function RiskPanel({
                 className="flex flex-wrap items-center justify-between gap-3 py-2"
               >
                 <span>{president.displayName}</span>
-                <RemovePresidentDialog president={president} />
+                <RemovePresidentDialog
+                  president={president}
+                  successors={overview.presidents.filter(
+                    (candidate) => candidate.id !== president.id && !candidate.clubId,
+                  )}
+                />
               </li>
             ))}
           {isPrincipal &&
