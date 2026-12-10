@@ -22,6 +22,7 @@ const suites = [
   ["scripts/verify-sold-players.mjs"],
   ["scripts/verify-transfer-modes.mjs"],
   ["scripts/verify-president-accounts.mjs"],
+  ["scripts/verify-presidency-exit.mjs"],
 ];
 
 for (const args of suites) {

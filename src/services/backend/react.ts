@@ -398,7 +398,10 @@ function resolveMutation(
           p_league_club_id: a.leagueClubId,
         }),
       "adminOps.removePresident": (a) =>
-        rpc("remove_president", { p_president_id: a.presidentId }),
+        rpc("remove_president", {
+          p_president_id: a.presidentId,
+          p_successor_id: a.successorId ?? null,
+        }),
       "adminOps.resetLeague": () => rpc("reset_league"),
       "adminOps.setCompetition": (a) =>
         rpc("set_competition", { p_competition_id: a.competitionId }),

@@ -33,6 +33,7 @@ import {
   ChangeClubDialog,
   GrantBudgetDialog,
   InviteCard,
+  RemovePresidentDialog,
 } from "@/components/eleven/admin/PresidentTools";
 
 const PERMISSION_LABELS: Record<string, string> = {
@@ -175,6 +176,14 @@ export function PresidentsPanel({
                         teams={overview.availableTeams}
                       />
                       <GrantBudgetDialog president={president} />
+                      {!president.adminRole && (
+                        <RemovePresidentDialog
+                          president={president}
+                          successors={overview.presidents.filter(
+                            (candidate) => candidate.id !== president.id && !candidate.clubId,
+                          )}
+                        />
+                      )}
                     </div>
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">

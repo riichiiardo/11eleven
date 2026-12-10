@@ -8,7 +8,6 @@ import { errorMessage } from "@/lib/errors";
 import { useMutation } from "@/services/backend/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -379,23 +378,37 @@ export function GrantBudgetDialog({ president }: { president: PresidentView }) {
  * Remove a president from the league
  * ------------------------------------------------------------------ */
 
-export function RemovePresidentDialog({ president }: { president: PresidentView }) {
+export function RemovePresidentDialog({
+  president,
+  successors,
+}: {
+  president: PresidentView;
+  successors: PresidentView[];
+}) {
   const removePresident = useMutation(api.adminOps.removePresident);
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
-  const [acknowledged, setAcknowledged] = useState(false);
+  const [mode, setMode] = useState<"release" | "replace">("release");
+  const [successorId, setSuccessorId] = useState("");
+  const successor = successors.find((candidate) => candidate.id === successorId);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     setBusy(true);
     try {
-      await removePresident({ presidentId: president.id });
+      await removePresident({
+        presidentId: president.id,
+        successorId: mode === "replace" ? successor?.id : undefined,
+      });
       toast.success("Presidente eliminado", {
-        description: `${president.displayName} ya no forma parte de la liga${president.clubName ? ` · ${president.clubName} queda disponible` : ""}.`,
+        description: mode === "replace"
+          ? `${successor?.displayName} recibe el club y su plantilla.`
+          : president.clubName ? `${president.clubName} queda sin presidente y sus jugadores quedan libres.` : undefined,
       });
       setOpen(false);
       setConfirm("");
-      setAcknowledged(false);
+      setMode("release");
+      setSuccessorId("");
     } catch (cause) {
       toast.error("No se pudo eliminar al Presidente", {
         description: errorMessage(cause),
@@ -412,44 +425,73 @@ export function RemovePresidentDialog({ president }: { president: PresidentView 
         variant="outline"
         size="sm"
         className="min-h-9 border-rose-500/40 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setMode("release");
+          setSuccessorId("");
+          setConfirm("");
+          setOpen(true);
+        }}
       >
         <Trash2 className="size-3.5" aria-hidden="true" />
         Eliminar
       </Button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(value) => !busy && setOpen(value)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="display text-rose-700 dark:text-rose-300">
               Eliminar a {president.displayName} de la liga
             </DialogTitle>
             <DialogDescription>
-              Se retira la presidencia, su plantilla y su presupuesto. Si el club todavía no tiene
-              partidos programados, el equipo vuelve al pool; si ya juega en el calendario, queda
-              libre en la liga.
+              La cuenta saliente pierde su acceso a este torneo.
             </DialogDescription>
           </DialogHeader>
 
-          <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-            <li>
-              Plantilla de {president.squadSize} jugador(es) y {formatMoney(president.budget)} de
-              presupuesto se liberan.
-            </li>
-            <li>Deja de ser miembro de la liga (si también administra, conserva ese rol).</li>
-            <li>La acción queda en la auditoría con tu nombre.</li>
-          </ul>
-
-          <label className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/[0.07] p-3 text-xs">
-            <Checkbox
-              checked={acknowledged}
-              onCheckedChange={(value) => setAcknowledged(value === true)}
-            />
-            <span>
-              Entiendo que esta acción libera la presidencia de{" "}
-              <strong>{president.clubName}</strong> y que sus jugadores quedan sin club.
-            </span>
-          </label>
+          {president.clubId && (
+            <fieldset className="space-y-3 text-sm" disabled={busy}>
+              <legend className="mb-2 font-semibold">Qué hacer con {president.clubName}</legend>
+              <label className="flex items-start gap-2">
+                <input type="radio" checked={mode === "release"} onChange={() => setMode("release")} />
+                <span>
+                  <strong>Liberar equipo y jugadores</strong>
+                  <span className="block text-muted-foreground">
+                    El club queda disponible y sus jugadores vuelven al mercado.
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-start gap-2">
+                <input type="radio" checked={mode === "replace"} onChange={() => setMode("replace")} />
+                <span>
+                  <strong>Reemplazar presidente</strong>
+                  <span className="block text-muted-foreground">
+                    El sucesor recibe el club, la plantilla, las formaciones y el presupuesto actual.
+                  </span>
+                </span>
+              </label>
+              {mode === "replace" && (
+                <label className="grid gap-1">
+                  Nuevo presidente
+                  <select
+                    className="rounded-md border bg-background p-2"
+                    value={successorId}
+                    onChange={(event) => setSuccessorId(event.target.value)}
+                  >
+                    <option value="">Selecciona una cuenta sin club</option>
+                    {successors.map((candidate) => (
+                      <option key={candidate.id} value={candidate.id}>
+                        {candidate.displayName} · {candidate.email}
+                      </option>
+                    ))}
+                  </select>
+                  {successors.length === 0 && (
+                    <span className="text-muted-foreground">
+                      Crea o invita primero a un presidente sin equipo.
+                    </span>
+                  )}
+                </label>
+              )}
+            </fieldset>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <FieldLabel
@@ -470,7 +512,7 @@ export function RemovePresidentDialog({ president }: { president: PresidentView 
           <Button
             type="button"
             className="min-h-11 self-start border border-rose-500/40 bg-rose-600 text-white hover:bg-rose-700"
-            disabled={busy || !acknowledged || confirm.trim().toUpperCase() !== "ELIMINAR"}
+            disabled={busy || (mode === "replace" && !successor) || confirm.trim().toUpperCase() !== "ELIMINAR"}
             onClick={() => void submit()}
           >
             {busy ? (
@@ -478,7 +520,7 @@ export function RemovePresidentDialog({ president }: { president: PresidentView 
             ) : (
               <Trash2 className="size-4" aria-hidden="true" />
             )}
-            Eliminar Presidente
+            {mode === "replace" ? "Reemplazar presidente" : "Eliminar presidente"}
           </Button>
         </DialogContent>
       </Dialog>
