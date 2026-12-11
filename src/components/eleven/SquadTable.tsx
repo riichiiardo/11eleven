@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import {
+  AVAILABILITY_META,
   formatMoney,
   playerPositions,
   type SquadPlayerView,
@@ -22,7 +24,24 @@ import {
   PlayerAvatar,
   PositionPill,
 } from "./PlayerBits";
-import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react";
+import { ArrowDown, ArrowDownUp, ArrowUp, ChevronRight } from "lucide-react";
+
+const columns = [
+  { key: "number", label: "#", className: "w-10 text-center" },
+  { key: "name", label: "Jugador", className: "text-left" },
+  { key: "primary", label: "Principal", className: "text-center" },
+  { key: "secondary", label: "Secundarias", className: "min-w-28 text-center" },
+  { key: "ovr", label: "OVR", className: "w-16 text-center" },
+  { key: "age", label: "Edad", className: "w-16 text-center" },
+  { key: "value", label: "Valor", className: "w-24 text-right" },
+  { key: "status", label: "Estado", className: "min-w-[150px]" },
+] as const;
+
+type SortKey = (typeof columns)[number]["key"];
+const collator = new Intl.Collator("es", {
+  sensitivity: "base",
+  numeric: true,
+});
 
 export function SquadTable({
   squad,
@@ -37,144 +56,194 @@ export function SquadTable({
   selectLabel?: string;
   className?: string;
 }) {
+  const [sort, setSort] = useState<{ key: SortKey; ascending: boolean }>({
+    key: "number",
+    ascending: true,
+  });
+  const rows = squad.map((player, index) => {
+    const [primary, ...secondary] = playerPositions(player);
+    const values: Record<SortKey, string | number> = {
+      number: index + 1,
+      name: player.name,
+      primary,
+      secondary: secondary.join(", "),
+      ovr: player.ovr,
+      age: player.age,
+      value: player.value,
+      status:
+        AVAILABILITY_META[player.availability]?.label ?? player.availability,
+    };
+    return { player, number: index + 1, primary, secondary, values };
+  });
+  rows.sort((a, b) => {
+    const left = a.values[sort.key];
+    const right = b.values[sort.key];
+    const comparison =
+      typeof left === "number" && typeof right === "number"
+        ? left - right
+        : collator.compare(String(left), String(right));
+    return comparison * (sort.ascending ? 1 : -1) || a.number - b.number;
+  });
+
   return (
     <div className={cn("overflow-hidden rounded-lg border", className)}>
       <div className="overflow-x-auto scroll-thin">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50 hover:bg-muted/50">
-              <TableHead className="w-10 text-center">#</TableHead>
-              <TableHead>Jugador</TableHead>
-              <TableHead className="text-center">Principal</TableHead>
-              <TableHead className="min-w-28 text-center">
-                Secundarias
-              </TableHead>
-              <TableHead className="w-16 text-center">OVR</TableHead>
-              <TableHead className="hidden w-16 text-center sm:table-cell">
-                Edad
-              </TableHead>
-              <TableHead className="hidden w-24 text-right md:table-cell">
-                Valor
-              </TableHead>
-              <TableHead className="min-w-[150px]">Estado</TableHead>
+              {columns.map(({ key, label, className }) => {
+                const active = sort.key === key;
+                const Icon = active
+                  ? sort.ascending
+                    ? ArrowUp
+                    : ArrowDown
+                  : ArrowDownUp;
+                return (
+                  <TableHead
+                    key={key}
+                    className={className}
+                    aria-sort={
+                      active
+                        ? sort.ascending
+                          ? "ascending"
+                          : "descending"
+                        : undefined
+                    }
+                  >
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="px-1"
+                      aria-label={
+                        key === "number" ? "Ordenar por número" : undefined
+                      }
+                      onClick={() =>
+                        setSort((previous) => ({
+                          key,
+                          ascending:
+                            previous.key !== key || !previous.ascending,
+                        }))
+                      }
+                    >
+                      {label}
+                      <Icon className="size-3.5" aria-hidden="true" />
+                    </Button>
+                  </TableHead>
+                );
+              })}
               <TableHead className="w-24 text-right">
                 <span className="sr-only">Acciones</span>
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {squad.map((player, index) => {
-              const [primary, ...secondary] = playerPositions(player);
-              return (
-                <TableRow key={player.squadPlayerId}>
-                  <TableCell className="num text-center text-xs text-muted-foreground">
-                    {index + 1}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2.5">
-                      <PlayerAvatar
-                        name={player.name}
-                        flag={player.flag}
-                        group={player.group}
-                        size="xs"
-                        photo={player.photo}
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">
-                          {player.name}
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {player.nationality}
-                        </p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <PositionPill position={primary} group={player.group} />
-                  </TableCell>
-                  <TableCell className="text-center">
-                    {secondary.length ? (
-                      <div className="flex flex-wrap justify-center gap-1">
-                        {secondary.map((position) => (
-                          <PositionPill
-                            key={position}
-                            position={position}
-                            group={player.group}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">
-                        Sin secundarias
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <span className="inline-flex items-center gap-1">
-                      <OvrBadge ovr={player.ovr} />
-                      {player.ovrDelta ? (
-                        player.ovrDelta > 0 ? (
-                          <ArrowUp
-                            className="size-3.5 text-emerald-600"
-                            aria-label={`Subió ${player.ovrDelta}`}
-                          />
-                        ) : (
-                          <ArrowDown
-                            className="size-3.5 text-red-600"
-                            aria-label={`Bajó ${Math.abs(player.ovrDelta)}`}
-                          />
-                        )
-                      ) : null}
-                    </span>
-                  </TableCell>
-                  <TableCell className="num hidden text-center sm:table-cell">
-                    {player.age}
-                  </TableCell>
-                  <TableCell className="num hidden text-right md:table-cell">
-                    <span className="inline-flex items-center justify-end gap-1">
-                      {formatMoney(player.value)}
-                      {player.valueDelta ? (
-                        player.valueDelta > 0 ? (
-                          <ArrowUp
-                            className="size-3.5 text-emerald-600"
-                            aria-label="Valor aumentó"
-                          />
-                        ) : (
-                          <ArrowDown
-                            className="size-3.5 text-red-600"
-                            aria-label="Valor bajó"
-                          />
-                        )
-                      ) : null}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      Inicial:{" "}
-                      {formatMoney(player.initialValue ?? player.value)}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <AvailabilityBadge
-                      availability={player.availability}
-                      soldToClubName={player.soldToClubName}
+            {rows.map(({ player, number, primary, secondary }) => (
+              <TableRow key={player.squadPlayerId}>
+                <TableCell className="num text-center text-xs text-muted-foreground">
+                  {number}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2.5">
+                    <PlayerAvatar
+                      name={player.name}
+                      flag={player.flag}
+                      group={player.group}
+                      size="xs"
+                      photo={player.photo}
                     />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {onSelect ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="min-h-9"
-                        onClick={() => onSelect(player)}
-                      >
-                        {selectLabel}
-                        <ChevronRight className="size-3.5" aria-hidden="true" />
-                      </Button>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">
+                        {player.name}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {player.nationality}
+                      </p>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="text-center">
+                  <PositionPill position={primary} group={player.group} />
+                </TableCell>
+                <TableCell className="text-center">
+                  {secondary.length ? (
+                    <div className="flex flex-wrap justify-center gap-1">
+                      {secondary.map((position) => (
+                        <PositionPill
+                          key={position}
+                          position={position}
+                          group={player.group}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      Sin secundarias
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell className="text-center">
+                  <span className="inline-flex items-center gap-1">
+                    <OvrBadge ovr={player.ovr} />
+                    {player.ovrDelta ? (
+                      player.ovrDelta > 0 ? (
+                        <ArrowUp
+                          className="size-3.5 text-emerald-600"
+                          aria-label={`Subió ${player.ovrDelta}`}
+                        />
+                      ) : (
+                        <ArrowDown
+                          className="size-3.5 text-red-600"
+                          aria-label={`Bajó ${Math.abs(player.ovrDelta)}`}
+                        />
+                      )
                     ) : null}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                  </span>
+                </TableCell>
+                <TableCell className="num text-center">{player.age}</TableCell>
+                <TableCell className="num text-right">
+                  <span className="inline-flex items-center justify-end gap-1">
+                    {formatMoney(player.value)}
+                    {player.valueDelta ? (
+                      player.valueDelta > 0 ? (
+                        <ArrowUp
+                          className="size-3.5 text-emerald-600"
+                          aria-label="Valor aumentó"
+                        />
+                      ) : (
+                        <ArrowDown
+                          className="size-3.5 text-red-600"
+                          aria-label="Valor bajó"
+                        />
+                      )
+                    ) : null}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    Inicial: {formatMoney(player.initialValue ?? player.value)}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <AvailabilityBadge
+                    availability={player.availability}
+                    soldToClubName={player.soldToClubName}
+                  />
+                </TableCell>
+                <TableCell className="text-right">
+                  {onSelect ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-9"
+                      onClick={() => onSelect(player)}
+                    >
+                      {selectLabel}
+                      <ChevronRight className="size-3.5" aria-hidden="true" />
+                    </Button>
+                  ) : null}
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
           <TableFooter>
             <TableRow className="hover:bg-transparent">
@@ -187,7 +256,7 @@ export function SquadTable({
               <TableCell colSpan={2} className="num text-left font-semibold">
                 {formatMoney(stats.totalValue)}
               </TableCell>
-              <TableCell className="num hidden text-right font-semibold md:table-cell">
+              <TableCell className="num text-right font-semibold">
                 {stats.size} jugadores
               </TableCell>
               <TableCell className="num text-xs text-muted-foreground">

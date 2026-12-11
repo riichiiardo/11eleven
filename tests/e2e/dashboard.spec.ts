@@ -247,3 +247,22 @@ test("Plantilla muestra las posiciones de la ficha y conserva la posición de fi
   await expect(keeper.getByText("POR", { exact: true })).toBeVisible();
   await expect(keeper.getByText("Sin secundarias")).toBeVisible();
 });
+
+test("Todos los jugadores muestra la plantilla completa y ordena todas las columnas de datos", async ({ page }) => {
+  await mockBackend(page, { authenticated: true, cataloguePositions: true });
+  await page.goto("/dashboard/club/plantilla?tab=lista");
+  const table = page.getByRole("tabpanel", { name: "Lista completa" }).getByRole("table");
+  const players = table.locator("tbody tr");
+  await expect(players).toHaveCount(11);
+  for (const label of ["Jugador", "Principal", "Secundarias", "OVR", "Edad", "Valor", "Estado", "Ordenar por número"]) {
+    const button = table.getByRole("button", { name: label, exact: true });
+    await button.click();
+    await expect(button.locator("..")).toHaveAttribute("aria-sort", "ascending");
+    if (label === "Jugador") await expect(players.first()).toContainText("Jugador QA 1");
+    await button.click();
+    await expect(button.locator("..")).toHaveAttribute("aria-sort", "descending");
+    if (label === "Jugador") await expect(players.first()).toContainText("Jugador QA 11");
+    await expect(players).toHaveCount(11);
+  }
+  await expect(table.getByRole("button", { name: "Ver ficha" })).toHaveCount(11);
+});
