@@ -40,7 +40,7 @@ try {
     sql("admin-role-assignment").slice(
       0,
       sql("admin-role-assignment").indexOf(
-        "create function app.require_admin_permission",
+        "create function public.grant_admin_by_email",
       ),
     ),
   );
@@ -50,7 +50,18 @@ try {
   await db.exec(
     "alter table public.squads alter column president_id drop not null",
   );
+  await db.exec(
+    "alter table public.clubs add column in_universe boolean not null default true",
+  );
+  await db.exec(
+    "alter table public.squad_players alter column president_id drop not null",
+  );
+  await db.exec(
+    "alter table app.competition_teams add column current_participant boolean not null default true",
+  );
+  await db.exec(sql("universe-club-management"));
   await db.exec(sql("migrations/20261210200000_presidency_exit_options"));
+  await db.exec(sql("migrations/20261211140000_remove_club_from_universe"));
   await db.exec(`
     insert into auth.users(id,email)
     select ('00000000-0000-4000-8000-'|| lpad(i::text,12,'0'))::uuid, i::text||'@example.invalid'
@@ -126,8 +137,44 @@ try {
     formations: 0,
     historical_presidents: 2,
   });
+  const exclude = () =>
+    db.query("select public.admin_exclude_universe_club($1)", [id(20)]);
+  await login(1);
+  await assert.rejects(exclude(), /permiso/);
+  await db.exec("reset role");
+  await db.exec(`
+    update public.tournament_admins set permissions = array['presidentes','configuracion'];
+    update public.presidents set club_id = '${id(20)}' where id = '${id(31)}';
+  `);
+  await login(1);
+  await assert.rejects(exclude(), /aún tiene presidente/);
+  await db.exec("reset role");
+  await db.exec(`
+    update public.presidents set club_id = null where id = '${id(31)}';
+    insert into public.squad_players(tournament_id,club_id,squad_id,player_id,value_at_join)
+    values ('${id(10)}','${id(20)}','${id(40)}','${id(50)}',100);
+  `);
+  await login(1);
+  await exclude();
+  assert.deepEqual(
+    (await db.query("select public.admin_universe_pool() as pool")).rows[0]
+      .pool,
+    [{ id: id(20), name: "Club" }],
+  );
+  await db.query("select public.admin_include_universe_club($1)", [id(20)]);
+  assert.deepEqual(
+    (await db.query("select public.admin_universe_pool() as pool")).rows[0]
+      .pool,
+    [],
+  );
+  await db.exec("reset role");
+  assert.equal(
+    (await db.query("select player_id from public.squad_players")).rows[0]
+      .player_id,
+    id(50),
+  );
   console.log(
-    "PASS presidency exit: permission, handover, roster release and history.",
+    "PASS presidency exit: permission, handover, roster release, history and reversible club exclusion.",
   );
 } finally {
   await db.close();

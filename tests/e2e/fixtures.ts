@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
   const currentSquad = options.squadChampions ? [...squad, substitute] : squad;
@@ -54,6 +54,7 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
   let saved = false;
   let reserved = false;
   let succeeded = false;
+  let clubInUniverse = true;
   const successionPresidents = [
     { id: id(71), userId: id(73), displayName: "Presidente", nickname: "Presidente",
       email: "saliente@example.invalid", clubId: club.id, clubName: club.name,
@@ -155,10 +156,22 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
         }
         succeeded = true;
         return json(null);
+      case "admin_exclude_universe_club":
+        if (!options.universeClubs || data.p_club !== club.id) {
+          return json({ message: "Operación inesperada" }, 400);
+        }
+        clubInUniverse = false;
+        return json(null);
+      case "admin_universe_pool":
+        return json(clubInUniverse ? [] : [club]);
+      case "admin_roster_state":
+        return json({ clubs: [club], players: [], free: [] });
+      case "admin_competition_enrollment":
+        return json({ competitions: [{ id: competitionId, name: "Primera" }], clubs: [{ ...club, competitions: [] }] });
       case "admin_overview":
         if (!role) return json({ message: "Sin acceso" }, 403);
         return json({
-          tournament, rules, clubs: [club],
+          tournament, rules, clubs: clubInUniverse ? [club] : [],
           presidents: options.succession
             ? succeeded
               ? [{ ...successionPresidents[1], clubId: club.id, clubName: club.name }]
