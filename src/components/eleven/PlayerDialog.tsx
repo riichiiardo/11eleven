@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   formatMoney,
-  POSITION_LABEL,
+  playerPositions,
   type PlayerAvailability,
   type PositionGroup,
   type SquadPlayerView,
@@ -118,6 +118,7 @@ export function PlayerDialog({
 
   if (!player) return null;
 
+  const [primary, ...secondary] = playerPositions(player);
   const facets = facetProfile(player.ovr, player.position, player.group, player.age);
 
   const close = (next: boolean) => {
@@ -156,7 +157,7 @@ export function PlayerDialog({
               <div className="flex items-center gap-2">
                 <span className="num display text-3xl leading-none">{player.ovr}</span>
                 <span className="display rounded-md bg-white/15 px-1.5 py-0.5 text-xs font-bold tracking-wide">
-                  {player.position}
+                  {primary}
                 </span>
               </div>
               <p className="display mt-1.5 truncate text-lg leading-tight">{player.name}</p>
@@ -198,7 +199,8 @@ export function PlayerDialog({
           <dl className="grid grid-cols-2 gap-2 text-sm">
             {[
               { term: "Nacionalidad", value: `${player.flag} ${player.nationality}` },
-              { term: "Posición", value: POSITION_LABEL[player.position] },
+              { term: "Posición principal", value: primary },
+              ...(secondary.length ? [{ term: "Posiciones secundarias", value: secondary.join(", ") }] : []),
               { term: "Edad", value: `${player.age} años` },
               { term: "OVR", value: String(player.ovr) },
               { term: "Liga de origen", value: player.realLeague },

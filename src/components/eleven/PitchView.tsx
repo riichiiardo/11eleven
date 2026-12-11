@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import {
   FORMATIONS,
   POSITION_LABEL,
+  playerPositions,
   type FormationCode,
   type Lineup,
   type SquadPlayerView,
@@ -124,7 +125,7 @@ export function PitchView({
               onClick={() => onSlotClick?.(slot.id)}
               aria-label={
                 player
-                  ? `${player.name}, ${POSITION_LABEL[player.position]}${age === null ? "" : `, ${age} años`}, OVR ${player.ovr}. Ocupa la posición ${slot.role ?? slot.label}.`
+                  ? `${player.name}, posiciones ${playerPositions(player).join(", ")}${age === null ? "" : `, ${age} años`}, OVR ${player.ovr}. Ocupa la posición ${slot.role ?? slot.label}.`
                   : `Posición ${slot.role ?? POSITION_LABEL[slot.label]} vacía.`
               }
               className={cn(

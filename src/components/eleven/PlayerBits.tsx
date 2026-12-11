@@ -169,13 +169,13 @@ export function PositionPill({
   group,
   className,
 }: {
-  position: Position;
+  position: string;
   group: PositionGroup;
   className?: string;
 }) {
   return (
     <span
-      title={POSITION_LABEL[position]}
+      title={POSITION_LABEL[position as Position] ?? position}
       className={cn(
         "display inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-bold tracking-wide",
         GROUP_ACCENT[group],

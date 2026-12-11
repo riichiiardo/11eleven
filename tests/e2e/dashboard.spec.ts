@@ -231,3 +231,19 @@ test("escudos y retiro reversible de un club en Administración", async ({ page 
   expect(calls.filter(({ rpc }) => rpc === "admin_exclude_universe_club").map(({ data }) => data))
     .toEqual([{ p_club: club.id }]);
 });
+
+test("Plantilla muestra las posiciones de la ficha y conserva la posición de fichas anteriores", async ({ page }) => {
+  await mockBackend(page, { authenticated: true, cataloguePositions: true });
+  await page.goto("/dashboard/club/plantilla");
+  await page.getByRole("tab", { name: "Lista completa" }).click();
+  const list = page.getByRole("tabpanel", { name: "Lista completa" });
+  const row = list.getByRole("row").filter({ has: page.getByText("Jugador QA 2", { exact: true }) });
+  await expect(list.getByRole("columnheader", { name: "Principal" })).toBeVisible();
+  await expect(list.getByRole("columnheader", { name: "Secundarias" })).toBeVisible();
+  await expect(row.getByRole("cell").nth(2)).toHaveText("MD");
+  await expect(row.getByRole("cell").nth(3)).toHaveText("ED");
+  await expect(row.getByText("MC", { exact: true })).toHaveCount(0);
+  const keeper = list.getByRole("row").filter({ has: page.getByText("Jugador QA 1", { exact: true }) });
+  await expect(keeper.getByText("POR", { exact: true })).toBeVisible();
+  await expect(keeper.getByText("Sin secundarias")).toBeVisible();
+});
