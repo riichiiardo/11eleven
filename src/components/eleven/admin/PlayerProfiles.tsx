@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { queryStore } from "@/services/backend/query-store";
 import { rpc } from "@/infrastructure/supabase/client";
 type Profile = {
   name: string;
@@ -152,6 +153,7 @@ export function PlayerProfiles({
         setScope("club");
       }
       onChanged();
+      queryStore.invalidate(["tournament.state:", "teams.", "squads."]);
     } catch (e) {
       const detail = e instanceof Error ? e.message : "Error al guardar.";
       setError(detail);

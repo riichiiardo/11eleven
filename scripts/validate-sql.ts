@@ -80,6 +80,10 @@ await run(readFileSync("supabase/rpc.sql", "utf8"), "rpc.sql");
 await run(readFileSync("supabase/sheet-sync.sql", "utf8"), "sheet-sync.sql");
 await run(readFileSync("supabase/views.sql", "utf8"), "views.sql");
 await run(
+  readFileSync("supabase/migrations/20261211163000_team_squad_catalog_positions.sql", "utf8"),
+  "team squad catalogue positions",
+);
+await run(
   readFileSync("supabase/rules-configuration.sql", "utf8"),
   "rules-configuration.sql",
 );

@@ -11,6 +11,7 @@ import {
   autoLineup,
   canOccupySlot,
   POSITION_LABEL,
+  playerPositions,
   type FormationCode,
   type Lineup,
 } from "@/domain/rulesEngine";
@@ -508,7 +509,7 @@ function FormationEditor({
                     Colocando a {selectedPlayer.name}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {POSITION_LABEL[selectedPlayer.position]}
+                    {playerPositions(selectedPlayer).join(", ")}
                     {selectedPlayer.age > 0 && ` · ${selectedPlayer.age} años`} · OVR{" "}
                     {selectedPlayer.ovr} · posiciones resaltadas compatibles
                   </p>
@@ -668,10 +669,9 @@ function FormationEditor({
                           {player.name}
                         </span>
                         <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
-                          <PositionPill
-                            position={player.position}
-                            group={player.group}
-                          />
+                          {playerPositions(player).map((position) => (
+                            <PositionPill key={position} position={position} group={player.group} />
+                          ))}
                           {player.age > 0 && <span>{player.age} años</span>}
                           <span>{formatMoney(player.value)}</span>
                         </span>

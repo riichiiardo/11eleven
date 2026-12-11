@@ -2,7 +2,7 @@ import { SoldPlayerDialog } from "@/components/eleven/SoldPlayerDialog";
 import { AvailabilityWithdrawalDialog } from "@/components/eleven/AvailabilityWithdrawalDialog";
 import { useState } from "react";
 import type { AppStateView } from "@/domain/appTypes";
-import { FC_VERSION, formatMoney, isFormationCode, type SquadPlayerView } from "@/domain/rulesEngine";
+import { FC_VERSION, formatMoney, isFormationCode, playerPositions, type SquadPlayerView } from "@/domain/rulesEngine";
 import { useNavigate, useSearchParams } from "react-router";
 import { useDashboardState } from "./use-dashboard-state";
 import PlayerStatus from "./PlayerStatus";
@@ -206,7 +206,7 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
                           {player.name}
                         </span>
                         <span className="block truncate text-xs text-muted-foreground">
-                          {player.position} · {formatMoney(player.value)}
+                          {playerPositions(player).join(", ")} · {formatMoney(player.value)}
                         </span>
                       </span>
                       <OvrBadge ovr={player.ovr} />

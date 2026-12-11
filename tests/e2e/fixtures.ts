@@ -44,10 +44,14 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
-  const currentSquad = options.squadChampions ? [...squad, substitute] : squad;
+  const currentSquad = options.cataloguePositions
+    ? squad.map((player, index) => index === 1
+        ? { ...player, position: "MC", positions: ["MD", "ED"] }
+        : index === 0 ? { ...player, position: "POR", positions: [] } : player)
+    : options.squadChampions ? [...squad, substitute] : squad;
   const calls: { rpc: string; data: Record<string, unknown> }[] = [];
   let joined = !options.onboarding;
   let ownsClub = !options.onboarding;

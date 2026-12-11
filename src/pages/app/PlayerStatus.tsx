@@ -5,6 +5,7 @@ import {
   AVAILABILITIES,
   AVAILABILITY_META,
   formatMoney,
+  playerPositions,
   type PlayerAvailability,
 } from "@/domain/rulesEngine";
 import { useNavigate, useOutletContext } from "react-router";
@@ -108,8 +109,10 @@ export default function PlayerStatus({ state: directState }: { state?: AppStateV
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{player.name}</p>
                   {player.availability === "vendido" ? <p className="text-xs font-semibold text-sky-700">Vendido a {player.soldToClubName ?? "equipo por consultar"} · <button type="button" className="underline" onClick={() => void saveAvailability(player.squadPlayerId,"vendido",player.name)}>Editar venta</button></p> : null}
-                  <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-                    <PositionPill position={player.position} group={player.group} />
+                  <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    {playerPositions(player).map((position) => (
+                      <PositionPill key={position} position={position} group={player.group} />
+                    ))}
                     {player.nationality} · {player.age} años · {formatMoney(player.value)}
                   </p>
                 </div>

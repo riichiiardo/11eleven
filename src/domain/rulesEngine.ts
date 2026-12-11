@@ -1452,6 +1452,11 @@ export function emptyLineup(formation: FormationCode): Lineup {
   };
 }
 
+export function playerPositions(player: Pick<SquadPlayerView, "position" | "positions">): string[] {
+  const positions = player.positions?.filter((position) => position.trim().length > 0);
+  return positions?.length ? positions : [player.position];
+}
+
 /**
  * Greedy solver shared by "automatic XI" and formation switching.
  *
