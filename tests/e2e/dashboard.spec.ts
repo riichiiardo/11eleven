@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { competitionId, id, mockBackend, token } from "./fixtures";
+import { club, competitionId, id, mockBackend, token } from "./fixtures";
 
 async function assertAccessibility(page: Page, selector: string) {
   const result = await new AxeBuilder({ page })
@@ -205,4 +205,29 @@ test("relevo directo de un club con cuentas sin nombre de perfil", async ({ page
   expect(calls.filter(({ rpc }) => rpc === "remove_president").map(({ data }) => data)).toEqual([
     { p_president_id: id(71), p_successor_id: id(72) },
   ]);
+});
+
+test("escudos y retiro reversible de un club en Administración", async ({ page }) => {
+  const { calls } = await mockBackend(page, { authenticated: true, role: "principal", universeClubs: true });
+  await page.goto("/dashboard/admin?tab=torneo");
+  const clubRow = page.getByRole("row").filter({ hasText: club.name });
+  await expect(clubRow.getByRole("img", { name: `Escudo de ${club.name}` })).toBeVisible();
+  await clubRow.getByRole("button", { name: `Quitar del universo a ${club.name}` }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click();
+
+  await page.goto("/dashboard/admin?tab=plantillas");
+  await page.getByRole("combobox", { name: "Selecciona un club" }).click();
+  const option = page.getByRole("option", { name: new RegExp(club.name) });
+  await expect(option.getByRole("img", { name: `Escudo de ${club.name}` })).toBeVisible();
+  await option.click();
+  const rosters = page.getByRole("heading", { name: "Plantillas de clubes" }).locator("../..");
+  await rosters.getByRole("button", { name: `Quitar del universo a ${club.name}` }).click();
+  await page.getByRole("button", { name: "Confirmar retiro" }).click();
+  await expect(page.getByText(`${club.name} pasó al pool de clubes.`)).toBeVisible();
+
+  await page.goto("/dashboard/admin?tab=torneo");
+  await expect(page.getByLabel("Club fuera del universo").getByRole("option", { name: club.name })).toHaveCount(1);
+  await expect(clubRow).toHaveCount(0);
+  expect(calls.filter(({ rpc }) => rpc === "admin_exclude_universe_club").map(({ data }) => data))
+    .toEqual([{ p_club: club.id }]);
 });

@@ -371,8 +371,8 @@ export default function Admin() {
 
             {activeTab === "plantillas" && (
               <div>
-                {can("calendario") && <CompetitionEnrollment />}
-                {can("jugadores") && <ClubRosters />}
+                {can("calendario") && <CompetitionEnrollment clubs={overview.clubs} canRemoveClub={can("configuracion")} />}
+                {can("jugadores") && <ClubRosters clubs={overview.clubs} canRemoveClub={can("configuracion")} />}
               </div>
             )}
             {activeTab === "mercado" && (

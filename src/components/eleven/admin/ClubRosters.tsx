@@ -1,4 +1,14 @@
 import { useEffect, useState } from "react";
+import type { ClubView } from "@/domain/appTypes";
+import { Crest } from "@/components/eleven/Crest";
+import { RemoveUniverseClub } from "./RemoveUniverseClub";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { PlayerProfiles } from "./PlayerProfiles";
 import { toast } from "sonner";
 import { Users } from "lucide-react";
@@ -10,12 +20,59 @@ import { Input } from "@/components/ui/input";
 type Item = { id: string; name: string };
 type Member = Item & { value: number; rating: number };
 type State = {
-  clubs: Item[];
   players: Member[];
   free: (Item & { nationality: string; ovr: number })[];
 };
-export function ClubRosters() {
-  const [club, setClub] = useState(""),
+function RosterClubSelect({
+  clubs,
+  value,
+  onChange,
+  label,
+  disabled,
+}: {
+  clubs: ClubView[];
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  disabled: boolean;
+}) {
+  return (
+    <Select
+      value={value}
+      onValueChange={onChange}
+      disabled={disabled || !clubs.length}
+    >
+      <SelectTrigger aria-label={label}>
+        <SelectValue placeholder={label} />
+      </SelectTrigger>
+      <SelectContent>
+        {clubs.map((club) => (
+          <SelectItem key={club.id} value={club.id}>
+            <span className="inline-flex items-center gap-2">
+              <Crest
+                name={club.name}
+                shortName={club.shortName}
+                colors={[club.colorPrimary, club.colorSecondary]}
+                crestUrl={club.crestUrl}
+                size="sm"
+              />
+              {club.name}
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+export function ClubRosters({
+  clubs,
+  canRemoveClub,
+}: {
+  clubs: ClubView[];
+  canRemoveClub: boolean;
+}) {
+  const [selectedClub, setClub] = useState(""),
     [state, setState] = useState<State>(),
     [revision, refresh] = useState(0);
   const [busy, setBusy] = useState(false),
@@ -24,6 +81,17 @@ export function ClubRosters() {
   const [confirmRelease, setConfirmRelease] = useState(false);
   const [editing, edit] = useState<Member>(),
     [destination, setDestination] = useState("");
+  const currentClub = clubs.find((item) => item.id === selectedClub);
+  const club = currentClub?.id ?? "";
+
+  function selectClub(id: string) {
+    setClub(id);
+    edit(undefined);
+    setDestination("");
+    setMessage("");
+    setState((old) => old && { ...old, players: [], free: [] });
+  }
+
   useEffect(() => {
     let active = true;
     const timer = setTimeout(() => {
@@ -55,7 +123,7 @@ export function ClubRosters() {
         "¿Mover a " +
           player.name +
           " a " +
-          state?.clubs.find((c) => c.id === dest)?.name +
+          clubs.find((c) => c.id === dest)?.name +
           "?",
       )
     )
@@ -84,10 +152,7 @@ export function ClubRosters() {
       refresh((n) => n + 1);
       const confirmation =
         action === "release"
-          ? player.name +
-            " salió de " +
-            state?.clubs.find((c) => c.id === club)?.name +
-            " y quedó libre."
+          ? player.name + " salió de " + currentClub?.name + " y quedó libre."
           : "Cambio guardado para " + player.name + ".";
       setMessage(confirmation);
       toast.success(confirmation);
@@ -103,34 +168,28 @@ export function ClubRosters() {
   return (
     <SectionCard title="Plantillas de clubes" icon={Users}>
       <fieldset disabled={busy} className="space-y-4">
-        <label>
-          Club{" "}
-          <select
-            className="rounded border p-2"
+        <div className="flex flex-wrap items-center gap-3">
+          <RosterClubSelect
+            clubs={clubs}
             value={club}
-            onChange={(e) => {
-              setClub(e.target.value);
-              edit(undefined);
-              setDestination("");
-              setMessage("");
-              setState((old) => old && { ...old, players: [], free: [] });
-            }}
-          >
-            <option value="">Selecciona un club</option>
-            {state?.clubs.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={selectClub}
+            label="Selecciona un club"
+            disabled={busy}
+          />
+          {currentClub && canRemoveClub && (
+            <RemoveUniverseClub
+              club={currentClub}
+              onRemoved={() => selectClub("")}
+            />
+          )}
+        </div>
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
         <PlayerProfiles
           key={club}
           rev={revision}
           club={club}
-          name={state?.clubs.find((c) => c.id === club)?.name ?? ""}
+          name={currentClub?.name ?? ""}
           onChanged={() => refresh((n) => n + 1)}
         />
         {club && (
@@ -207,21 +266,13 @@ export function ClubRosters() {
                   <Button type="submit">Guardar edición</Button>
                 </form>
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="Club de destino"
-                    className="rounded border p-2"
+                  <RosterClubSelect
+                    clubs={clubs.filter((item) => item.id !== club)}
                     value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
-                  >
-                    <option value="">Club de destino</option>
-                    {state?.clubs
-                      .filter((c) => c.id !== club)
-                      .map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                  </select>
+                    onChange={setDestination}
+                    label="Club de destino"
+                    disabled={busy}
+                  />
                   <Button
                     disabled={!destination}
                     onClick={() => save("move", editing)}

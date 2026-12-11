@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import type { ClubView } from "@/domain/appTypes";
+import { Crest } from "@/components/eleven/Crest";
+import { RemoveUniverseClub } from "./RemoveUniverseClub";
 import { Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,9 +16,11 @@ type Enrollment = { clubs: Club[]; competitions: Competition[] };
 function ClubEnrollment({
   club,
   competitions,
+  canRemoveClub,
 }: {
-  club: Club;
+  club: ClubView & Club;
   competitions: Competition[];
+  canRemoveClub: boolean;
 }) {
   const [saved, setSaved] = useState(club.competitions);
   const [selected, setSelected] = useState(saved);
@@ -44,7 +49,19 @@ function ClubEnrollment({
 
   return (
     <li className="grid gap-2 border-b py-3 sm:grid-cols-2">
-      <strong>{club.name}</strong>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <strong className="flex items-center gap-2">
+          <Crest
+            name={club.name}
+            shortName={club.shortName}
+            colors={[club.colorPrimary, club.colorSecondary]}
+            crestUrl={club.crestUrl}
+            size="sm"
+          />
+          {club.name}
+        </strong>
+        {canRemoveClub && <RemoveUniverseClub club={club} />}
+      </div>
       <details className="rounded-md border p-2">
         <summary className="cursor-pointer">
           {saved.length
@@ -95,7 +112,13 @@ function ClubEnrollment({
   );
 }
 
-export function CompetitionEnrollment() {
+export function CompetitionEnrollment({
+  clubs,
+  canRemoveClub,
+}: {
+  clubs: ClubView[];
+  canRemoveClub: boolean;
+}) {
   const [data, setData] = useState<Enrollment>();
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
@@ -113,6 +136,12 @@ export function CompetitionEnrollment() {
       current = false;
     };
   }, [attempt]);
+
+  const activeClubs = clubs.map((club) => ({
+    ...club,
+    competitions:
+      data?.clubs.find((entry) => entry.id === club.id)?.competitions ?? [],
+  }));
 
   return (
     <SectionCard title="Competiciones por equipo" icon={Trophy}>
@@ -132,15 +161,16 @@ export function CompetitionEnrollment() {
         <p role="status">Cargando inscripciones…</p>
       ) : !data.competitions.length ? (
         <p>Configura una competición en Reglas para inscribir equipos.</p>
-      ) : !data.clubs.length ? (
+      ) : !activeClubs.length ? (
         <p>Este universo aún no tiene equipos.</p>
       ) : (
         <ul>
-          {data.clubs.map((club) => (
+          {activeClubs.map((club) => (
             <ClubEnrollment
               key={club.id}
               club={club}
               competitions={data.competitions}
+              canRemoveClub={canRemoveClub}
             />
           ))}
         </ul>

@@ -9,7 +9,13 @@ import { queryStore } from "@/services/backend/query-store";
 
 type Club = { id: string; name: string };
 
-export function UniverseSettings({ name }: { name: string }) {
+export function UniverseSettings({
+  name,
+  membershipKey,
+}: {
+  name: string;
+  membershipKey: string;
+}) {
   const [newName, setNewName] = useState(name);
   const [pool, setPool] = useState<Club[]>([]);
   const [selected, setSelected] = useState("");
@@ -21,7 +27,10 @@ export function UniverseSettings({ name }: { name: string }) {
     let active = true;
     rpc<Club[]>("admin_universe_pool").then(
       (clubs) => {
-        if (active) setPool(clubs);
+        if (active) {
+          setPool(clubs);
+          setPoolError("");
+        }
       },
       (cause) => {
         if (active) setPoolError(errorMessage(cause));
@@ -30,7 +39,7 @@ export function UniverseSettings({ name }: { name: string }) {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, membershipKey]);
 
   async function save(
     event: FormEvent<HTMLFormElement>,

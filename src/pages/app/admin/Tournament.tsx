@@ -1,3 +1,4 @@
+import { RemoveUniverseClub } from "@/components/eleven/admin/RemoveUniverseClub";
 import { UniverseSettings } from "@/components/eleven/admin/UniverseSettings";
 import { useState } from "react";
 import type { AdminOverviewView } from "@/domain/appTypes";
@@ -83,7 +84,11 @@ export function TournamentPanel({ overview }: { overview: AdminOverviewView }) {
         />
       </div>
 
-      <UniverseSettings key={tournament.name} name={tournament.name} />
+      <UniverseSettings
+        key={tournament.name}
+        name={tournament.name}
+        membershipKey={overview.clubs.map((club) => club.id).sort().join(",")}
+      />
 
       <SectionCard title="Máquina de estados del torneo" icon={Gauge}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -137,6 +142,7 @@ export function TournamentPanel({ overview }: { overview: AdminOverviewView }) {
                 <TableHead className="text-center">Plantilla base</TableHead>
                 <TableHead className="text-center">OVR medio</TableHead>
                 <TableHead>Presidente</TableHead>
+                <TableHead>Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -176,6 +182,9 @@ export function TournamentPanel({ overview }: { overview: AdminOverviewView }) {
                         Disponible
                       </Badge>
                     )}
+                  </TableCell>
+                  <TableCell>
+                    <RemoveUniverseClub club={club} />
                   </TableCell>
                 </TableRow>
               ))}
