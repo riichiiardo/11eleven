@@ -224,7 +224,9 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
         </TabsContent>
 
         <TabsContent value="lista" className="flex flex-col gap-5">
-          <SquadTable squad={state.squad} stats={stats} onSelect={setSelected} />
+          <SectionCard title="Todos los jugadores" icon={ClipboardList}>
+            <SquadTable squad={state.squad} stats={stats} onSelect={setSelected} />
+          </SectionCard>
           <p className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             La tabla muestra la situación de cada jugador en el mercado. Para cambiar el once
@@ -234,9 +236,11 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
         </TabsContent>
       </Tabs>
 
-      <SectionCard title="Todos los jugadores por situación" icon={ClipboardList}>
-        <SquadTable squad={state.squad} stats={stats} onSelect={setSelected} />
-      </SectionCard>
+      {tab !== "lista" && (
+        <SectionCard title="Todos los jugadores" icon={ClipboardList}>
+          <SquadTable squad={state.squad} stats={stats} onSelect={setSelected} />
+        </SectionCard>
+      )}
 
       <PlayerDialog
         player={state.squad.find((player) => player.squadPlayerId === selected?.squadPlayerId) ?? selected}
