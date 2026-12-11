@@ -124,7 +124,9 @@ export function PresidentsPanel({
                       {president.displayName}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {president.nickname} · {president.email}
+                      {[president.nickname, president.email]
+                        .filter((value) => value && value !== president.displayName && value.toLowerCase() !== "presidente")
+                        .join(" · ")}
                     </p>
                   </TableCell>
                   <TableCell className="text-sm">

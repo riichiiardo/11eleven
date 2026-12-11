@@ -164,6 +164,18 @@ export function adaptAdminOverview(raw: Json | null): Json | null {
   const competition = object(raw.competition);
   const normalized: Json = {
     ...raw,
+    presidents: list(raw.presidents).map((item) => {
+      const president = object(item);
+      const isPlaceholder = (name: unknown) =>
+        typeof name !== "string" || !name.trim() || name.trim().toLowerCase() === "presidente";
+      if (!isPlaceholder(president.displayName)) return president;
+      if (!isPlaceholder(president.nickname)) return { ...president, displayName: president.nickname };
+      const clubName = typeof president.clubName === "string" ? president.clubName.trim() : "";
+      return {
+        ...president,
+        displayName: clubName ? `Presidente de ${clubName}` : president.email || "Presidente sin nombre",
+      };
+    }),
     draft: {
       status: null,
       statusLabel: "Sin preparar",
@@ -218,7 +230,6 @@ export function adaptAdminOverview(raw: Json | null): Json | null {
     },
   };
   for (const key of [
-    "presidents",
     "admins",
     "clubs",
     "activity",

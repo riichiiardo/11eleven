@@ -185,3 +185,24 @@ test("un coadministrador sin Equipos solo ve la plantilla pública", async ({ pa
   await expect(dialog.getByRole("tab", { name: "Formaciones" })).toHaveCount(0);
   expect(calls.some(({ rpc }) => rpc === "admin_team_formations")).toBe(false);
 });
+
+test("relevo directo de un club con cuentas sin nombre de perfil", async ({ page }) => {
+  const { calls } = await mockBackend(page, { authenticated: true, role: "principal", succession: true });
+  await page.goto("/dashboard/admin?tab=presidentes");
+
+  const outgoing = page.getByRole("row").filter({ hasText: "saliente@example.invalid" });
+  await expect(outgoing.locator(".font-semibold").first()).toHaveText("Presidente de Club QA");
+  await outgoing.getByRole("button", { name: "Liberar equipo", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Liberar equipo y jugadores" })).toBeDisabled();
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+
+  await outgoing.getByRole("button", { name: "Relevar presidente" }).click();
+  const dialog = page.getByRole("dialog", { name: "Relevar presidente de Club QA" });
+  await expect(dialog.getByRole("button", { name: "Confirmar relevo" })).toBeDisabled();
+  await dialog.getByLabel("Nuevo presidente").selectOption({ label: "sucesor@example.invalid" });
+  await dialog.getByRole("button", { name: "Confirmar relevo" }).click();
+  await expect(page.getByText("Presidencia transferida")).toBeVisible();
+  expect(calls.filter(({ rpc }) => rpc === "remove_president").map(({ data }) => data)).toEqual([
+    { p_president_id: id(71), p_successor_id: id(72) },
+  ]);
+});

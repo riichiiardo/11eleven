@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
   const currentSquad = options.squadChampions ? [...squad, substitute] : squad;
@@ -53,6 +53,15 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
   let ownsClub = !options.onboarding;
   let saved = false;
   let reserved = false;
+  let succeeded = false;
+  const successionPresidents = [
+    { id: id(71), userId: id(73), displayName: "Presidente", nickname: "Presidente",
+      email: "saliente@example.invalid", clubId: club.id, clubName: club.name,
+      squadSize: squad.length, budget: rules.budget, budgetExtra: 0, joinedAt: Date.now() },
+    { id: id(72), userId: id(74), displayName: "Presidente", nickname: "Presidente",
+      email: "sucesor@example.invalid", clubId: null, clubName: null,
+      squadSize: 0, budget: 0, budgetExtra: 0, joinedAt: Date.now() },
+  ];
   const offer = {
     id: id(55), side: "recibida", bidderIsMe: false, bidderNickname: "Rival QA",
     bidderClubName: "Club rival QA", bidderClubColors: ["#0b1a30", "#ffffff"],
@@ -140,10 +149,22 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
         }
         reserved = true;
         return json(null);
+      case "remove_president":
+        if (!options.succession || data.p_president_id !== id(71) || data.p_successor_id !== id(72)) {
+          return json({ message: "Operación inesperada" }, 400);
+        }
+        succeeded = true;
+        return json(null);
       case "admin_overview":
         if (!role) return json({ message: "Sin acceso" }, 403);
         return json({
-          tournament, rules, clubs: [club], presidents: [], admins: [{ id: id(50), userId: user.id, role,
+          tournament, rules, clubs: [club],
+          presidents: options.succession
+            ? succeeded
+              ? [{ ...successionPresidents[1], clubId: club.id, clubName: club.name }]
+              : successionPresidents
+            : [],
+          admins: [{ id: id(50), userId: user.id, role,
             permissions: role === "coAdmin" ? ["calendario", ...(options.teamAccess ? ["equipos"] : [])] : [] }],
           market: { open: true }, draft, competition,
           activity: [{ id: id(54), action: "oferta.ejecutada", entity: "offers", actorName: profile.nickname,
