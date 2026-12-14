@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { playerFlagCode } from "@/lib/player-flags";
 import { cn } from "@/lib/utils";
 import {
   AVAILABILITY_META,
@@ -65,52 +66,36 @@ function PlayerFace({
   );
 }
 
-/**
- * Bandera nacional nítida (flagcdn) resuelta desde el emoji regional del
- * snapshot. Si el emoji no mapea a un país (🌍, 🏳️) o el CDN falla, se muestra
- * el emoji original como fallback. `className` ajusta el tamaño.
- */
+/** Bandera plana del catálogo, con proporción original. */
 export function PlayerFlag({
   flag,
+  nationality,
   className,
 }: {
-  flag: string;
+  flag?: string;
+  nationality?: string;
   className?: string;
 }) {
-  const [broken, setBroken] = useState(false);
-  const emoji = flag?.match(/\p{Extended_Pictographic}/u)?.[0] ?? "";
-  let code: string | null = null;
-  if (emoji) {
-    const letters = [...emoji]
-      .map((c) => c.codePointAt(0) ?? 0)
-      .filter((n) => n >= 0x1f1e6 && n <= 0x1f1ff)
-      .map((n) => String.fromCharCode(n - 0x1f1e6 + 65));
-    if (letters.length === 2) code = letters.join("").toLowerCase();
-  }
-  if (!code || broken) {
-    return (
-      <span
-        aria-hidden="true"
-        className={cn(
-          "rounded-md bg-white px-1 text-[13px] leading-[18px] ring-1 ring-black/10 dark:bg-card dark:ring-white/10",
-          className,
-        )}
-      >
-        {flag || "🏳️"}
-      </span>
-    );
-  }
+  const code = playerFlagCode(nationality, flag);
+  const [failedCode, setFailedCode] = useState<string | null>(null);
+  if (!code || code === failedCode) return null;
+
   return (
-    <img
-      src={`https://flagcdn.com/w40/${code}.png`}
-      alt=""
-      loading="lazy"
-      onError={() => setBroken(true)}
+    <span
       className={cn(
-        "h-[18px] rounded-md ring-1 ring-black/10 dark:ring-white/15",
+        "inline-flex h-[15px] w-5 shrink-0 items-center justify-center",
         className,
       )}
-    />
+    >
+      <img
+        src={`https://flagcdn.com/${code}.svg`}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailedCode(code)}
+        className="max-h-full max-w-full rounded-[1px] object-contain ring-1 ring-black/15 dark:ring-white/20"
+      />
+    </span>
   );
 }
 
@@ -121,16 +106,10 @@ const AVATAR_SIZES = {
   lg: "size-20 text-xl",
 } as const;
 
-const FLAG_HEIGHTS = {
-  xs: "h-3.5",
-  sm: "h-4",
-  md: "h-5",
-  lg: "h-6",
-} as const;
-
 export function PlayerAvatar({
   name,
   flag,
+  nationality,
   group,
   size = "md",
   photo,
@@ -138,6 +117,7 @@ export function PlayerAvatar({
 }: {
   name: string;
   flag?: string;
+  nationality?: string;
   group: PositionGroup;
   size?: keyof typeof AVATAR_SIZES;
   /** Rostro oficial del catálogo (URL); sin él se muestran las iniciales. */
@@ -145,21 +125,16 @@ export function PlayerAvatar({
   className?: string;
 }) {
   return (
-    <span className={cn("relative inline-flex shrink-0", className)}>
+    <span
+      className={cn("inline-flex shrink-0 items-center gap-1.5", className)}
+    >
       <PlayerFace
         name={name}
         photo={photo}
         group={group}
         sizes={AVATAR_SIZES[size]}
       />
-      {flag ? (
-        <span
-          className="absolute -bottom-1 -left-1.5 inline-flex overflow-hidden rounded-md shadow-sm ring-1 ring-white dark:ring-white/20"
-          aria-hidden="true"
-        >
-          <PlayerFlag flag={flag} className={FLAG_HEIGHTS[size]} />
-        </span>
-      ) : null}
+      <PlayerFlag flag={flag} nationality={nationality} />
     </span>
   );
 }
@@ -238,7 +213,12 @@ export function AvailabilityBadge({
         {meta.symbol}
       </span>
       {showLabel ? (
-        <span>{meta.label}{availability === "vendido" && soldToClubName ? ` · ${soldToClubName}` : ""}</span>
+        <span>
+          {meta.label}
+          {availability === "vendido" && soldToClubName
+            ? ` · ${soldToClubName}`
+            : ""}
+        </span>
       ) : (
         <span className="sr-only">{meta.label}</span>
       )}

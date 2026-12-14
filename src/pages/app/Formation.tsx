@@ -500,6 +500,7 @@ function FormationEditor({
                 <PlayerAvatar
                   name={selectedPlayer.name}
                   flag={selectedPlayer.flag}
+                  nationality={selectedPlayer.nationality}
                   group={selectedPlayer.group}
                   size="sm"
                   photo={selectedPlayer.photo}
@@ -660,6 +661,7 @@ function FormationEditor({
                       <PlayerAvatar
                         name={player.name}
                         flag={player.flag}
+                        nationality={player.nationality}
                         group={player.group}
                         size="xs"
                         photo={player.photo}

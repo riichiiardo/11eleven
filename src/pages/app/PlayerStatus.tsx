@@ -102,6 +102,7 @@ export default function PlayerStatus({ state: directState }: { state?: AppStateV
                 <PlayerAvatar
                   name={player.name}
                   flag={player.flag}
+                  nationality={player.nationality}
                   group={player.group}
                   size="sm"
                   photo={player.photo}
