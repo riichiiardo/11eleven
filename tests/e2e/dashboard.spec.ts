@@ -254,7 +254,7 @@ test("Todos los jugadores muestra la plantilla completa y ordena todas las colum
   const table = page.getByRole("tabpanel", { name: "Lista completa" }).getByRole("table");
   const players = table.locator("tbody tr");
   await expect(players).toHaveCount(11);
-  for (const label of ["Jugador", "Principal", "Secundarias", "OVR", "Edad", "Valor", "Estado", "Ordenar por número"]) {
+  for (const label of ["Jugador", "Principal", "Secundarias", "Nacionalidad", "OVR", "Edad", "Valor", "Estado", "Ordenar por número"]) {
     const button = table.getByRole("button", { name: label, exact: true });
     await button.click();
     await expect(button.locator("..")).toHaveAttribute("aria-sort", "ascending");
@@ -265,4 +265,18 @@ test("Todos los jugadores muestra la plantilla completa y ordena todas las colum
     await expect(players).toHaveCount(11);
   }
   await expect(table.getByRole("button", { name: "Ver ficha" })).toHaveCount(11);
+});
+
+test("Plantilla muestra la bandera plana junto al avatar con la nacionalidad en texto", async ({ page }) => {
+  await mockBackend(page, { authenticated: true });
+  await page.route("https://flagcdn.com/**", (route) =>
+    route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="13"/>' }),
+  );
+  await page.goto("/dashboard/club/plantilla?tab=lista");
+  const row = page.getByRole("tabpanel", { name: "Lista completa" })
+    .getByRole("row").filter({ has: page.getByText("Jugador QA 1", { exact: true }) });
+  const identity = row.getByRole("cell").nth(1);
+  await expect(identity.getByText("J1", { exact: true })).toBeVisible();
+  await expect(identity.locator('img[src="https://flagcdn.com/es.svg"]')).toBeVisible();
+  await expect(row.getByRole("cell", { name: "España", exact: true })).toBeVisible();
 });

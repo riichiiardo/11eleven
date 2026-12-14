@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { AvailabilityPicker, PlayerAvatar, PlayerFlag } from "./PlayerBits";
+import { AvailabilityPicker, PlayerAvatar } from "./PlayerBits";
 import { Loader2, Shirt, Sparkles } from "lucide-react";
 import type { Id } from "@/domain/ids";
 
@@ -149,6 +149,7 @@ export function PlayerDialog({
             <PlayerAvatar
               name={player.name}
               flag={player.flag}
+              nationality={player.nationality}
               group={player.group}
               size="lg"
               photo={player.photo}
@@ -162,7 +163,6 @@ export function PlayerDialog({
               </div>
               <p className="display mt-1.5 truncate text-lg leading-tight">{player.name}</p>
               <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-white/75">
-                <PlayerFlag flag={player.flag} className="h-4" />
                 {player.nationality}
               </p>
             </div>

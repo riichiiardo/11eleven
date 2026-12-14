@@ -477,6 +477,7 @@ function PoolCard({
         <PlayerAvatar
           name={player.name}
           flag={player.flag}
+          nationality={player.nationality}
           group={player.group}
           size="md"
           photo={player.photo}
@@ -548,6 +549,7 @@ function PickDialog({
               <PlayerAvatar
                 name={player.name}
                 flag={player.flag}
+                nationality={player.nationality}
                 group={player.group}
                 size="lg"
                 photo={player.photo}

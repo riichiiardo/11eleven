@@ -116,6 +116,7 @@ export function OfferDialog({
           <PlayerAvatar
             name={player.name}
             flag={player.flag}
+            nationality={player.nationality}
             group={player.group}
             size="lg"
             photo={player.photo}

@@ -31,6 +31,7 @@ const columns = [
   { key: "name", label: "Jugador", className: "text-left" },
   { key: "primary", label: "Principal", className: "text-center" },
   { key: "secondary", label: "Secundarias", className: "min-w-28 text-center" },
+  { key: "nationality", label: "Nacionalidad", className: "text-left" },
   { key: "ovr", label: "OVR", className: "w-16 text-center" },
   { key: "age", label: "Edad", className: "w-16 text-center" },
   { key: "value", label: "Valor", className: "w-24 text-right" },
@@ -67,6 +68,7 @@ export function SquadTable({
       name: player.name,
       primary,
       secondary: secondary.join(", "),
+      nationality: player.nationality,
       ovr: player.ovr,
       age: player.age,
       value: player.value,
@@ -148,6 +150,7 @@ export function SquadTable({
                     <PlayerAvatar
                       name={player.name}
                       flag={player.flag}
+                      nationality={player.nationality}
                       group={player.group}
                       size="xs"
                       photo={player.photo}
@@ -155,9 +158,6 @@ export function SquadTable({
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">
                         {player.name}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {player.nationality}
                       </p>
                     </div>
                   </div>
@@ -182,6 +182,7 @@ export function SquadTable({
                     </span>
                   )}
                 </TableCell>
+                <TableCell>{player.nationality}</TableCell>
                 <TableCell className="text-center">
                   <span className="inline-flex items-center gap-1">
                     <OvrBadge ovr={player.ovr} />
@@ -248,7 +249,7 @@ export function SquadTable({
           <TableFooter>
             <TableRow className="hover:bg-transparent">
               <TableCell
-                colSpan={4}
+                colSpan={5}
                 className="text-xs font-semibold uppercase tracking-wide"
               >
                 Valor total

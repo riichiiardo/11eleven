@@ -197,6 +197,7 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
                     <PlayerAvatar
                       name={player.name}
                       flag={player.flag}
+                      nationality={player.nationality}
                       group={player.group}
                       size="xs"
                       photo={player.photo}
