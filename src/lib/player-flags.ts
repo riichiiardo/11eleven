@@ -100,7 +100,7 @@ const countryCodes = new Map(
     gabon: "ga",
     gales: "gb-wls",
     gambia: "gm",
-    georgia: "us-ga",
+    georgia: "ge",
     ghana: "gh",
     gibraltar: "gi",
     granada: "gd",
