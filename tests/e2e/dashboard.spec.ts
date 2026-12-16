@@ -280,3 +280,23 @@ test("Plantilla muestra la bandera plana junto al avatar con la nacionalidad en 
   await expect(identity.locator('img[src="https://flagcdn.com/es.svg"]')).toBeVisible();
   await expect(row.getByRole("cell", { name: "España", exact: true })).toBeVisible();
 });
+
+test("Resumen muestra el código guardado de la competición seleccionada", async ({ page }) => {
+  await mockBackend(page, { authenticated: true, squadChampions: true });
+  await page.route("**/rpc/competition_tactics", async (route) => {
+    const { p_competition } = route.request().postDataJSON();
+    await route.fulfill({
+      json: {
+        code: p_competition === id(32) ? "CHAMPIONS-QA" : "PRIMERA-QA",
+        instructions: "",
+        previous: null,
+      },
+    });
+  });
+  await page.goto("/dashboard/club");
+  const competition = page.getByLabel("Competición", { exact: true });
+  await expect(page.getByText("CHAMPIONS-QA", { exact: true })).toBeVisible();
+  await competition.selectOption(competitionId);
+  await expect(page.getByText("PRIMERA-QA", { exact: true })).toBeVisible();
+  await expect(page.getByText("CHAMPIONS-QA", { exact: true })).toHaveCount(0);
+});
