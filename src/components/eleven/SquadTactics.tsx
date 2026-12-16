@@ -12,8 +12,10 @@ type SavedTactics = Tactics & { previous: Tactics | null };
 export function SquadTactics({
   clubId,
   competition,
+  readOnly = false,
 }: {
   clubId: string;
+  readOnly?: boolean;
   competition: { id: string; name: string };
 }) {
   const [saved, setSaved] = useState<SavedTactics | null>(null);
@@ -69,6 +71,35 @@ export function SquadTactics({
       setBusy(false);
     }
   };
+  if (readOnly) {
+    return (
+      <div className="min-w-0 rounded-md border p-3">
+        <p className="text-sm font-semibold">Código de táctica FC 27</p>
+        {loading ? (
+          <p role="status" className="text-sm text-muted-foreground">Cargando código…</p>
+        ) : error ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-sm">No se pudo cargar el código.</p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setError("");
+                setLoading(true);
+                setRetry((value) => value + 1);
+              }}
+            >
+              Reintentar
+            </Button>
+          </div>
+        ) : saved?.code ? (
+          <code className="break-all text-sm">{saved.code}</code>
+        ) : (
+          <p className="text-sm text-muted-foreground">Sin código guardado.</p>
+        )}
+      </div>
+    );
+  }
   return (
     <SectionCard
       title={`Código e instrucciones de FC 27 · ${competition.name}`}

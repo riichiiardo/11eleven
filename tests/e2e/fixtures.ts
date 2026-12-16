@@ -141,6 +141,12 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
           bench: options.squadChampions ? [substitute.playerId] : [],
         }] : []),
       ]);
+      case "draft_replacement_entries":
+      case "prelist_offer_players": return json([]);
+      case "competition_tactics": return json({
+        code: data.p_competition === id(32) ? "CHAMPIONS-QA" : "PRIMERA-QA",
+        instructions: "", previous: null,
+      });
       case "squad_tactics": return json({ code: "", instructions: "" });
       case "competition_archive": return json([]);
       case "market_search": return json({ players: [], total: 0, nationalities: [] });

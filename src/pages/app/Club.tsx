@@ -1,3 +1,4 @@
+import { SquadTactics } from "@/components/eleven/SquadTactics";
 import { useClubFormations } from "@/hooks/use-club-formations";
 import { SoldPlayerDialog } from "@/components/eleven/SoldPlayerDialog";
 import { AvailabilityWithdrawalDialog } from "@/components/eleven/AvailabilityWithdrawalDialog";
@@ -321,6 +322,12 @@ function ClubFormation({ squad, clubId, tournamentId }: {
               <Link to={editUrl}>Editar táctica</Link>
             </Button>
           </div>
+          <SquadTactics
+            key={`${clubId}:${competition.id}`}
+            clubId={clubId}
+            competition={competition}
+            readOnly
+          />
           {lineup &&
           Object.prototype.hasOwnProperty.call(FORMATIONS, lineup.formation) ? (
             <PitchView
