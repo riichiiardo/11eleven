@@ -147,15 +147,11 @@ export function GroupMeter({
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {GROUP_LABEL[group]}
+        <span className="text-sm font-semibold">
+          {count} {GROUP_LABEL[group].toLowerCase()}
         </span>
-        <span className="num text-xs font-semibold">
-          {count}
-          <span className="text-muted-foreground">
-            {" "}
-            / {min}-{max}
-          </span>
+        <span className="text-xs text-muted-foreground">
+          {count > max ? `Máximo ${max} excedido` : `Mínimo ${min}`}
         </span>
       </div>
       <div

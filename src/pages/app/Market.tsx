@@ -5,7 +5,6 @@ import { MARKET_SCOPE_LABEL } from "@/domain/marketEngine";
 import { formatMoney } from "@/domain/rulesEngine";
 import { useScopedRead } from "@/services/backend/use-scoped-read";
 import { Link, useOutletContext } from "react-router";
-import { SectionCard, StatTile } from "@/components/eleven/SectionCard";
 import { OfferDialog } from "@/components/eleven/OfferDialog";
 import { MarketPlayerCard } from "@/components/eleven/MarketPlayerCard";
 import { Button } from "@/components/ui/button";
@@ -19,14 +18,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  BadgeEuro,
-  Handshake,
   Loader2,
-  Lock,
   Search,
-  ShoppingBag,
-  Sparkles,
-  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDepartureBids } from "@/hooks/use-departure-bids";
@@ -101,68 +94,41 @@ export default function Market() {
     <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-5">
       <header className="flex flex-col gap-2">
         <h1 className="display text-2xl">Mercado de jugadores</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          Ficha agentes libres con presupuesto o negocia con otros Presidentes.
-          Cada oferta se comprueba con el mismo reglamento que gobierna tu
-          plantilla, así que sabrás por qué una operación no es posible antes de
-          enviarla.
-        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <strong>Mercado {marketOpen ? "abierto" : "cerrado"}</strong>
+          <span>Disponible <b>{formatMoney(state.budget.available)}</b></span>
+          <Link className="font-semibold text-primary underline" to="/dashboard/mercado/negociaciones?tab=recibidas">Ofertas recibidas ({summary.received})</Link>
+          <details>
+            <summary className="cursor-pointer font-medium">Ver detalles</summary>
+            <p>{marketOpen ? "Las operaciones se ejecutan" : "Solo se reservan acuerdos"} · Presupuesto inicial {formatMoney(state.budget.initial)}</p>
+            <p>{canTrade} jugadores disponibles para ofrecer · {summary.sent + summary.received} negociaciones abiertas</p>
+            <Link className="underline" to="/dashboard/mercado/negociaciones?tab=enviadas">Ofertas enviadas ({summary.sent})</Link>
+          </details>
+        </div>
       </header>
-
-      <section
-        aria-label="Resumen del mercado"
-        className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
-      >
-        <StatTile
-          icon={marketOpen ? Sparkles : Lock}
-          tone={marketOpen ? "pitch" : "slate"}
-          value={marketOpen ? "Abierto" : "Cerrado"}
-          label="Ventana de mercado"
-          hint={
-            marketOpen
-              ? "Las operaciones se ejecutan"
-              : "Solo se reservan acuerdos"
-          }
-        />
-        <StatTile
-          icon={BadgeEuro}
-          tone="gold"
-          value={formatMoney(state.budget.available)}
-          label="Presupuesto disponible"
-          hint={`Inicial ${formatMoney(state.budget.initial)}`}
-        />
-        <StatTile
-          icon={Handshake}
-          tone="brand"
-          value={String(summary.received + summary.sent)}
-          label="Negociaciones abiertas"
-          hint={`${summary.received} recibidas · ${summary.sent} enviadas`}
-        />
-        <StatTile
-          icon={Users}
-          tone="slate"
-          value={String(canTrade)}
-          label="Jugadores que puedes ofrecer"
-          hint="Sin romper cupos ni mínimos"
-        />
-      </section>
-
-      <nav aria-label="Negociaciones abiertas" className="flex flex-wrap gap-2">
-        <Button asChild variant="outline"><Link to="/dashboard/mercado/negociaciones?tab=recibidas"><Handshake />Ofertas recibidas</Link></Button>
-        <Button asChild variant="outline"><Link to="/dashboard/mercado/negociaciones?tab=enviadas"><ShoppingBag />Ofertas enviadas</Link></Button>
-      </nav>
-      <SectionCard
-        title="Explorar jugadores"
-        icon={Search}
-        action={{
-          label: "Mis negociaciones",
-          to: "/dashboard/mercado/negociaciones",
-        }}
-      >
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="market-search">Buscar</Label>
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                id="market-search"
+                type="search"
+                value={search}
+                onChange={(event) => { setOffset(0); setSearch(event.target.value); }}
+                placeholder="Jugador, nacionalidad, posición o club…"
+                className="h-11 w-full rounded-lg border bg-card pl-9 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+          </div>
+      <details className="rounded-xl border bg-card p-3">
+        <summary className="cursor-pointer font-semibold">Filtros · {SCOPE_LABEL[scope]}</summary>
         <div
           role="tablist"
           aria-label="Origen de los jugadores"
-          className="flex flex-wrap gap-1.5"
+          className="mt-3 flex flex-wrap gap-1.5"
         >
           {SCOPES.map((option) => (
             <button
@@ -183,24 +149,7 @@ export default function Market() {
           ))}
         </div>
 
-        <div className="mt-4 grid gap-3 lg:grid-cols-[1.6fr_1fr_1fr_auto] lg:items-end">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="market-search">Buscar</Label>
-            <div className="relative">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <input
-                id="market-search"
-                type="search"
-                value={search}
-                onChange={(event) => { setOffset(0); setSearch(event.target.value); }}
-                placeholder="Jugador, nacionalidad, posición o club…"
-                className="h-11 w-full rounded-lg border bg-card pl-9 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              />
-            </div>
-          </div>
+        <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
           <div className="flex flex-col gap-2">
             <Label htmlFor="market-group">Posición</Label>
             <Select value={group} onValueChange={(value) => { setOffset(0); setGroup(value); }}>
@@ -242,7 +191,7 @@ export default function Market() {
             </Label>
           </div>
         </div>
-      </SectionCard>
+      </details>
 
       {bidding.error && (
         <p role="alert">

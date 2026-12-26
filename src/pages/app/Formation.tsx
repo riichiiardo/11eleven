@@ -1,3 +1,4 @@
+import { useCompetitionChoice } from "@/hooks/use-competition-choice";
 import { SquadTactics } from "@/components/eleven/SquadTactics";
 import { FormationPicker } from "@/components/eleven/FormationPicker";
 import { useEffect, useMemo, useState } from "react";
@@ -78,7 +79,7 @@ function CompetitionNavigator({
   );
   const [error, setError] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
-  const selected = searchParams.get("competicion");
+  const [competition] = useCompetitionChoice(options, state.club?.id, state.tournament?.id, searchParams.get("competicion"));
   const [attempt, retry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [benchDrafts, setBenchDrafts] = useState<Record<string, string[] | null>>({});
@@ -124,15 +125,13 @@ function CompetitionNavigator({
         </p>
       </SectionCard>
     );
-  const competition =
-    options.find((item) => item.id === selected) ?? options[0];
   const key = competition?.id ?? "";
   return (
     <>
       {competition && (
-        <SectionCard title="Competición">
+        <div className="flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2">
           <label className="flex flex-wrap items-center gap-3">
-            Formación para
+            Competición
             <select
               className="rounded-md border bg-background p-2"
               value={key}
@@ -150,7 +149,7 @@ function CompetitionNavigator({
               ))}
             </select>
           </label>
-        </SectionCard>
+        </div>
       )}
       <FormationEditor
         key={key}
@@ -402,15 +401,11 @@ function FormationEditor({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-2">
+      <header className="flex flex-col gap-1 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="display text-2xl">Formación y táctica</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Selecciona un jugador y después la posición donde quieres alinearlo.
-            No hace falta arrastrar: el flujo es compatible con teclado y
-            lectores de pantalla.
-          </p>
+          <p className="text-sm text-muted-foreground">Elige un jugador y toca su posición en el campo.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isDirty ? (
@@ -420,7 +415,7 @@ function FormationEditor({
           ) : (
             <Badge className="border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
               <Check className="size-3" aria-hidden="true" />
-              Alineación sincronizada
+              Once guardado
             </Badge>
           )}
           {isDirty ? (
@@ -455,12 +450,14 @@ function FormationEditor({
             onClick={persistAuto}
             title="Aplica y guarda directamente el once propuesto por el motor"
           >
-            Guardar automático
+            Generar y guardar once
           </Button>
         </div>
       </header>
 
-      <SectionCard title="Esquema táctico" icon={Shirt} accent="pitch">
+      <details className="rounded-xl border bg-card">
+        <summary className="cursor-pointer p-3 font-semibold">Esquema táctico · {definition.label} · Cambiar formación</summary>
+        <div className="px-3 pb-3">
         <FormationPicker
           formation={lineup.formation}
           onChange={changeFormation}
@@ -477,18 +474,22 @@ function FormationEditor({
         <p className="mt-1.5 text-xs text-muted-foreground">
           Selecciona un dibujo, revisa el once y pulsa Guardar para confirmarlo.
         </p>
-      </SectionCard>
+      </div>
+      </details>
 
       {competition && (
+        <details className="rounded-xl border bg-card">
+          <summary className="cursor-pointer p-3 font-semibold">Código e instrucciones · {competition.name}</summary>
         <SquadTactics
           key={`${state.club.id}:${competition.id}`}
           clubId={state.club.id}
           competition={competition}
         />
+        </details>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-3">
-        <div className="flex flex-col gap-5 xl:col-span-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-5 xl:col-span-2">
           <SectionCard
             title="Pizarra"
             icon={Shirt}

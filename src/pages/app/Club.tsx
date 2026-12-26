@@ -1,3 +1,4 @@
+import { useCompetitionChoice } from "@/hooks/use-competition-choice";
 import { SquadTactics } from "@/components/eleven/SquadTactics";
 import { useClubFormations } from "@/hooks/use-club-formations";
 import { SoldPlayerDialog } from "@/components/eleven/SoldPlayerDialog";
@@ -268,13 +269,8 @@ function ClubFormation({ squad, clubId, tournamentId }: {
   tournamentId?: string;
 }) {
   const navigate = useNavigate();
-  const [selected, setSelected] = useState("");
   const { options, error, retry } = useClubFormations(clubId, tournamentId);
-
-  const competition =
-    options?.find((item) => item.id === selected) ??
-    options?.find((item) => /\bchampions\b/i.test(item.name)) ??
-    options?.[0];
+  const [competition, setSelected] = useCompetitionChoice(options, clubId, tournamentId);
   const lineup = competition?.lineup;
   const editUrl = competition
     ? `/dashboard/formacion?competicion=${encodeURIComponent(competition.id)}`

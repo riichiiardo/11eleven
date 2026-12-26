@@ -1,3 +1,4 @@
+import { useCompetitionChoice } from "@/hooks/use-competition-choice";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { CalendarClock, ClipboardList, Trophy } from "lucide-react";
@@ -49,15 +50,11 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
   const state = directState ?? context;
   const offers = useScopedRead<MarketOverviewView | null>("market.overview", state?.tournament?.id).data;
   const competitions = useClubCompetitions(state?.club?.id, state?.tournament?.id);
-  const [selection, setSelection] = useState<{ clubId: string; tournamentId: string; competitionId: string }>();
-
+  const [selected, setSelection] = useCompetitionChoice(competitions, state?.club?.id, state?.tournament?.id);
   if (!state?.club || !state.tournament) return <DashboardUnavailable title="Inicio" />;
   const { club, tournament, competition } = state;
   const leagueName = competitionLabel(club.league ?? "");
   const leagueEntry = competitions?.find((entry) => sameName(competitionLabel(entry.name), leagueName));
-  const selected = (selection && selection.clubId === club.id && selection.tournamentId === tournament.id
-    ? competitions?.find((entry) => entry.id === selection.competitionId)
-    : undefined) ?? leagueEntry ?? competitions?.[0];
   const useLeagueCalendar = Boolean(selected && selected.id === leagueEntry?.id);
   const next = useLeagueCalendar ? state.nextEvent : null;
   const fixture = useLeagueCalendar && competition.myMatch?.fixture.status !== "jugado"
@@ -130,7 +127,7 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
             <select
               id="home-competition"
               value={selected.id}
-              onChange={(event) => setSelection({ clubId: club.id, tournamentId: tournament.id, competitionId: event.target.value })}
+              onChange={(event) => setSelection(event.target.value)}
               className="min-h-11 min-w-0 rounded-lg border bg-background px-3 pr-8 text-sm text-foreground sm:min-w-44"
             >
               {competitions?.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
