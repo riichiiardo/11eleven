@@ -1,3 +1,4 @@
+import { useCompetitionChoice } from "@/hooks/use-competition-choice";
 import { SoldPlayerDialog } from "@/components/eleven/SoldPlayerDialog";
 import { AvailabilityWithdrawalDialog } from "@/components/eleven/AvailabilityWithdrawalDialog";
 import { useState } from "react";
@@ -32,6 +33,7 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
   const [selected, setSelected] = useState<SquadPlayerView | null>(null);
   const { options, error, retry } = useClubFormations(state?.club?.id, state?.tournament?.id);
 
+  const [competition] = useCompetitionChoice(options, state?.club?.id, state?.tournament?.id, params.get("competicion"));
   if (!state) return <DashboardUnavailable title="Plantilla" />;
 
   const club = state.club;
@@ -46,9 +48,6 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
     FWD: { min: rules.fwdMin, max: rules.fwdMax },
   };
 
-  const competition = options?.find((item) => item.id === params.get("competicion")) ??
-    options?.find((item) => item.ruleId === "champions" || /\bchampions\b/i.test(item.name)) ??
-    options?.[0];
   const saved = competition?.lineup;
   const lineup = saved && isFormationCode(saved.formation) ? saved : null;
   const byId = new Map(state.squad.map((player) => [String(player.playerId), player]));
@@ -126,7 +125,7 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
         <TabsContent value="estados"><PlayerStatus state={state} /></TabsContent>
 
         <TabsContent value="campo" className="flex flex-col gap-5">
-          <div className="grid gap-5 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
             <SectionCard title={competition ? `Once titular · ${competition.name}` : "Once titular"} icon={Shirt} accent="pitch" className="xl:col-span-2">
               {competition && (
                 <label className="mb-3 grid gap-1 text-sm font-semibold sm:max-w-64">

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import {
   FORMATIONS,
@@ -13,7 +14,7 @@ import { Plus } from "lucide-react";
 function lastNameOf(name: string): string {
   const parts = name.split(/\s+/).filter(Boolean);
   if (parts.length === 1) return parts[0];
-  return parts.slice(1).join(" ");
+  return parts[parts.length - 1] ?? name;
 }
 
 export function PitchView({
@@ -42,6 +43,7 @@ export function PitchView({
   const byId = new Map(
     squad.map((player) => [player.playerId as string, player]),
   );
+  const [focusedSlot, setFocusedSlot] = useState<string | null>(null);
   const assigned = lineup.slots
     .map((slot) => byId.get(slot.playerId ?? ""))
     .filter((player): player is SquadPlayerView => Boolean(player));
@@ -56,6 +58,7 @@ export function PitchView({
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
+      <p role="status" className="text-sm font-semibold" hidden={!focusedSlot}>{byId.get(lineup.slots.find(slot => slot.slotId === focusedSlot)?.playerId ?? "")?.name}</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2">
           <span className="display rounded-md bg-navy px-2 py-1 text-xs font-bold text-white">
@@ -74,7 +77,7 @@ export function PitchView({
         role="group"
         aria-label={`Alineación titular en formación ${definition.label}`}
         className="pitch-surface relative w-full overflow-hidden rounded-xl ring-1 ring-emerald-900/20"
-        style={{ aspectRatio: "4 / 5", minHeight: 420 }}
+        style={{ aspectRatio: "4 / 5", minHeight: 420, maxWidth: "100%" }}
       >
         {/* Pitch markings */}
         <span
@@ -122,14 +125,19 @@ export function PitchView({
               key={slot.id}
               data-slot={slot.id}
               type="button"
-              onClick={() => onSlotClick?.(slot.id)}
+              onFocus={() => setFocusedSlot(slot.id)}
+              onBlur={() => setFocusedSlot(null)}
+              onClick={() => {
+                setFocusedSlot(slot.id);
+                onSlotClick?.(slot.id);
+              }}
               aria-label={
                 player
                   ? `${player.name}, posiciones ${playerPositions(player).join(", ")}${age === null ? "" : `, ${age} años`}, OVR ${player.ovr}. Ocupa la posición ${slot.role ?? slot.label}.`
                   : `Posición ${slot.role ?? POSITION_LABEL[slot.label]} vacía.`
               }
               className={cn(
-                "absolute flex w-[17%] max-w-[74px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-lg p-1 transition",
+                "absolute flex w-[17%] sm:max-w-[110px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-lg p-1 transition",
                 mode === "edit" && "hover:bg-white/10",
                 state === "valid" && "bg-white/15 ring-2 ring-emerald-300",
                 state === "invalid" && "opacity-45",
@@ -160,7 +168,7 @@ export function PitchView({
                       </span>
                     ) : null}
                   </span>
-                  <span className="w-full truncate rounded-md bg-navy-deep/80 px-1.5 py-0.5 text-center text-xs font-semibold text-white">
+                  <span className="w-max max-w-[20vw] sm:max-w-[118px] break-words rounded-md bg-navy-deep/90 px-1 py-0.5 text-center text-xs font-semibold text-white">
                     {lastNameOf(player.name)}
                   </span>
                   <span className="text-xs font-semibold uppercase tracking-wide text-white/75">

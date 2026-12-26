@@ -46,7 +46,7 @@ test("invitación explícita, elección de club y guardado de once completo", as
   await page.getByRole("heading", { name: "Inicio de Club QA", exact: true }).waitFor();
   await page.getByRole("link", { name: "Revisar once" }).click();
   await expect(page).toHaveURL(new RegExp(`competicion=${competitionId}`));
-  await page.getByRole("button", { name: "Guardar automático" }).click();
+  await page.getByRole("button", { name: "Generar y guardar once" }).click();
   await expect(page.getByText("Alineación automática aplicada")).toBeVisible();
   const pitch = page.getByRole("group", { name: /Alineación titular/ });
   await expect(pitch.getByRole("button", { name: /19 años.*posición LI/ })).toBeVisible();
@@ -137,7 +137,8 @@ test("Inicio cambia el once y muestra solo el calendario de la competición eleg
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard");
   const selector = page.getByLabel("Competición", { exact: true });
-  await expect(selector).toHaveValue(competitionId);
+  await expect(selector).toHaveValue(id(32));
+  await selector.selectOption(competitionId);
   await expect(page.getByRole("heading", { name: "Próximo partido" })).toBeVisible();
   await expect(page.getByText("Rival de Primera QA", { exact: true })).toBeVisible();
   await expect(page.getByText("1 oferta por responder")).toBeVisible();

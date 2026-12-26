@@ -338,7 +338,7 @@ export function AppShell({
                 <p className="display truncate text-sm">{tournament?.name}</p>
                 <p className="truncate text-xs text-muted-foreground">
                   {verifiedSeason
-                    ? `${verifiedSeason.name} · ${verifiedSeason.season}${verifiedSeason.round ? ` · Jornada ${verifiedSeason.round}` : ""}`
+                    ? `Liga del club: ${verifiedSeason.name} · ${verifiedSeason.season}${verifiedSeason.round ? ` · Jornada ${verifiedSeason.round}` : ""}`
                     : tournament?.totalMatchdays
                       ? `${tournament.season} · Jornada ${tournament.currentMatchday} de ${tournament.totalMatchdays}`
                       : tournament?.season}
