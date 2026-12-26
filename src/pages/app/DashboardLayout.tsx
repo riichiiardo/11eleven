@@ -78,7 +78,7 @@ export default function DashboardLayout() {
   }
 
   if (queryError && state === undefined) {
-    return <DashboardUnavailable title="Inicio" onRetry={retry} />;
+    return <DashboardUnavailable title="Inicio" cause={queryError} onRetry={retry} />;
   }
 
   if (error) {

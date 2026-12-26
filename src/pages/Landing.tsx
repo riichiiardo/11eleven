@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { motion } from "framer-motion";
+
 import { BrandLockup, ElevenMark } from "@/components/eleven/Brand";
 import { Crest } from "@/components/eleven/Crest";
 import { PlayerAvatar } from "@/components/eleven/PlayerBits";
@@ -25,10 +25,7 @@ import {
   Users,
 } from "lucide-react";
 
-const FADE_UP = {
-  hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0 },
-};
+
 
 const PILLARS = [
   {
@@ -193,16 +190,9 @@ function Reveal({
   delay?: number;
 }) {
   return (
-    <motion.div
-      variants={FADE_UP}
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.5, delay, ease: "easeOut" }}
-      className={className}
-    >
+    <div className={className} style={{ animationDelay: `${delay}s` }} data-reveal="">
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -258,11 +248,7 @@ export default function Landing() {
         />
         <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:py-24">
           <div>
-            <motion.div
-              variants={FADE_UP}
-              initial="hidden"
-              animate="show"
-              transition={{ duration: 0.5 }}
+            <div
             >
               <Badge className="border-white/15 bg-white/10 text-white/85">
                 <Trophy className="size-3.5" aria-hidden="true" />
@@ -306,14 +292,11 @@ export default function Landing() {
                   </div>
                 ))}
               </dl>
-            </motion.div>
+            </div>
           </div>
 
           {/* Control-room preview */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.15 }}
+          <div data-reveal=""
             className="relative"
           >
             <div className="rounded-2xl border border-white/12 bg-card p-4 text-foreground shadow-2xl">
@@ -390,7 +373,7 @@ export default function Landing() {
                 Regla R-02.
               </p>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 

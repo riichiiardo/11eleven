@@ -25,7 +25,6 @@ export default defineConfig({
           'react-vendor': ['react', 'react-dom', 'react-router'],
           'supabase-vendor': ['@supabase/supabase-js'],
           // Leave UI dependencies to route-based splitting.
-          'framer-motion': ['framer-motion'],
         },
         // Optimize chunk size
         chunkFileNames: 'assets/[name]-[hash].js',
