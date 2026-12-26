@@ -276,3 +276,11 @@ select:not([multiple]) {
     border-radius: 999px;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes club-reveal {
+    from { transform: translateY(12px); }
+    to { transform: translateY(0); }
+  }
+  [data-reveal] { animation: club-reveal 450ms ease-out both; }
+}

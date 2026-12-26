@@ -38,16 +38,22 @@
   <div id="root"></div>
   <!-- Red de seguridad: si la app no monta (JS/React roto o JS deshabilitado),
        mostramos el error EN PANTALLA en vez de una página en blanco. -->
-  <div id="boot-fail" hidden role="alert" style="font-family:system-ui;padding:2rem;color:#e2e8f0;background:#0b1a30;min-height:100vh">
-    <h2 style="color:#fca5a5">La aplicación no arrancó</h2>
-    <p>Recarga la página para volver a intentarlo.</p>
+  <style>
+    #root:not(:empty) + #boot-fail { display: none; }
+    #boot-fail { visibility: hidden; animation: boot-warning 0s 10s forwards; }
+    @keyframes boot-warning { to { visibility: visible; } }
+  </style>
+  <noscript><style>#boot-fail { visibility: visible; animation: none; }</style></noscript>
+  <div id="boot-fail" role="alert" style="font-family:system-ui;padding:2rem;color:#e2e8f0;background:#0b1a30;min-height:100vh">
+    <h2>11Eleven tarda en abrir</h2>
+    <noscript>Activa JavaScript para entrar.</noscript>
+    <form method="get"><button type="submit" style="min-height:44px;padding:0 1rem">Recargar página</button></form>
   </div>
-  <script type="module">
-    window.setTimeout(function () {
-      const root = document.getElementById("root");
-      const warning = document.getElementById("boot-fail");
-      if (root && !root.hasChildNodes() && warning) warning.hidden = false;
-    }, 3500);
+  <script>
+    document.querySelector("#boot-fail form").onsubmit = function (event) {
+      event.preventDefault();
+      window.location.reload();
+    };
   </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>

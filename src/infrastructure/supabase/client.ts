@@ -133,8 +133,8 @@ export async function rpc<T = unknown>(
   fn: string,
   args: Record<string, unknown> = {},
 ): Promise<T> {
-  const { data, error } = await supabase.rpc(fn, args);
-  if (error) throw new Error(error.message);
+  const { data, error, status } = await supabase.rpc(fn, args);
+  if (error) throw Object.assign(new Error(error.message), { status, code: error.code });
   return data as T;
 }
 

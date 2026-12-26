@@ -1,3 +1,4 @@
+import { accessError } from "@/lib/access-error";
 import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { BackendAuthProvider } from "@/services/backend/BackendAuthProvider";
@@ -59,7 +60,7 @@ class RootErrorBoundary extends React.Component<
           <div className="max-w-lg text-center">
             <p className="text-sm font-semibold">No pudimos cargar esta sección</p>
             <p className="mt-2 text-xs text-muted-foreground">
-              Comprueba tu conexión e inténtalo de nuevo. Tu sesión no se borrará.
+              {accessError(new Error(this.state.message)) ?? "Vuelve a cargar la sección. Tu sesión se conservará."}
             </p>
             <button type="button" className="mt-4 rounded border px-4 py-2" onClick={() => window.location.reload()}>
               Reintentar

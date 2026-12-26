@@ -1,3 +1,4 @@
+import { accessError } from "@/lib/access-error";
 import { ACCOUNT_PASSWORD_PATTERN as PASSWORD_PATTERN, ACCOUNT_PASSWORD_HINT as PASSWORD_HINT } from "@/domain/account-management";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,7 +54,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const [connectionError, setConnectionError] = useState(false);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
@@ -65,7 +66,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
   useEffect(() => {
     let active = true;
     void testSupabaseConnection().then((result) => {
-      if (active) setConnectionError(!result.ok);
+      if (active) setConnectionError(result.ok ? null : accessError({ message: result.detail }) ?? "Servicio de acceso no disponible. Reintenta más tarde.");
     });
     return () => {
       active = false;
@@ -82,6 +83,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
     event.preventDefault();
     setIsLoading(true);
     setError(null);
+    setConnectionError(null);
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
@@ -141,7 +143,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
       } else if (mode === "signUp" && /already registered|already exists|user already/i.test(raw)) {
         setMessage("Si el registro puede completarse, recibirás instrucciones por correo.");
       } else {
-        setError(raw);
+        setError(accessError(cause) ?? raw);
       }
     } finally {
       setIsLoading(false);
@@ -174,8 +176,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
             role="status"
             className="w-full rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-center text-xs leading-relaxed text-amber-200"
           >
-            El servicio de acceso no está disponible en este momento. Inténtalo
-            de nuevo más tarde.
+            {connectionError ?? "El servicio de acceso no está disponible. Inténtalo más tarde."}
           </p>
         )}
 

@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
   const currentSquad = options.cataloguePositions
@@ -108,6 +108,7 @@ export async function mockBackend(page: Page, options: { authenticated?: boolean
       case "choose_catalog_team": ownsClub = true; return json(club.id);
       case "save_competition_match_squad": saved = true; return json(null);
       case "tournament_state":
+        if (options.dashboardError) return json({ message: "Backend unavailable" }, options.dashboardError);
         if (!joined) return json({ needsLeague: true, user: currentProfile, leagues: [] });
         if (!ownsClub) return json({
           needsClub: true, user: currentProfile, tournament, rules, isAdmin: false, leagues: [],
