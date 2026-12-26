@@ -44,11 +44,11 @@ export function MarketPlayerCard({
   return (
     <article
       className={cn(
-        row ? "grid items-center gap-2 px-4 py-2 sm:grid-cols-[minmax(12rem,2fr)_1fr_1.3fr_auto] hover:bg-muted/30" : "card-soft flex h-full flex-col gap-3 p-3.5 transition-shadow hover:shadow-md",
+        row ? "market-row hover:bg-muted/30" : "card-soft flex h-full flex-col gap-3 p-3.5 transition-shadow hover:shadow-md",
         !player.offerable && "opacity-90",
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         <PlayerAvatar
           name={player.name}
           flag={player.flag}
@@ -58,7 +58,7 @@ export function MarketPlayerCard({
           photo={player.photo}
         />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[12px] font-bold">{player.name}</h3>
+          <h3 title={player.name} className="truncate text-[12px] font-bold">{player.name}</h3>
           <p className="truncate text-xs text-muted-foreground">
             {player.nationality} · {player.age} años
           </p>
@@ -67,10 +67,15 @@ export function MarketPlayerCard({
 
           </div>
         </div>
-        <OvrBadge ovr={player.ovr} className="!min-w-6 !p-0 !text-xs" />
+        {!row && <OvrBadge ovr={player.ovr} className="!min-w-6 !p-0 !text-xs" />}
       </div>
 
-      <div className="flex items-baseline justify-between gap-2">
+      {row && (
+        <span className="justify-self-center" aria-label={`Media ${player.ovr}`}>
+          <OvrBadge ovr={player.ovr} />
+        </span>
+      )}
+      <div className={row ? "flex flex-col items-end text-right tabular-nums" : "flex items-baseline justify-between gap-2"}>
         <span className="num text-base font-bold text-primary">
           {formatMoney(player.value)}
         </span>
@@ -79,7 +84,7 @@ export function MarketPlayerCard({
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className={row ? "market-owner flex min-w-0 flex-col items-start gap-1" : "flex flex-wrap items-center gap-1.5"}>
         {squadAvailability ? (
           <AvailabilityBadge availability={squadAvailability} soldToClubName={player.soldToClubName} />
         ) : (
@@ -89,7 +94,7 @@ export function MarketPlayerCard({
           </span>
         )}
         {player.ownerClubName ? (
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="max-w-full break-words text-xs text-muted-foreground">
             {player.ownerClubName}
             {player.ownerNickname ? ` · ${player.ownerNickname}` : ""}
           </span>
@@ -99,7 +104,7 @@ export function MarketPlayerCard({
       {showDetail ? (
         <p
           className={cn(
-            "rounded-lg border p-2 text-xs leading-relaxed",
+            "col-span-full rounded-lg border p-2 text-xs leading-relaxed",
             player.offerable
               ? "border-border bg-muted/40 text-muted-foreground"
               : "border-amber-500/35 bg-amber-500/[0.07] text-amber-800 dark:text-amber-200",
@@ -113,7 +118,7 @@ export function MarketPlayerCard({
         </p>
       ) : null}
       {bid && (
-        <div className="rounded border p-2 text-xs">
+        <div className="col-span-full rounded border p-2 text-xs">
           <p>
             {bid.closed
               ? "Acuerdo reservado · admite propuestas alternativas"
@@ -127,11 +132,11 @@ export function MarketPlayerCard({
         </div>
       )}
 
-      <div className={cn("flex items-center gap-2", !row && "mt-auto")}>
+      <div className={cn("flex items-center gap-2", row ? "market-action" : "mt-auto")}>
         {player.offerable ? (
           <Button
             type="button"
-            className="min-h-9 flex-1"
+            className="min-h-11 h-auto min-w-0 flex-1 whitespace-normal px-2"
             onClick={() => onOffer(player)}
             disabled={!bidsReady}
           >
@@ -142,7 +147,7 @@ export function MarketPlayerCard({
             type="button"
             variant="outline"
             disabled
-            className="min-h-9 flex-1"
+            className="min-h-11 h-auto min-w-0 flex-1 whitespace-normal px-2"
             title={player.blockedReason ?? undefined}
           >
             <Lock className="size-3.5" aria-hidden="true" />

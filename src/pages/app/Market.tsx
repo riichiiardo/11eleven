@@ -237,7 +237,15 @@ export default function Market() {
             }}
           />
         ) : (
-          <ul inert={updating} aria-busy={updating} className="divide-y overflow-hidden rounded-lg border bg-card">
+          <div className="market-list min-w-0 overflow-hidden rounded-lg border bg-card">
+            <div className="market-head border-b bg-muted/60 text-xs font-semibold text-muted-foreground" aria-hidden="true">
+              <span>Jugador y posición</span>
+              <span className="text-center">Media</span>
+              <span className="text-right">Valor / firma</span>
+              <span>Estado y club</span>
+              <span className="text-center">Acción</span>
+            </div>
+          <ul inert={updating} aria-busy={updating} className="divide-y">
             {players.map((player) => (
               <li key={player.playerId}>
                 <MarketPlayerCard
@@ -251,6 +259,7 @@ export default function Market() {
               </li>
             ))}
           </ul>
+          </div>
         )}
         {browseView && browseView.total > pageSize && (
           <nav aria-label="Páginas de jugadores" className="flex items-center justify-end gap-3">
