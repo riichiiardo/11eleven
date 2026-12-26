@@ -10,6 +10,7 @@ for (const width of [375, 1440]) {
     await page.locator("#auth-password").fill("Test9!Access");
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page.getByText("Mi temporada", { exact: true }).first()).toBeVisible();
+    await expect(page.locator("#boot-fail")).toHaveCount(0);
     await page.reload();
     await expect(page.getByText("Mi temporada", { exact: true }).first()).toBeVisible();
   });
@@ -18,6 +19,7 @@ for (const width of [375, 1440]) {
 test("Recarga disponible si falla el módulo de arranque", async ({ page }) => {
   await page.route("**/src/main.tsx*", route => route.abort());
   await page.goto("/");
+  await expect(page.locator("#boot-fail")).toBeHidden();
   await expect(page.getByRole("button", { name: "Recargar página" })).toBeVisible({ timeout: 15000 });
 });
 
