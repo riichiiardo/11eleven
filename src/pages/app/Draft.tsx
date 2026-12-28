@@ -69,6 +69,14 @@ export default function Draft() {
   const [target, setTarget] = useState<DraftPoolPlayerView | null>(null);
   const { pick, busyKey } = useDraftActions();
 
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [historyLimit, setHistoryLimit] = useState(25);
+  const history = useMemo(() => {
+    const term = historyQuery.trim().toLocaleLowerCase("es");
+    return (control?.picks ?? []).filter(row =>
+      [row.playerName, row.clubName, row.nickname].some(value => value?.toLocaleLowerCase("es").includes(term))
+    ).reverse();
+  }, [control?.picks, historyQuery]);
   const summary = control?.summary ?? null;
   const draftActive = summary?.status === "en_curso";
   const myTurn = Boolean(summary?.isMyTurn);
@@ -369,11 +377,18 @@ export default function Draft() {
             registrado aquí con su Presidente, su precio y su ronda.
           </p>
         ) : (
+          <>
+          <div className="space-y-2 p-4">
+            <Input aria-label="Buscar en adquisiciones" placeholder="Jugador, club o presidente" value={historyQuery} onChange={event => {
+              setHistoryQuery(event.target.value);
+              setHistoryLimit(25);
+            }} />
+            <p role="status" className="text-sm text-muted-foreground">
+              {history.length ? `Mostrando ${Math.min(historyLimit, history.length)} de ${history.length} adquisiciones` : "Sin coincidencias. Prueba con otro nombre."}
+            </p>
+          </div>
           <ul className="divide-y">
-            {control.picks
-              .slice()
-              .reverse()
-              .slice(0, 25)
+            {history.slice(0, historyLimit)
               .map((pickRow) => (
                 <li
                   key={pickRow.id}
@@ -396,7 +411,7 @@ export default function Draft() {
                         {POSITION_LABEL[pickRow.position]}
                       </span>
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="break-words text-xs text-muted-foreground">
                       Ronda {pickRow.round} · {pickRow.nickname} (
                       {pickRow.clubName}) · {relativeTime(pickRow.pickedAt, now)}
                       {pickRow.mode === "reserva"
@@ -410,6 +425,10 @@ export default function Draft() {
                 </li>
               ))}
           </ul>
+          {history.length > historyLimit && (
+            <Button variant="outline" className="m-3 min-h-11" onClick={() => setHistoryLimit(limit => limit + 25)}>Ver más adquisiciones</Button>
+          )}
+          </>
         )}
       </SectionCard>
 

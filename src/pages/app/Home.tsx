@@ -136,6 +136,19 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
         )}
       </header>
 
+      <nav aria-label="Accesos del club" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[
+          ["Plantilla", selected ? `/dashboard/club/plantilla?competicion=${encodeURIComponent(selected.id)}` : "/dashboard/club/plantilla"],
+          ["Formación", formationUrl],
+          ["Negociaciones", "/dashboard/mercado/negociaciones"],
+          [myDraftTurn ? "Draft · Tu turno" : "Draft", "/dashboard/draft"],
+        ].map(([label, to]) => (
+          <Button key={to} asChild variant={label === "Formación" ? "default" : "outline"} className="min-h-11 min-w-0 px-1 text-sm">
+            <Link to={to}>{label}</Link>
+          </Button>
+        ))}
+      </nav>
+
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <SectionCard title={rivalName ? "Próximo partido" : latest || previousFixture ? "Último resultado" : "Partidos"} icon={CalendarClock} bodyClassName="space-y-4">
           {rivalName ? (

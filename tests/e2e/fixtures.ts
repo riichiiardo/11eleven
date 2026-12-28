@@ -142,6 +142,10 @@ export async function mockBackend(page: Page, options: { closedMarket?: boolean;
           bench: options.squadChampions ? [substitute.playerId] : [],
         }] : []),
       ]);
+      case "draft_check": return json({ summary: draft, turnOrder: [], picks: Array.from({ length: 26 }, (_, index) => ({
+        id: id(500 + index), pickNumber: index + 1, playerName: "Alta QA " + (index + 1), clubName: "Club QA", nickname: "Presidente QA",
+        group: "FWD", position: "DC", round: 1, price: 1000000, pickedAt: new Date().toISOString(),
+      })) });
       case "draft_replacement_entries":
       case "prelist_offer_players": return json([]);
       case "competition_tactics": return json({
