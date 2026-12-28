@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { BudgetDetails } from "@/components/eleven/BudgetDetails";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { playerPositions } from "@/domain/rulesEngine";
+import { useEffect, useState, useRef } from "react";
 import type { AppStateView, MarketPlayerView } from "@/domain/appTypes";
 import type { MarketScope } from "@/domain/marketEngine";
 import { MARKET_SCOPE_LABEL } from "@/domain/marketEngine";
@@ -45,25 +48,44 @@ const GROUPS = [
   { value: "FWD", label: "Ataque" },
 ] as const;
 
+type MarketSearch = {
+  scope: BrowseScope;
+  search: string;
+  group: string;
+  sort: string;
+  onlyAffordable: boolean;
+  offset: number;
+  scroll: number;
+  expanded: boolean;
+};
+
+// Keep one browse context per club for this browser session, never across accounts.
+const searches = new Map<string, MarketSearch>();
+
 export default function Market() {
   const bidding = useDepartureBids();
   const state = useOutletContext<AppStateView>();
-  const [scope, setScope] = useState<BrowseScope>("todos");
-  const [search, setSearch] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
+  const key = JSON.stringify([state.user.id, state.tournament?.id, state.club?.id]);
+  const [previous] = useState(() => searches.get(key));
+  const [compare, setCompare] = useState<MarketPlayerView | null>(null);
+  const [scope, setScope] = useState<BrowseScope>(previous?.scope ?? "todos");
+  const [search, setSearch] = useState(previous?.search ?? "");
+  const [searchTerm, setSearchTerm] = useState(previous?.search.trim() ?? "");
   const typedTerm = search.trim();
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchTerm(typedTerm), 300);
     return () => window.clearTimeout(timer);
   }, [typedTerm]);
-  const [group, setGroup] = useState<string>("todos");
-  const [sort, setSort] = useState<string>("ovr");
-  const [onlyAffordable, setOnlyAffordable] = useState(false);
+  const [group, setGroup] = useState<string>(previous?.group ?? "todos");
+  const [sort, setSort] = useState<string>(previous?.sort ?? "ovr");
+  const [onlyAffordable, setOnlyAffordable] = useState(previous?.onlyAffordable ?? false);
   const [advancedOffer, setAdvancedOffer] = useState(false);
   const [selected, setSelected] = useState<MarketPlayerView | null>(null);
 
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useState(previous?.offset ?? 0);
+  const filters = useRef<HTMLDetailsElement>(null);
+  const restore = useRef(previous?.scroll ?? 0);
   const pageSize = 50;
   const marketOpen = state.tournament?.marketOpen ?? false;
 
@@ -86,6 +108,26 @@ export default function Market() {
   const updating = browse.isPlaceholderData || typedTerm !== searchTerm;
   const players: MarketPlayerView[] = browseView?.players ?? EMPTY_PLAYERS;
 
+  useEffect(() => {
+    const remember = () => {
+      if (restore.current && window.scrollY === 0) return;
+      searches.set(key, { scope, search, group, sort, onlyAffordable, offset, scroll: window.scrollY, expanded: filters.current?.open ?? false });
+    };
+    window.addEventListener("scroll", remember, { passive: true });
+    window.addEventListener("pagehide", remember);
+    remember();
+    return () => {
+      window.removeEventListener("scroll", remember);
+      window.removeEventListener("pagehide", remember);
+    };
+  }, [key, scope, search, group, sort, onlyAffordable, offset]);
+
+  useEffect(() => {
+    if (!browseView || updating || !restore.current) return;
+    window.scrollTo(0, restore.current);
+    restore.current = 0;
+  }, [browseView, updating]);
+
   const summary = state.market;
 
   const canTrade = countSellable(state);
@@ -95,8 +137,8 @@ export default function Market() {
       <header className="flex flex-col gap-2">
         <h1 className="display text-2xl">Mercado de jugadores</h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <strong>Mercado {marketOpen ? "abierto" : "cerrado"}</strong>
-          <span>Disponible <b>{formatMoney(state.budget.available)}</b></span>
+          <strong>{marketOpen ? "Mercado abierto" : "Mercado cerrado · Solo reservas entre clubes"}</strong>
+
           <Link className="font-semibold text-primary underline" to="/dashboard/mercado/negociaciones?tab=recibidas">Ofertas recibidas ({summary.received})</Link>
           <details>
             <summary className="cursor-pointer font-medium">Ver detalles</summary>
@@ -105,6 +147,7 @@ export default function Market() {
             <Link className="underline" to="/dashboard/mercado/negociaciones?tab=enviadas">Ofertas enviadas ({summary.sent})</Link>
           </details>
         </div>
+        <BudgetDetails budget={state.budget} />
       </header>
           <div className="flex flex-col gap-2">
             <Label htmlFor="market-search">Buscar</Label>
@@ -117,13 +160,13 @@ export default function Market() {
                 id="market-search"
                 type="search"
                 value={search}
-                onChange={(event) => { setOffset(0); setSearch(event.target.value); }}
+                onChange={(event) => { setOffset(0); restore.current = 0; setSearch(event.target.value); }}
                 placeholder="Jugador, nacionalidad, posición o club…"
                 className="h-11 w-full rounded-lg border bg-card pl-9 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
           </div>
-      <details className="rounded-xl border bg-card p-3">
+      <details onToggle={event => { const saved = searches.get(key); if (saved) saved.expanded = event.currentTarget.open; }} ref={filters} open={previous?.expanded} className="rounded-xl border bg-card p-3">
         <summary className="cursor-pointer font-semibold">Filtros · {SCOPE_LABEL[scope]}</summary>
         <div
           role="tablist"
@@ -250,6 +293,8 @@ export default function Market() {
               <li key={player.playerId}>
                 <MarketPlayerCard
                   player={player}
+                  marketOpen={marketOpen}
+                  onCompare={() => setCompare(player)}
                   bid={bidding.bids.find((b) => b.playerId === player.playerId)}
                   bidsReady={!bidding.loading && !bidding.error}
                   budgetAvailable={state.budget.available}
@@ -270,6 +315,36 @@ export default function Market() {
         )}
       </section>
 
+      <Dialog open={Boolean(compare)} onOpenChange={open => { if (!open) setCompare(null); }}>
+        {compare && <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogTitle>Comparar con mi plantilla</DialogTitle>
+          <DialogDescription>Jugadores que pueden jugar de {compare.position}. El valor de mercado puede diferir del precio acordado.</DialogDescription>
+          <div className="rounded-lg border bg-muted p-3">
+            <strong>{compare.name} · {compare.ovr} OVR</strong>
+            <p>{compare.position} · {compare.age} años · {compare.nationality} · {formatMoney(compare.value)}</p>
+            {state.rules && <p>Media mínima {state.rules.minOvr} · {compare.ovr < state.rules.minOvr ? "No cumple" : "Cumple"}</p>}
+            <p>{state.squad.length} de {state.rules?.squadSize ?? "—"} plazas ocupadas · {compare.value > state.budget.available ? "Valor superior al disponible" : "Valor dentro del disponible"}</p>
+            <p>{compare.blockedReason ?? (compare.kind === "libre" && !marketOpen ? "El mercado está cerrado para agentes libres." : "La operación se valida al preparar la oferta.")}</p>
+          </div>
+          <ul className="divide-y">
+            {state.squad.filter(p => playerPositions(p).includes(compare.position) && p.playerId !== compare.playerId)
+              .sort((a,b) => b.ovr - a.ovr).map(p => (
+                <li key={p.playerId} className="py-2 text-sm">
+                  <strong>{p.name} · {p.ovr} OVR</strong>
+                  <p>{playerPositions(p).join(", ")} · {p.age} años · {p.nationality} · {formatMoney(p.value)}</p>
+                  <p>{state.lineup?.slots.some(slot => slot.playerId === p.playerId) ? "Titular del once base" : "Plantilla"} · Diferencia del candidato: {compare.ovr - p.ovr} OVR</p>
+                </li>
+              ))}
+          </ul>
+          {!state.squad.some(p => p.playerId !== compare.playerId && playerPositions(p).includes(compare.position)) && <p>Sin otros jugadores compatibles en tu plantilla.</p>}
+          {compare.offerable && (marketOpen || compare.kind !== "libre") && !bidding.loading && !bidding.error && (
+            <Button onClick={() => { setSelected(compare); setAdvancedOffer(false); setCompare(null); }}>
+              {compare.kind === "libre" ? "Revisar fichaje" : "Preparar propuesta"}
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => setCompare(null)}>Volver a resultados</Button>
+        </DialogContent>}
+      </Dialog>
       {selected &&
       !advancedOffer && bidding.bids.some((b) => b.playerId === selected.playerId) ? (
         <DepartureBidDialog
@@ -285,6 +360,7 @@ export default function Market() {
           player={selected}
           squad={state.squad}
           budget={state.budget}
+          marketOpen={marketOpen}
           open
           onOpenChange={(open) => {
             if (!open) setSelected(null);

@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
   const currentSquad = options.cataloguePositions
@@ -115,7 +115,7 @@ export async function mockBackend(page: Page, options: { dashboardError?: number
           teamCatalog: [{ ...club, colors: [club.colorPrimary, club.colorSecondary], playerCount: 11, takenByMe: false, takenByOther: false }],
         });
         return json({
-          user: currentProfile, needsLeague: false, needsClub: false, tournament, club, clubs: [club], leagues: [], rules,
+          user: currentProfile, needsLeague: false, needsClub: false, tournament: { ...tournament, marketOpen: !options.closedMarket }, club, clubs: [club], leagues: [], rules: options.onboarding ? { ...rules, gkMin: 1, defMin: 1, midMin: 1, fwdMin: 1, maxU21: 11 } : rules,
           president: { id: id(22), nickname: profile.nickname, clubId: club.id, isAdmin: !!role },
           stats: computeSquadStats(currentSquad as never), squad: currentSquad, budget: { initial: rules.budget, committed: 0, available: rules.budget },
           market, competition, draft: null, actions: [], activity: [], availability: {},
@@ -153,7 +153,7 @@ export async function mockBackend(page: Page, options: { dashboardError?: number
       case "market_search": return json({ players: [], total: 0, nationalities: [] });
       case "market_overview": return json({
         received: options.incomingOffer && !reserved ? [{ ...offer, status: "enviada", canRespond: true }] : [],
-        sent: [], reserved: reserved ? [{ ...offer, status: "reservada", canRespond: false }] : [], history: [],
+        sent: options.sentOffer ? [{ ...offer, status: "enviada", side: "enviada", bidderIsMe: true, canRespond: false }] : [], reserved: reserved ? [{ ...offer, status: "reservada", canRespond: false }] : [], history: [],
       });
       case "respond_offer":
         if (!options.incomingOffer || data.p_offer_id !== offer.id || data.p_action !== "aceptar") {

@@ -39,6 +39,7 @@ export function OfferDialog({
   player,
   squad,
   budget,
+  marketOpen = true,
   open,
   onOpenChange,
 }: {
@@ -46,6 +47,7 @@ export function OfferDialog({
   player: MarketPlayerView;
   squad: SquadPlayerView[];
   budget: BudgetView;
+  marketOpen?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -80,10 +82,8 @@ export function OfferDialog({
 
   const tradeNeedsPlayer = mode !== "cash" && offeredPlayerIds.length === 0;
   const blocked = guidance ? !guidance.passed : true;
-  const canSubmit = !blocked && !tradeNeedsPlayer && (isFree || mode === "trade" || cash > 0) && busyKey !== "crear";
-  const committedInOffers = guidance
-    ? Math.max(0, budget.available - guidance.spendable)
-    : 0;
+  const canSubmit = (!isFree || marketOpen) && !blocked && !tradeNeedsPlayer && (isFree || mode === "trade" || cash > 0) && busyKey !== "crear";
+  const committedInOffers = budget.committed;
 
   const handleSubmit = async () => {
     // A free agent has no counterpart, so the operation always pays his exact
@@ -142,7 +142,7 @@ export function OfferDialog({
         </div>
 
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-          <Money label="Presupuesto disponible" value={formatMoney(budget.available)} />
+          <Money label="Disponible tras compromisos" value={formatMoney(budget.available)} />
           <Money
             label="Comprometido en operaciones"
             value={formatMoney(committedInOffers)}
@@ -152,6 +152,10 @@ export function OfferDialog({
             value={guidance ? formatMoney(guidance.guidance.maxOffer) : "—"}
           />
         </dl>
+        <p className="text-sm" role="status">
+          {isFree ? (marketOpen ? "Fichaje directo" : "Fichaje bloqueado hasta la apertura") : "El otro club debe aceptar. Administración valida el acuerdo antes del traspaso."}
+          {" "}Disponible tras comprometer este importe: {formatMoney(budget.available - (isFree ? player.value : cash))}.
+        </p>
 
         {!isFree ? (
           <div className="flex flex-col gap-2">

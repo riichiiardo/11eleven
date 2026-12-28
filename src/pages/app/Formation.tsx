@@ -1,4 +1,5 @@
 import { useCompetitionChoice } from "@/hooks/use-competition-choice";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SquadTactics } from "@/components/eleven/SquadTactics";
 import { FormationPicker } from "@/components/eleven/FormationPicker";
 import { useEffect, useMemo, useState } from "react";
@@ -33,10 +34,8 @@ import {
 } from "@/components/eleven/PlayerBits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+
 import {
-  Check,
-  Loader2,
   RotateCcw,
   Search,
   Shirt,
@@ -215,6 +214,8 @@ function FormationEditor({
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(
     incomingPlayerId,
   );
+  const [targetSlot, setTargetSlot] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Lineup | null>(null);
   const [query, setQuery] = useState("");
 
   const lineup = draft ?? serverLineup;
@@ -288,36 +289,32 @@ function FormationEditor({
       });
       return;
     }
-    const nextSlots = definition.slots.map((item) => {
-      const current =
-        lineup.slots.find((entry) => entry.slotId === item.id)?.playerId ??
-        null;
-      if (item.id === slotId)
-        return { slotId: item.id, playerId: selectedPlayer.playerId };
-      if (current === selectedPlayer.playerId)
-        return { slotId: item.id, playerId: null };
-      return { slotId: item.id, playerId: current };
-    });
-    setDraft({ formation: lineup.formation, slots: nextSlots });
+    setDraft(replaceSlot(slotId, selectedPlayer.playerId));
     setSelectedPlayerId(null);
   };
 
+  function replaceSlot(slotId: string, playerId: string): Lineup {
+    return {
+      formation: definition.code,
+      slots: definition.slots.map(({ id }) => {
+        const current = lineup?.slots.find(entry => entry.slotId === id)?.playerId ?? null;
+        return { slotId: id, playerId: id === slotId ? playerId : current === playerId ? null : current };
+      }),
+    };
+  }
+
   const handleSlotClick = (slotId: string) => {
-    if (selectedPlayer) {
-      assignToSlot(slotId);
-      return;
-    }
-    const playerId =
-      lineup.slots.find((slot) => slot.slotId === slotId)?.playerId ?? null;
-    if (playerId) {
-      setSelectedPlayerId(playerId);
-    } else {
-      toast.info("Elige primero un jugador", {
-        description:
-          "Selecciona un jugador del banquillo y después la posición donde quieres alinearlo.",
-      });
-    }
+    if (selectedPlayer) assignToSlot(slotId);
+    else setTargetSlot(slotId);
   };
+
+  const target = definition.slots.find(slot => slot.id === targetSlot);
+  const outgoing = squad.find(player => player.playerId === lineup.slots.find(slot => slot.slotId === targetSlot)?.playerId);
+  const candidates = target ? available.filter(player => canOccupySlot(player, target)) : [];
+  const previewCheck = preview && evaluateCompetitionLineup(state, preview, competition);
+  const previewWarnings = preview ? seasonLineupWarnings(state, preview, allCompetitions, competition) : [];
+  const issues = evaluation.checks.filter(check => !check.passed);
+  const dirty = isDirty || benchDirty;
 
   const removeFromLineup = (playerId: string) => {
     setDraft({
@@ -340,15 +337,6 @@ function FormationEditor({
   const keepAutomaticFormation = () => {
     setDraft(null);
     setSelectedPlayerId(null);
-  };
-
-  const runAuto = () => {
-    setDraft(autoLineup(squad, lineup.formation));
-    setSelectedPlayerId(null);
-    toast.info("Once propuesto por el motor", {
-      description:
-        "Se alinean los jugadores con mayor OVR en cada posición. Revísalo y guarda para confirmar.",
-    });
   };
 
   const save = async (next: Lineup) => {
@@ -383,9 +371,12 @@ function FormationEditor({
   };
 
   const persistAuto = async () => {
+    if (!preview || !previewCheck?.valid || busy) return;
     setBusy(true);
     try {
-      await save(autoLineup(squad, lineup.formation));
+      await save(preview);
+      setPreview(null);
+      setSelectedPlayerId(null);
       setDraft(null);
       toast.success("Alineación automática aplicada", {
         description:
@@ -402,29 +393,89 @@ function FormationEditor({
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-2">
+      <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-1 rounded-lg border bg-card p-2 text-xs shadow-sm">
+        <button type="button" className="min-h-11 min-w-0 flex-1 text-left [overflow-wrap:anywhere]" onClick={() => document.getElementById("lineup-checks")?.scrollIntoView({ block: "center" })}>
+          <strong>{competition?.name ?? "Formación"} · {evaluation.starters.length}/11 · Banca {bench.length}/7</strong>
+          <span className="line-clamp-2 underline" aria-live="polite">
+            {!evaluation.valid ? `Impide guardar: ${issues[0]?.detail ?? evaluation.errors[0] ?? "Revisa el once"}` :
+              seasonWarnings.length ? `Puedes guardar · Riesgo de multa (${seasonWarnings.length})` : dirty ? "Cambios sin guardar" : "Once válido · Ver reglas"}
+          </span>
+        </button>
+        <Button className="min-h-11" disabled={!evaluation.valid || !dirty || busy} onClick={persist}>
+          {busy ? "Guardando…" : dirty ? "Guardar formación" : "Sin cambios"}
+        </Button>
+      </div>
+      <Dialog open={Boolean(target)} onOpenChange={open => { if (!open) setTargetSlot(null); }}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogTitle>{competition?.name} · {target?.role ?? (target && POSITION_LABEL[target.label])}</DialogTitle>
+          <DialogDescription>
+            {outgoing ? `Sale del once: ${outgoing.name}.` : "Posición vacía."} El cambio queda en borrador hasta guardar.
+          </DialogDescription>
+          {outgoing && <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => { setSelectedPlayerId(outgoing.playerId); setTargetSlot(null); }}>Mover a otra posición</Button>
+            <Button variant="outline" onClick={() => { removeFromLineup(outgoing.playerId); setTargetSlot(null); }}>Quitar del once</Button>
+          </div>}
+          {outgoing && <p className="text-sm">Actual: {outgoing.ovr} OVR · {outgoing.nationality} · {outgoing.age} años</p>}
+          {!candidates.length && <p>Sin suplentes ni reservas compatibles. Revisa el esquema o mueve un titular.</p>}
+          {candidates.map(player => {
+            const next = replaceSlot(targetSlot!, player.playerId);
+            const check = evaluateCompetitionLineup(state, next, competition);
+            const warnings = seasonLineupWarnings(state, next, allCompetitions, competition);
+            const resolved = issues.filter(issue => check?.checks.some(c => c.id === issue.id && c.passed));
+            const fewerWarnings = seasonWarnings.length - warnings.length;
+            return (
+              <button key={player.playerId} type="button" className="rounded-lg border p-3 text-left hover:bg-muted" onClick={() => {
+                setDraft(next);
+                setTargetSlot(null);
+              }}>
+                <strong>Entra {player.name} · {player.ovr} OVR</strong>
+                <span className="block text-sm">{playerPositions(player).join(" · ")} · {player.nationality} · {player.age} años · {benchIds.includes(player.playerId) ? "Deja la banca" : "Reserva"}</span>
+                {resolved.length > 0 && <span className="block text-sm font-medium">Corrige: {resolved.map(c => c.label).join(", ")}</span>}
+                {fewerWarnings > 0 && <span className="block text-sm">Reduce los avisos en {fewerWarnings}</span>}
+                <span className="block text-xs">{check?.valid ? "Se puede guardar" : "Impide guardar: " + (check?.checks.filter(c => !c.passed).map(c => c.detail).join(" · ") || "Revisa el once")} · {warnings.length ? "Posible multa: " + warnings.join(" · ") : "Sin avisos de temporada"}</span>
+              </button>
+            );
+          })}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(preview)} onOpenChange={open => { if (!open && !busy) setPreview(null); }}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogTitle>Revisar once · {competition?.name ?? "Mi club"}</DialogTitle>
+          <DialogDescription>Guardar reemplaza el once actual y retira de la banca a quienes pasan a titulares.</DialogDescription>
+          <ul className="divide-y">{preview?.slots.map(slot => {
+            const position = definition.slots.find(item => item.id === slot.slotId);
+            const current = lineup.slots.find(item => item.slotId === slot.slotId)?.playerId;
+            const player = squad.find(item => item.playerId === slot.playerId);
+            return <li key={slot.slotId} className="py-1 text-sm">
+              <strong>{position?.role ?? position?.label}</strong> · {player?.name ?? "Vacante"}
+              {current && current !== slot.playerId && <span className="block text-xs">Reemplaza a {squad.find(item => item.playerId === current)?.name}</span>}
+            </li>;
+          })}</ul>
+          {previewCheck?.checks.filter(c => !c.passed).map(c => <p key={c.id}>Impide guardar · {c.detail}</p>)}
+          {previewWarnings.map(w => <p key={w}>Posible multa al cierre · {w}</p>)}
+          <Button disabled={busy} variant="outline" onClick={() => {
+            if (preview) setDraft(preview);
+            setSelectedPlayerId(null);
+            setPreview(null);
+          }}>Usar como borrador</Button>
+          <Button disabled={busy || !previewCheck?.valid} onClick={persistAuto}>Confirmar y guardar once</Button>
+          <Button disabled={busy} variant="outline" onClick={() => setPreview(null)}>Cancelar</Button>
+        </DialogContent>
+      </Dialog>
       <header className="flex flex-col gap-1 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="display text-2xl">Formación y táctica</h1>
-          <p className="text-sm text-muted-foreground">Elige un jugador y toca su posición en el campo.</p>
+          <p className="text-sm text-muted-foreground">Toca una posición para elegir jugador.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {isDirty ? (
-            <Badge className="border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300">
-              Cambios sin guardar
-            </Badge>
-          ) : (
-            <Badge className="border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-              <Check className="size-3" aria-hidden="true" />
-              Once guardado
-            </Badge>
-          )}
-          {isDirty ? (
+          {dirty ? (
             <Button
               type="button"
               variant="outline"
               className="min-h-11"
               onClick={() => {
                 setDraft(null);
+                setBenchDraft(null);
                 setSelectedPlayerId(null);
               }}
             >
@@ -437,20 +488,10 @@ function FormationEditor({
             variant="outline"
             className="min-h-11"
             disabled={busy}
-            onClick={runAuto}
+            onClick={() => setPreview(autoLineup(squad, lineup.formation))}
+            title="Revisa la propuesta antes de guardarla"
           >
-            <Wand2 className="size-4" aria-hidden="true" />
-            Proponer once
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-11"
-            disabled={busy}
-            onClick={persistAuto}
-            title="Aplica y guarda directamente el once propuesto por el motor"
-          >
-            Generar y guardar once
+            <Wand2 className="size-4" aria-hidden="true" /> Vista previa automática
           </Button>
         </div>
       </header>
@@ -542,8 +583,7 @@ function FormationEditor({
               </div>
             ) : (
               <p className="mb-3 rounded-lg border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-                Selecciona una posición ocupada para editar a ese jugador, o
-                elige un jugador en el panel derecho para colocarlo en el campo.
+                Toca una posición para ver candidatos compatibles.
               </p>
             )}
 
@@ -560,6 +600,7 @@ function FormationEditor({
         </div>
 
         <div className="flex flex-col gap-5">
+          <div id="lineup-checks" className="scroll-mt-40">
           <SectionCard title="Validación en vivo" icon={Sparkles}>
             <div className="mb-3 rounded-lg border p-3">
               <p className="display text-sm">
@@ -584,32 +625,12 @@ function FormationEditor({
               </div>
             )}
             <RuleCheckList checks={evaluation.checks} />
-            <Button
-              type="button"
-              className="mt-3 min-h-11 w-full"
-              disabled={!evaluation.valid || (!isDirty && !benchDirty) || busy}
-              onClick={persist}
-            >
-              {busy ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                  Guardando…
-                </>
-              ) : evaluation.valid ? (
-                isDirty || benchDirty ? (
-                  "Guardar formación"
-                ) : (
-                  "Sin cambios por guardar"
-                )
-              ) : (
-                "Corrige los errores para guardar"
-              )}
-            </Button>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
               El mismo motor valida en el servidor: si algo cambia mientras
               editas, la operación se rechaza con la explicación exacta.
             </p>
           </SectionCard>
+          </div>
 
           {[
             { id: "bench", title: `Banca (${bench.length}/7)`, players: bench },

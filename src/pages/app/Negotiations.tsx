@@ -1,3 +1,4 @@
+import { BudgetDetails } from "@/components/eleven/BudgetDetails";
 import { api } from "@/services/backend/api";
 import type { AppStateView, OfferView } from "@/domain/appTypes";
 import { formatMoney } from "@/domain/rulesEngine";
@@ -28,10 +29,16 @@ const TABS: Array<{ id: Tab; label: string; icon: typeof Inbox }> = [
 export default function Negotiations() {
   const state = useOutletContext<AppStateView>();
   const [params, setParams] = useSearchParams();
+  const overview = useQuery(api.market.overview);
   const requestedTab = params.get("tab");
   const tab: Tab = TABS.some((t) => t.id === requestedTab)
     ? (requestedTab as Tab)
-    : "recibidas";
+    : overview?.received.some(offer => offer.canRespond) ? "recibidas"
+    : overview?.sent.some(offer => offer.canRespond) ? "enviadas"
+    : overview?.received.length ? "recibidas"
+    : overview?.sent.some(offer => offer.status === "enviada" || offer.status === "negociacion") ? "enviadas"
+    : overview?.reserved.length ? "reservadas"
+    : overview?.sent.length ? "enviadas" : "recibidas";
   const setTab = (next: Tab) =>
     setParams(
       (previous) => {
@@ -41,8 +48,6 @@ export default function Negotiations() {
       },
       { replace: true },
     );
-  const overview = useQuery(api.market.overview);
-
   const offers: OfferView[] =
     overview === undefined || overview === null
       ? []
@@ -65,16 +70,17 @@ export default function Negotiations() {
     <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-5">
       <header className="flex flex-col gap-2">
         <h1 className="display text-2xl">Negociaciones</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
+        <details className="text-sm"><summary className="cursor-pointer py-2">¿Cómo funcionan las reservas?</summary><p>
           Un acuerdo aceptado no se aplica de inmediato: queda reservado y los
           jugadores implicados se comprometen hasta la validación final, de modo
           que nadie pueda vender al mismo jugador dos veces.
-        </p>
+        </p></details>
+        <BudgetDetails budget={state.budget} />
       </header>
 
       <section
         aria-label="Resumen de negociaciones"
-        className="grid gap-3 grid-cols-2 md:grid-cols-4"
+        className="hidden gap-3 md:grid md:grid-cols-4"
       >
         <StatTile
           icon={Inbox}
@@ -164,8 +170,16 @@ export default function Negotiations() {
           </p>
         ) : (
           <ul className="grid gap-3 xl:grid-cols-2">
-            {offers.map((offer) => (
+            {[...offers].sort((a, b) => Number(b.canRespond) - Number(a.canRespond)).map((offer) => (
               <li key={offer.id}>
+                {tab !== "historial" && (
+                  <p className="rounded-t-md bg-muted px-3 py-2 text-sm font-semibold break-words">
+                    {offer.canRespond ? "Te toca responder" : offer.status === "reservada" || offer.status === "aceptada"
+                      ? "Pendiente de validación de Administración" : offer.bidderIsMe ? "Esperando al otro club" : "Consulta el estado del acuerdo"}
+                    {offer.bidderIsMe && offer.cash > 0 && ["enviada","negociacion","aceptada","reservada"].includes(offer.status)
+                      ? ` · ${formatMoney(offer.cash)} ya descontados del disponible` : ""}
+                  </p>
+                )}
                 <OfferCard offer={offer} />
               </li>
             ))}

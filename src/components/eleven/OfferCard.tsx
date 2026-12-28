@@ -296,8 +296,8 @@ function ClubBlock({
     <div className="flex min-w-0 items-center gap-2.5 rounded-lg border p-2.5">
       <Crest name={clubName} shortName={initialsOf(clubName)} colors={colors} size="sm" />
       <div className="min-w-0">
-        <p className="truncate text-sm font-bold">{clubName}</p>
-        <p className="truncate text-xs text-muted-foreground">
+        <p className="break-words text-sm font-bold">{clubName}</p>
+        <p className="break-words text-xs text-muted-foreground">
           {nickname}
           {isMe ? " · tú" : ""}
         </p>
@@ -326,7 +326,7 @@ function PlayerColumn({
         <ul className="mt-1 flex flex-col gap-1">
           {players.map((player) => (
             <li key={player.playerId} className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-sm font-semibold">
+              <span className="break-words text-sm font-semibold">
                 {player.flag} {player.name}
               </span>
               <span className="num shrink-0 text-xs text-muted-foreground">
