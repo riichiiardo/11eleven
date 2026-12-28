@@ -92,6 +92,20 @@ if (supabaseConfigError) {
   if (import.meta.env.DEV) console.info("[11Eleven] Supabase conectado.");
 }
 
+// Capture the result before the lazy auth page mounts. Never retain URL tokens.
+const recoveryError = typeof window === "undefined" ? null :
+  new URLSearchParams(window.location.hash.slice(1)).get("error_code")
+  ?? new URLSearchParams(window.location.search).get("error_code");
+let recoveryState: "expired" | "verified" | null = recoveryError === "otp_expired" ? "expired" : null;
+
+export function getRecoveryState() {
+  return recoveryState;
+}
+
+export function clearRecoveryState() {
+  recoveryState = null;
+}
+
 export const supabase: SupabaseClient<DatabaseProjection> = createClient<DatabaseProjection>(
   url || "http://localhost:54321",
   anonKey || "missing-anon-key",
@@ -103,6 +117,11 @@ export const supabase: SupabaseClient<DatabaseProjection> = createClient<Databas
     },
   },
 );
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY" && session) recoveryState = "verified";
+  if (event === "SIGNED_OUT" || event === "USER_UPDATED") clearRecoveryState();
+});
 
 /** URL efectiva que usa el cliente (para diagnóstico). */
 export const supabaseUrl = url || "http://localhost:54321";

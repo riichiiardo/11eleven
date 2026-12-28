@@ -17,7 +17,7 @@ const user = {
 };
 const profile = { id: user.id, email: user.email, name: "Presidente QA", nickname: "Presidente QA", image: null };
 
-function session() {
+export function session() {
   const expires_at = Math.floor(Date.now() / 1000) + 3600;
   const encoded = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
   return {
