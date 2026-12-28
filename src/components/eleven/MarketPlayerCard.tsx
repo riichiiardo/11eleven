@@ -25,6 +25,8 @@ export function MarketPlayerCard({
   row = false,
   bid,
   bidsReady = true,
+  marketOpen = true,
+  onCompare,
 }: {
   player: MarketPlayerView;
   budgetAvailable: number;
@@ -33,6 +35,8 @@ export function MarketPlayerCard({
   row?: boolean;
   bid?: DepartureBid;
   bidsReady?: boolean;
+  marketOpen?: boolean;
+  onCompare?: () => void;
 }) {
   const isFree = player.kind === "libre";
   // "libre" is not a squad availability flag: free agents have no President to
@@ -58,8 +62,8 @@ export function MarketPlayerCard({
           photo={player.photo}
         />
         <div className="min-w-0 flex-1">
-          <h3 title={player.name} className="truncate text-[12px] font-bold">{player.name}</h3>
-          <p className="truncate text-xs text-muted-foreground">
+          <h3 title={player.name} className="break-words text-sm font-bold [overflow-wrap:anywhere]">{player.name}</h3>
+          <p className="break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">
             {player.nationality} · {player.age} años
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -132,15 +136,17 @@ export function MarketPlayerCard({
         </div>
       )}
 
-      <div className={cn("flex items-center gap-2", row ? "market-action" : "mt-auto")}>
-        {player.offerable ? (
+      <div className={cn("flex items-center gap-2", row ? "market-action flex-col [&>button]:w-full" : "mt-auto")}>
+        {isFree && !marketOpen ? (
+          <span className="text-center text-xs font-medium">Fichaje libre al abrir el mercado</span>
+        ) : player.offerable ? (
           <Button
             type="button"
             className="min-h-11 h-auto min-w-0 flex-1 whitespace-normal px-2"
             onClick={() => onOffer(player)}
             disabled={!bidsReady}
           >
-            {isFree ? "Fichar" : bid ? "Pujar / mejorar oferta" : "Oferta"}
+            {isFree ? "Fichar" : bid ? "Pujar / mejorar oferta" : "Enviar oferta"}
           </Button>
         ) : (
           <Button
@@ -158,6 +164,7 @@ export function MarketPlayerCard({
                 : "No disponible"}
           </Button>
         )}
+        {onCompare && <Button type="button" variant="outline" className="min-h-11 px-1" onClick={onCompare}>Comparar</Button>}
       </div>
     </article>
   );

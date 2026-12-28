@@ -4,7 +4,7 @@ import { mockBackend, id } from "./fixtures";
 for (const width of [375, 768, 1440]) {
   test("Mercado conserva las columnas a " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
-    await mockBackend(page, { authenticated: true });
+    await mockBackend(page, { authenticated: true, closedMarket: width === 375 });
     await page.route("**/rpc/market_search*", async route => {
       if (route.request().method() === "OPTIONS") return route.fallback();
       const players = ["Leo", "Alexander Arnold de Prueba", "José Pérez"].map((name, index) => ({
@@ -29,6 +29,18 @@ for (const width of [375, 768, 1440]) {
     expect(columns[1]).toEqual(columns[0]);
     expect(columns[2]).toEqual(columns[0]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await expect(page.getByRole("button", { name: "Fichar", exact: true })).toBeVisible();
+    if (width === 375) {
+      await expect(page.getByRole("button", { name: "Fichar", exact: true })).toHaveCount(0);
+      await expect(page.getByText("Fichaje libre al abrir el mercado")).toBeVisible();
+    } else {
+      await expect(page.getByRole("button", { name: "Fichar", exact: true })).toBeVisible();
+    }
+    await rows.first().getByRole("button", { name: "Comparar" }).click();
+    await expect(page.getByRole("dialog").getByText(/Leo · 80/)).toBeVisible();
+    await page.getByRole("button", { name: "Volver a resultados" }).click();
+    await page.locator("#market-search").fill("Leo");
+    await page.getByRole("link", { name: /Ofertas recibidas/ }).first().click();
+    await page.getByRole("link", { name: "Explorar mercado" }).first().click();
+    await expect(page.locator("#market-search")).toHaveValue("Leo");
   });
 }
