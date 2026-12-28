@@ -61,6 +61,11 @@ export function SquadTable({
     key: "number",
     ascending: true,
   });
+  const [query, setQuery] = useState("");
+  const [position, setPosition] = useState("");
+  const [status, setStatus] = useState("");
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const term = normalize(query.trim());
   const rows = squad.map((player, index) => {
     const [primary, ...secondary] = playerPositions(player);
     const values: Record<SortKey, string | number> = {
@@ -77,7 +82,14 @@ export function SquadTable({
     };
     return { player, number: index + 1, primary, secondary, values };
   });
-  rows.sort((a, b) => {
+  const positions = [...new Set(rows.flatMap(row => [row.primary, ...row.secondary]))].sort(collator.compare);
+  const statuses = [...new Set(rows.map(row => String(row.values.status)))].sort(collator.compare);
+  const visible = rows.filter(row =>
+    (!term || normalize(row.player.name + " " + row.player.nationality).includes(term)) &&
+    (!position || row.primary === position || row.secondary.includes(position)) &&
+    (!status || row.values.status === status)
+  );
+  visible.sort((a, b) => {
     const left = a.values[sort.key];
     const right = b.values[sort.key];
     const comparison =
@@ -89,6 +101,31 @@ export function SquadTable({
 
   return (
     <div className={cn("overflow-hidden rounded-lg border", className)}>
+      <div className="grid gap-3 border-b bg-muted/30 p-3 sm:grid-cols-3">
+        <label className="text-sm font-medium">Nombre o nacionalidad
+          <input type="search" className="mt-1 block min-h-11 w-full rounded-md border bg-background px-3" value={query} onChange={e => setQuery(e.target.value)} />
+        </label>
+        <label className="text-sm font-medium">Posición principal o secundaria
+          <select className="mt-1 block min-h-11 w-full rounded-md border bg-background px-3" value={position} onChange={e => setPosition(e.target.value)}>
+            <option value="">Todas las posiciones</option>
+            {positions.map(pos => <option key={pos}>{pos}</option>)}
+          </select>
+        </label>
+        <label className="text-sm font-medium">Estado del jugador
+          <select className="mt-1 block min-h-11 w-full rounded-md border bg-background px-3" value={status} onChange={e => setStatus(e.target.value)}>
+            <option value="">Todos los estados</option>
+            {statuses.map(label => <option key={label}>{label}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+        <span role="status">{visible.length} de {squad.length} jugadores</span>
+        <Button variant="ghost" disabled={!query && !position && !status} onClick={() => {
+          setQuery("");
+          setPosition("");
+          setStatus("");
+        }}>Limpiar filtros</Button>
+      </div>
       <div className="overflow-x-auto scroll-thin">
         <Table>
           <TableHeader>
@@ -140,7 +177,7 @@ export function SquadTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map(({ player, number, primary, secondary }) => (
+            {visible.map(({ player, number, primary, secondary }) => (
               <TableRow key={player.squadPlayerId}>
                 <TableCell className="num text-center text-xs text-muted-foreground">
                   {number}
@@ -159,6 +196,7 @@ export function SquadTable({
                       <p className="truncate text-sm font-semibold">
                         {player.name}
                       </p>
+                      {onSelect && <button aria-label={`Abrir ficha de ${player.name}`} className="min-h-11 text-sm text-primary underline md:hidden" onClick={() => onSelect(player)}>{selectLabel}</button>}
                     </div>
                   </div>
                 </TableCell>
@@ -235,7 +273,7 @@ export function SquadTable({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="min-h-9"
+                      className="hidden min-h-9 md:inline-flex"
                       onClick={() => onSelect(player)}
                     >
                       {selectLabel}
@@ -252,7 +290,7 @@ export function SquadTable({
                 colSpan={5}
                 className="text-xs font-semibold uppercase tracking-wide"
               >
-                Valor total
+                Valor total del club
               </TableCell>
               <TableCell colSpan={2} className="num text-left font-semibold">
                 {formatMoney(stats.totalValue)}
