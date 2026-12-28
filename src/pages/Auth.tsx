@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
 import {
   getAuthRedirectUrl,
+  getRecoveryState,
+  clearRecoveryState,
   supabase,
   supabaseConfigError,
   testSupabaseConnection,
@@ -46,19 +48,22 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
   );
   const [authMode, setMode] = useState<
     "signIn" | "signUp" | "reset" | "setPassword"
-  >("signIn");
+  >(() => getRecoveryState() === "verified" ? "setPassword" : getRecoveryState() === "expired" ? "reset" : "signIn");
   const mode = needsPasswordRotation ? "setPassword" : authMode;
   const [showPassword, setShowPassword] = useState(false);
   const newPassword = mode === "signUp" || mode === "setPassword";
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    getRecoveryState() === "expired" ? "El enlace venció o ya se usó. Solicita otro correo y abre el enlace más reciente." : null,
+  );
   const [message, setMessage] = useState<string | null>(null);
 
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (getRecoveryState() === "expired") clearRecoveryState();
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setMode("setPassword");
+      if (event === "PASSWORD_RECOVERY" || getRecoveryState() === "verified") setMode("setPassword");
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -74,7 +79,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
   }, []);
 
   useEffect(() => {
-    if (!authLoading && isAuthenticated && mode !== "setPassword") {
+    if (!authLoading && isAuthenticated && mode !== "setPassword" && getRecoveryState() !== "verified") {
       navigate(redirect);
     }
   }, [authLoading, isAuthenticated, mode, navigate, redirect]);
