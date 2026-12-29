@@ -40,7 +40,7 @@ function shuffleDraftOrder<T>(order: T[]) {
   return order;
 }
 
-export function DraftPanel({ overview }: { overview: AdminOverviewView }) {
+export function DraftPanel({ overview, isPrincipal }: { overview: AdminOverviewView; isPrincipal: boolean }) {
   const { prepare, open, pause, resume, skipTurn, close, busyKey } =
     useDraftActions();
   const { draft } = overview;
@@ -77,6 +77,7 @@ export function DraftPanel({ overview }: { overview: AdminOverviewView }) {
   return (
     <>
       <DraftReservedPlayers
+        agreements={isPrincipal ? overview.market.reserved : []}
         enabled={status === "en_curso" || status === "pausado"}
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

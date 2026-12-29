@@ -369,6 +369,7 @@ function resolveMutation(
         rpc("respond_offer", { p_offer_id: a.offerId, p_action: a.action }),
       "market.cancelOffer": (a) =>
         rpc("respond_offer", { p_offer_id: a.offerId, p_action: "cancelar" }),
+      "market.reverseReserved": (a) => rpc("admin_reverse_reserved_offer", { p_offer_id: a.offerId }),
       "market.executeReserved": () => rpc("respond_offer_execute_reserved"),
       "draft.prepare": (a) =>
         a.presidentOrder ? rpc("draft_prepare_ordered", {p_rounds:a.totalRounds,p_seconds:a.pickSeconds,p_snake:a.snake,p_order:a.presidentOrder}) : rpc("draft_prepare", {

@@ -377,14 +377,14 @@ export default function Admin() {
             )}
             {activeTab === "mercado" && (
               <div className="flex flex-col gap-5">
-                <MarketPanel overview={overview} />
+                <MarketPanel overview={overview} isPrincipal={isPrincipal} />
               </div>
             )}
 
             {activeTab === "draft" && (
               <div className="flex flex-col gap-5">
                 <DraftReviews />
-                <DraftPanel overview={overview} />
+                <DraftPanel overview={overview} isPrincipal={isPrincipal} />
               </div>
             )}
 
