@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
   const currentSquad = options.cataloguePositions
@@ -142,7 +142,7 @@ export async function mockBackend(page: Page, options: { emptyDraft?: boolean; c
           bench: options.squadChampions ? [substitute.playerId] : [],
         }] : []),
       ]);
-      case "draft_check": return json({ summary: { ...draft, status: "cerrado" }, turnOrder: [null, { presidentId: id(900), nickname: "Presidente de Club Atlético de Madrid", clubName: null, clubShortName: null, clubColors: [null, null], picks: 0, budget: 0 }], picks: options.emptyDraft ? [] : [null, ...Array.from({ length: 26 }, (_, index) => ({
+      case "draft_check": return json({ archive: options.archivedDraft ? { agreements: 12, entries: Array.from({ length: 37 }, (_, i) => ({ id: id(800 + i), playerName: "Histórico QA " + (i+1), clubName: "Club QA", source: i < 21 ? "Alta administrativa" : "Acuerdo reservado", pickedAt: Date.now() })) } : null, summary: { ...draft, status: "cerrado" }, turnOrder: [null, { presidentId: id(900), nickname: "Presidente de Club Atlético de Madrid", clubName: null, clubShortName: null, clubColors: [null, null], picks: 0, budget: 0 }], picks: options.emptyDraft || options.archivedDraft ? [] : [null, ...Array.from({ length: 26 }, (_, index) => ({
         id: id(500 + index), pickNumber: index + 1, playerName: "Alta QA " + (index + 1), clubName: "Club QA", nickname: "Presidente QA",
         group: "FWD", position: "DC", round: 1, price: 1000000, pickedAt: new Date().toISOString(),
       }))] });
