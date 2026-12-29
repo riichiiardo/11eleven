@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { leagueViews?: boolean; archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
   const currentSquad = options.cataloguePositions
@@ -115,7 +115,9 @@ export async function mockBackend(page: Page, options: { archivedDraft?: boolean
           teamCatalog: [{ ...club, colors: [club.colorPrimary, club.colorSecondary], playerCount: 11, takenByMe: false, takenByOther: false }],
         });
         return json({
-          user: currentProfile, needsLeague: false, needsClub: false, tournament: { ...tournament, marketOpen: !options.closedMarket }, club, clubs: [club], leagues: [], rules: options.onboarding ? { ...rules, gkMin: 1, defMin: 1, midMin: 1, fwdMin: 1, maxU21: 11 } : rules,
+          user: currentProfile, needsLeague: false, needsClub: false, tournament: { ...tournament, marketOpen: !options.closedMarket }, club, clubs: options.leagueViews ? [club, {
+            ...club, id: id(902), name: "Atlético QA", shortName: "ATQ", league: "Ascenso", presidentNickname: "José QA",
+          }] : [club], leagues: [], rules: options.onboarding ? { ...rules, gkMin: 1, defMin: 1, midMin: 1, fwdMin: 1, maxU21: 11 } : rules,
           president: { id: id(22), nickname: profile.nickname, clubId: club.id, isAdmin: !!role },
           stats: computeSquadStats(currentSquad as never), squad: currentSquad, budget: { initial: rules.budget, committed: 0, available: rules.budget },
           market, competition, draft: null, actions: [], activity: [], availability: {},
@@ -153,7 +155,16 @@ export async function mockBackend(page: Page, options: { archivedDraft?: boolean
         instructions: "", previous: null,
       });
       case "squad_tactics": return json({ code: "", instructions: "" });
-      case "competition_archive": return json([]);
+      case "competition_archive": return json(options.leagueViews ? [{
+        id: competitionId, name: "Primera QA", season: "2026", slug: "primera", format: "league",
+        verifiedMatches: 2, latestRound: 2, videoCount: 0, standings: [],
+        matches: [1, 2].map(round => ({
+          id: id(910 + round), home: round === 1 ? "Atlético QA" : "Club QA",
+          away: round === 1 ? "Club QA" : "Atlético QA", round, homeGoals: 1, awayGoals: 0,
+          verified: true, videoId: null, homePenalties: null, goals: null, assists: null, yellowCards: null, redCards: null, evidenceSecond: null,
+        })),
+        players: [{ name: "Luis QA", team: "Club QA", goals: 4 }, { name: "Ángel QA", team: "Atlético QA", goals: 2 }],
+      }] : []);
       case "market_search": return json({ players: [], total: 0, nationalities: [] });
       case "market_overview": return json({
         received: options.incomingOffer && !reserved ? [{ ...offer, status: "enviada", canRespond: true }] : [],
