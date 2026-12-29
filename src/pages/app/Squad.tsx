@@ -236,7 +236,7 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
         </TabsContent>
       </Tabs>
 
-      {tab !== "lista" && (
+      {tab !== "lista" && tab !== "estados" && (
         <SectionCard title="Todos los jugadores" icon={ClipboardList}>
           <SquadTable squad={state.squad} stats={stats} onSelect={setSelected} />
         </SectionCard>

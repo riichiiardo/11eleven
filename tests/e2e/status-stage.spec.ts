@@ -10,6 +10,12 @@ for (const width of [375, 1440]) {
     });
     await page.goto("/dashboard/club/plantilla?tab=estados");
     const tab = page.getByRole("tabpanel", { name: "Estados" });
+    await expect(
+      page.getByRole("heading", { name: "Estado de jugadores" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("searchbox", { name: "Nombre o nacionalidad" }),
+    ).toHaveCount(1);
     const button = (name: string) =>
       tab.getByRole("button", { name, exact: true });
     await expect(
@@ -38,6 +44,8 @@ for (const width of [375, 1440]) {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
-    expect(calls.some((c) => c.rpc === "change_squad_availability")).toBe(false);
+    expect(calls.some((c) => c.rpc === "change_squad_availability")).toBe(
+      false,
+    );
   });
 }
