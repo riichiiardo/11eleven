@@ -72,7 +72,9 @@ try {
   assert.ok(html.includes("SUPERNOVALEAGUEKTV"));
   assert.ok(html.includes('role="note"'));
   assert.ok(html.includes("sin salir de 11Eleven"));
-  assert.equal((html.match(/<option/g) ?? []).length, 18);
+  const selector = html.match(/<select[^>]*>.*?<\/select>/s)?.[0] ?? "";
+  assert.equal((selector.match(/<option/g) ?? []).length, 18);
+  assert.ok(html.includes("Archivo de grabaciones"));
   assert.ok(!html.includes("<a "));
   assert.ok(!html.includes("Twitch"));
   assert.ok(!html.includes("<iframe"));
