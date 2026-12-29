@@ -1,3 +1,5 @@
+import { useDirectory } from "./use-directory";
+import { DirectoryFilters, directoryTable } from "./DirectoryFilters";
 import { RemoveUniverseClub } from "@/components/eleven/admin/RemoveUniverseClub";
 import { UniverseSettings } from "@/components/eleven/admin/UniverseSettings";
 import { useState } from "react";
@@ -39,6 +41,10 @@ export function TournamentPanel({ overview }: { overview: AdminOverviewView }) {
   const setStatus = useMutation(api.tournament.setTournamentStatus);
   const [busy, setBusy] = useState(false);
   const tournament = overview.tournament!;
+  const directory = useDirectory(overview.clubs,
+    club => [club.name, club.shortName, club.presidentNickname],
+    club => club.presidentNickname ? "Con presidente" : "Disponible",
+  );
 
   const update = async (status: string, marketOpen?: boolean) => {
     setBusy(true);
@@ -133,8 +139,9 @@ export function TournamentPanel({ overview }: { overview: AdminOverviewView }) {
         icon={Users}
         bodyClassName="p-0"
       >
+        <DirectoryFilters directory={directory} search="Club o presidente" label="Presidencia del club" options={["Con presidente", "Disponible"]} />
         <div className="overflow-x-auto scroll-thin">
-          <Table>
+          <Table className={directoryTable}>
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
                 <TableHead>Club</TableHead>
@@ -146,9 +153,9 @@ export function TournamentPanel({ overview }: { overview: AdminOverviewView }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {overview.clubs.map((club) => (
+              {directory.rows.map((club) => (
                 <TableRow key={club.id}>
-                  <TableCell>
+                  <TableCell data-label="Club" className="max-md:col-span-2">
                     <div className="flex items-center gap-2.5">
                       <Crest
                         name={club.name}
@@ -160,16 +167,16 @@ export function TournamentPanel({ overview }: { overview: AdminOverviewView }) {
                       <span className="text-sm font-semibold">{club.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell data-label="Universo" className="text-sm text-muted-foreground">
                     {tournament.name}
                   </TableCell>
-                  <TableCell className="num text-center">
+                  <TableCell data-label="Plantilla base" className="num text-center">
                     {club.rosterSize}
                   </TableCell>
-                  <TableCell className="num text-center">
+                  <TableCell data-label="OVR medio" className="num text-center">
                     {club.averageOvr}
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Presidente">
                     {club.presidentNickname ? (
                       <span className="text-sm font-semibold">
                         {club.presidentNickname}
@@ -183,7 +190,7 @@ export function TournamentPanel({ overview }: { overview: AdminOverviewView }) {
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Acciones" className="max-md:col-span-2">
                     <RemoveUniverseClub club={club} />
                   </TableCell>
                 </TableRow>
