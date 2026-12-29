@@ -371,7 +371,7 @@ export default function Draft() {
       >
         {control === undefined ? (
           <p className="text-sm text-muted-foreground">Cargando historial…</p>
-        ) : !control || control.picks.length === 0 ? (
+        ) : !control ? (
           <p className="text-sm text-muted-foreground">
             Todavía no hay adquisiciones en el draft. Cada fichaje quedará
             registrado aquí con su Presidente, su precio y su ronda.
@@ -384,7 +384,7 @@ export default function Draft() {
               setHistoryLimit(25);
             }} />
             <p role="status" className="text-sm text-muted-foreground">
-              {history.length ? `Mostrando ${Math.min(historyLimit, history.length)} de ${history.length} adquisiciones` : "Sin coincidencias. Prueba con otro nombre."}
+              {!control.picks.length && !historyQuery.trim() ? "Todavía no hay adquisiciones en el draft." : history.length ? `Mostrando ${Math.min(historyLimit, history.length)} de ${history.length} adquisiciones` : "Sin coincidencias. Prueba con otro nombre."}
             </p>
           </div>
           <ul className="divide-y">

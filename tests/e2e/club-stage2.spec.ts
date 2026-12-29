@@ -28,3 +28,16 @@ for (const width of [375, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+test("El historial vacío permite buscar y limpiar en móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockBackend(page, { authenticated: true, emptyDraft: true });
+  await page.goto("/dashboard/draft");
+  const search = page.getByLabel("Buscar en adquisiciones");
+  await expect(page.getByText("Todavía no hay adquisiciones en el draft.", { exact: true })).toBeVisible();
+  await search.fill("Manchester United");
+  await expect(page.getByText(/Sin coincidencias/)).toBeVisible();
+  await search.fill("");
+  await expect(page.getByText("Todavía no hay adquisiciones en el draft.", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
