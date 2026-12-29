@@ -143,7 +143,16 @@ export function adaptMarketOverview(raw: Json | null) {
 }
 
 export function adaptDraft(raw: Json | null) {
-  return raw;
+  if (!raw) return null;
+  // Historical joins can return null after a president or player leaves.
+  const records = (rows: unknown) => Array.isArray(rows)
+    ? rows.filter(row => row !== null && typeof row === "object")
+    : [];
+  return {
+    ...raw,
+    turnOrder: records(raw.turnOrder),
+    picks: records(raw.picks),
+  };
 }
 
 /** The SQL RPC returns an envelope; the draft UI consumes its player list. */
