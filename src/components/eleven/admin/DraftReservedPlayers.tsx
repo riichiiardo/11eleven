@@ -1,3 +1,5 @@
+import { ReverseReservation } from "./ReverseReservation";
+import type { OfferView } from "@/domain/appTypes";
 import { useEffect, useState } from "react";
 import { Handshake } from "lucide-react";
 import { toast } from "sonner";
@@ -15,7 +17,7 @@ type ReservedPlayer = {
   exchange: boolean;
 };
 
-export function DraftReservedPlayers({ enabled }: { enabled: boolean }) {
+export function DraftReservedPlayers({ enabled, agreements }: { enabled: boolean; agreements: OfferView[] }) {
   const [players, setPlayers] = useState<ReservedPlayer[]>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,6 +57,11 @@ export function DraftReservedPlayers({ enabled }: { enabled: boolean }) {
     }
   }
 
+  const firstLeg = new Map<string, ReservedPlayer>();
+  for (const player of players ?? []) {
+    if (!firstLeg.has(player.offerId)) firstLeg.set(player.offerId, player);
+  }
+
   return (
     <SectionCard title="Acuerdos reservados por jugador" icon={Handshake}>
       {error ? (
@@ -89,6 +96,13 @@ export function DraftReservedPlayers({ enabled }: { enabled: boolean }) {
                     ? "Resolver intercambio"
                     : "Resolver acuerdo"}
                 </Button>
+                {firstLeg.get(player.offerId) === player && agreements
+                  .filter(offer => offer.id === player.offerId)
+                  .map(offer => <ReverseReservation key={offer.id} offer={offer} disabled={busy}
+                    onReversed={() => {
+                      setPlayers(rows => rows?.filter(row => row.offerId !== offer.id));
+                      refresh(n => n + 1);
+                    }} />)}
               </li>
             ))}
           </ul>

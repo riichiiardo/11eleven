@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { chatDirectory?: boolean; leagueViews?: boolean; archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { adminReservation?: boolean; chatDirectory?: boolean; leagueViews?: boolean; archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
   const currentSquad = options.cataloguePositions
@@ -73,6 +73,12 @@ export async function mockBackend(page: Page, options: { chatDirectory?: boolean
     sellerNickname: profile.nickname, sellerClubName: club.name,
     sellerClubColors: ["#0b1a30", "#ffffff"], requested: [], offered: [], blockers: [],
     checks: [], cash: 52580000, updatedAt: Date.now(),
+  };
+  let reversed = false;
+  const deal = {
+    ...offer, status: "reservada", type: "intercambio", agreedAt: Date.now(),
+    requested: [{ ...squad[0], name: "Jugador A QA" }],
+    offered: [{ ...squad[1], name: "Jugador B QA" }],
   };
   const role = options.role ?? null;
   if (options.authenticated) {
@@ -194,6 +200,14 @@ export async function mockBackend(page: Page, options: { chatDirectory?: boolean
         return json({ clubs: [club], players: [], free: [] });
       case "admin_competition_enrollment":
         return json({ competitions: [{ id: competitionId, name: "Primera" }], clubs: [{ ...club, competitions: [] }] });
+      case "admin_reverse_reserved_offer":
+        if (data.p_offer_id !== deal.id || reversed || role !== "principal") return json({ message: "Reserva no válida" }, 400);
+        reversed = true;
+        return json(deal.id);
+      case "draft_reserved_players": return json(options.adminReservation && !reversed ? [
+        { offerId: deal.id, playerId: id(200), name: "Jugador A QA", destination: "Club rival QA", exchange: true },
+        { offerId: deal.id, playerId: id(201), name: "Jugador B QA", destination: club.name, exchange: true },
+      ] : []);
       case "admin_overview":
         if (!role) return json({ message: "Sin acceso" }, 403);
         return json({
@@ -205,7 +219,7 @@ export async function mockBackend(page: Page, options: { chatDirectory?: boolean
             : [],
           admins: [{ id: id(50), userId: user.id, role,
             permissions: role === "coAdmin" ? ["calendario", ...(options.teamAccess ? ["equipos"] : [])] : [] }],
-          market: { open: true }, draft, competition,
+          market: { open: true, reserved: options.adminReservation && !reversed ? [deal] : [] }, draft, competition,
           activity: [{ id: id(54), action: "oferta.ejecutada", entity: "offers", actorName: profile.nickname,
             detail: `Acuerdo ${id(55)} por 52580000 €.`, createdAt: Date.UTC(2026, 0, 1) }],
         });

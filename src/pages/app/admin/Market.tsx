@@ -1,3 +1,4 @@
+import { ReverseReservation } from "@/components/eleven/admin/ReverseReservation";
 import type { AdminOverviewView } from "@/domain/appTypes";
 import { formatMoney } from "@/domain/rulesEngine";
 import { relativeTime } from "@/lib/errors";
@@ -16,7 +17,7 @@ import { OfferStatusPill } from "@/components/eleven/OfferBits";
 
 import { MetricCard } from "./MetricCard";
 
-export function MarketPanel({ overview }: { overview: AdminOverviewView }) {
+export function MarketPanel({ overview, isPrincipal }: { overview: AdminOverviewView; isPrincipal: boolean }) {
   const { executeReserved, busyKey } = useMarketActions();
   const { market } = overview;
   const busy = busyKey === "ejecutar";
@@ -100,6 +101,7 @@ export function MarketPanel({ overview }: { overview: AdminOverviewView }) {
                   <PlayCircle className="size-4" aria-hidden="true" />
                   Validar y ejecutar esta operación
                 </Button>
+                {isPrincipal && <ReverseReservation offer={offer} disabled={busy} />}
               </li>
             ))}
           </ul>
