@@ -1,3 +1,5 @@
+import { useDirectory } from "./use-directory";
+import { DirectoryFilters, directoryTable } from "./DirectoryFilters";
 import { PresidentAccountDialog } from "@/components/eleven/admin/PresidentAccountDialog";
 import { useState } from "react";
 import type { AdminOverviewView } from "@/domain/appTypes";
@@ -63,6 +65,10 @@ export function PresidentsPanel({
   ]);
   const [busy, setBusy] = useState(false);
   const now = useNow(60000);
+  const directory = useDirectory(overview.presidents,
+    person => [person.displayName, person.nickname, person.email, person.clubName],
+    person => person.clubId ? "Con equipo" : "Sin equipo",
+  );
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -103,8 +109,9 @@ export function PresidentsPanel({
         icon={Users}
         bodyClassName="p-0"
       >
+        <DirectoryFilters directory={directory} search="Nombre, correo o club" label="Asignación de equipo" options={["Con equipo", "Sin equipo"]} />
         <div className="overflow-x-auto scroll-thin">
-          <Table>
+          <Table className={directoryTable}>
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
                 <TableHead>Presidente</TableHead>
@@ -117,9 +124,9 @@ export function PresidentsPanel({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {overview.presidents.map((president) => (
+              {directory.rows.map((president) => (
                 <TableRow key={president.id}>
-                  <TableCell>
+                  <TableCell data-label="Presidente" className="max-md:col-span-2">
                     <p className="text-sm font-semibold">
                       {president.displayName}
                     </p>
@@ -129,13 +136,13 @@ export function PresidentsPanel({
                         .join(" · ")}
                     </p>
                   </TableCell>
-                  <TableCell className="text-sm">
+                  <TableCell data-label="Club" className="max-md:col-span-2 text-sm">
                     {president.clubName ?? "Pendiente de elegir equipo"}
                   </TableCell>
-                  <TableCell className="num text-center">
+                  <TableCell data-label="Plantilla" className="num text-center">
                     {president.squadSize}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell data-label="Presupuesto" className="text-right">
                     <span className="num block font-semibold">
                       {formatMoney(president.budget)}
                     </span>
@@ -145,7 +152,7 @@ export function PresidentsPanel({
                       </span>
                     ) : null}
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Rol administrativo" className="max-md:col-span-2">
                     {president.adminRole ? (
                       <span className="flex items-center gap-2">
                         <Badge
@@ -163,7 +170,7 @@ export function PresidentsPanel({
                       </span>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Acciones" className="max-md:col-span-2">
                     <div className="flex flex-wrap gap-1.5">
                       {isPrincipal &&
                       !president.adminRole &&
@@ -188,7 +195,7 @@ export function PresidentsPanel({
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
+                  <TableCell data-label="Se unió" className="text-xs text-muted-foreground">
                     {relativeTime(president.joinedAt, now)}
                   </TableCell>
                 </TableRow>

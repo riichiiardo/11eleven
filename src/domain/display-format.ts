@@ -5,7 +5,7 @@ const displayDate = new Intl.DateTimeFormat("es-CO", {
 });
 const uuid = /\b[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\b/gi;
 const euroInteger = /€\s*(-?\d+)(?![\d.,])|(?<![\d.,])(-?\d+)\s*€/g;
-const labels: Record<string, string> = {
+export const auditActions: Record<string, string> = {
   "alineacion.guardada": "guardó un once titular",
   "tactica.guardada": "actualizó la táctica",
   "liga.creada": "creó el universo",
@@ -52,7 +52,7 @@ export function formatEurosInText(value: string) {
 
 export function auditPresentation(action: string, actor: string, detail: string, entity: string) {
   const actorName = actor.includes("@") && /\S+@\S+\.\S+/.test(actor) ? "Usuario" : actor;
-  const title = `${actorName} ${Object.prototype.hasOwnProperty.call(labels, action) ? labels[action] : "registró una operación"}`;
+  const title = `${actorName} ${Object.prototype.hasOwnProperty.call(auditActions, action) ? auditActions[action] : "registró una operación"}`;
   const id = detail.match(uuid)?.[0];
   const offerLink = entity === "offers" && id ? `/dashboard/mercado/negociaciones?tab=historial#oferta-${id}` : null;
   const links: Record<string, string> = {
