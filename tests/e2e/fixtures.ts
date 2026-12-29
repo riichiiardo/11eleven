@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { leagueViews?: boolean; archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { chatDirectory?: boolean; leagueViews?: boolean; archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
   const currentSquad = options.cataloguePositions
@@ -213,7 +213,14 @@ export async function mockBackend(page: Page, options: { leagueViews?: boolean; 
         return json([{ id: competitionId, name: "Primera", teams: [{ id: club.id, name: club.name }, { id: id(21), name: "Rival QA" }] }]);
       case "admin_save_competition_report": return json({ id: id(90), version: 1 });
       case "chat_moderation_queue": return json([]);
-      case "chat_inbox": return json({ presidentId: id(22), contacts: [], threads: [], unread: 0 });
+      case "chat_history": return json({ messages: [], hasMore: false, offer: null });
+      case "chat_inbox": return json(options.chatDirectory ? {
+        presidentId: id(22), unread: 2, contacts: [{ id: id(700), club: "Atlético QA", name: "José QA" }],
+        threads: [
+          { id: id(701), kind: "direct", targetId: id(700), title: "José QA", unread: 2, preview: "Prueba" },
+          { id: id(702), kind: "offer", targetId: id(703), title: "Oferta QA", unread: 0, preview: "Negociación" },
+        ],
+      } : { presidentId: id(22), contacts: [], threads: [], unread: 0 });
       default: return json(null);
     }
   });
