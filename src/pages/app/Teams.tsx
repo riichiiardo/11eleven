@@ -1,3 +1,4 @@
+import { searchKey } from "@/lib/club-search";
 import { useMemo, useState } from "react";
 import { api } from "@/services/backend/api";
 import type { AppStateView, ClubView, TeamSquadView } from "@/domain/appTypes";
@@ -332,21 +333,24 @@ export default function Teams() {
       admin.userId === state.user.id && admin.permissions.includes("equipos"),
     ) === true;
 
+  const [league, setLeague] = useState("");
+  const [management, setManagement] = useState("");
+  const leagues = [...new Set(state.clubs.map(club => competitionLabel(club.league)))].sort();
   const clubs = useMemo(() => {
-    const text = queryText.trim().toLowerCase();
+    const text = searchKey(queryText);
     const sorted = [...state.clubs].sort((a, b) => {
       if (myClub && a.id === myClub.id) return -1;
       if (myClub && b.id === myClub.id) return 1;
       return a.name.localeCompare(b.name);
     });
-    if (!text) return sorted;
+
     return sorted.filter(
       (club) =>
-        club.name.toLowerCase().includes(text) ||
-        club.shortName.toLowerCase().includes(text) ||
-        (club.presidentNickname ?? "").toLowerCase().includes(text),
+        (!league || competitionLabel(club.league) === league) &&
+        (!management || (club.presidentNickname ? "presidente" : "bot") === management) &&
+        [club.name, club.shortName, club.presidentNickname, club.country].some(value => searchKey(value ?? "").includes(text)),
     );
-  }, [state.clubs, queryText, myClub]);
+  }, [state.clubs, queryText, myClub, league, management]);
 
   if (!tournament || !rules) {
     return (
@@ -369,12 +373,12 @@ export default function Teams() {
             {state.clubs.length} clubes · {tournament.name} · {tournament.season}
           </p>
         </div>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Input
             value={queryText}
             onChange={(event) => setQueryText(event.target.value)}
-            placeholder="Buscar club o presidente…"
-            className="h-10 flex-1 sm:w-60"
+            placeholder="Club, presidente o país…"
+            aria-label="Buscar club o presidente o país" type="search" className="min-h-11 w-full sm:w-60"
           />
           <Tabs
             value={mode}
@@ -431,6 +435,23 @@ export default function Teams() {
         </div>
       ) : (
         <SectionCard title="Todos los equipos" icon={Users}>
+          <div className="mb-3 grid items-center gap-2 rounded-xl border bg-muted/30 p-3 sm:grid-cols-2 lg:grid-cols-4">
+            <select aria-label="Liga del club" value={league} onChange={event => setLeague(event.target.value)} className="min-h-11 min-w-0 rounded-md border bg-background px-2 text-sm">
+              <option value="">Todas las ligas</option>
+              {leagues.map(label => <option key={label}>{label}</option>)}
+            </select>
+            <select aria-label="Gestión del club" value={management} onChange={event => setManagement(event.target.value)} className="min-h-11 min-w-0 rounded-md border bg-background px-2 text-sm">
+              <option value="">Toda la gestión</option>
+              <option value="presidente">Con presidente</option>
+              <option value="bot">Bot</option>
+            </select>
+            <span role="status" className="text-center text-sm">{clubs.length} de {state.clubs.length} clubes</span>
+            <Button variant="outline" className="min-h-11" onClick={() => {
+              setLeague("");
+              setManagement("");
+              setQueryText("");
+            }}>Limpiar filtros</Button>
+          </div>
           {mode === "comparar" && !compareClub ? (
             <p className="mb-3 rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
               Elige un club de la lista con el botón «Comparar» para medirlo
@@ -439,7 +460,7 @@ export default function Teams() {
           ) : null}
           <div className="flex flex-col divide-y">
             {clubs.map((club) => (
-              <div key={club.id} className="flex items-center gap-3 py-3">
+              <div key={club.id} className="flex flex-wrap items-center gap-3 py-3">
                 <Crest
                   name={club.name}
                   shortName={club.shortName}
@@ -448,7 +469,7 @@ export default function Teams() {
                   size="md"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 truncate text-sm font-bold">
+                  <p className="flex flex-wrap items-center gap-2 break-words text-sm font-bold">
                     {club.name}
                     {myClub && club.id === myClub.id ? (
                       <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-primary">
@@ -461,7 +482,7 @@ export default function Teams() {
                       </span>
                     ) : null}
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="break-words text-xs text-muted-foreground">
                     {club.presidentNickname
                       ? `${club.presidentNickname} · ${competitionLabel(club.league)}`
                       : competitionLabel(club.league)}
@@ -469,29 +490,29 @@ export default function Teams() {
                     {club.rosterSize} jugadores · OVR {club.averageOvr}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex w-full items-center gap-1.5 sm:w-auto">
                   <Button
                     variant="outline"
                     size="sm"
-                    className="min-h-9"
+                    className="min-h-11 flex-1 sm:flex-none"
                     aria-label={`Plantilla de ${club.name}`}
                     onClick={() => setDetailId(club.id)}
                   >
                     <Eye className="size-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Plantilla</span>
+                    <span>Plantilla</span>
                   </Button>
                   {myClub && club.id !== myClub.id ? (
                     <Button
                       variant="outline"
                       size="sm"
-                      className="min-h-9"
+                      className="min-h-11 flex-1 sm:flex-none"
                       onClick={() => {
                         setCompareId(club.id);
                         setMode("comparar");
                       }}
                     >
                       <ArrowRightLeft className="size-3.5" aria-hidden="true" />
-                      <span className="hidden sm:inline">Comparar</span>
+                      <span>Comparar</span>
                     </Button>
                   ) : null}
                 </div>
@@ -499,7 +520,7 @@ export default function Teams() {
             ))}
             {clubs.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                Ningún club coincide con la búsqueda.
+                Ningún club coincide con los filtros.
               </p>
             ) : null}
           </div>

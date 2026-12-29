@@ -1,3 +1,5 @@
+import { ArchiveSearch } from "./ArchiveSearch";
+import { searchKey } from "@/lib/club-search";
 import { useState } from "react";
 import { Link } from "react-router";
 import { CheckCircle2, ChevronDown, PlayCircle, Users } from "lucide-react";
@@ -254,6 +256,8 @@ export function RecordedResults({
   competition: RecordedCompetition;
 }) {
   const [round, setRound] = useState("all");
+  const [query, setQuery] = useState("");
+  const term = searchKey(query);
   const groups = new Map<string, { label: string; matches: RecordedMatch[] }>();
   for (const m of [...c.matches].sort(
     (a, b) => (b.round ?? 0) - (a.round ?? 0),
@@ -266,6 +270,14 @@ export function RecordedResults({
       });
     groups.get(key)!.matches.push(m);
   }
+  const visibleGroups = [...groups]
+    .filter(([key]) => round === "all" || key === round)
+    .map(([key, group]) => ({
+      key,
+      label: group.label,
+      matches: group.matches.filter(m => [m.home, m.away].some(team => searchKey(team).includes(term))),
+    }))
+    .filter(group => group.matches.length);
   if (!c.matches.length)
     return (
       <div className="rounded-xl border border-dashed bg-muted/20 p-6 text-sm text-muted-foreground">
@@ -296,10 +308,11 @@ export function RecordedResults({
           </select>
         </label>
       </div>
-      {[...groups]
-        .filter(([key]) => round === "all" || key === round)
-        .map(([key, group]) => (
-          <section key={key} aria-label={group.label} className="space-y-3">
+      <ArchiveSearch label="Buscar equipo local o visitante" value={query} onChange={setQuery}
+        count={visibleGroups.reduce((sum, group) => sum + group.matches.length, 0)}
+        total={c.matches.length} reset={() => { setRound("all"); setQuery(""); }} />
+      {visibleGroups.map(group => (
+          <section key={group.key} aria-label={group.label} className="space-y-3">
             <h3 className="display flex items-center gap-3 text-sm font-bold">
               {group.label}
               <span className="rounded-full bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
@@ -546,6 +559,7 @@ export function RecordedPlayerStats({
 }: {
   competition: RecordedCompetition;
 }) {
+  const [query, setQuery] = useState("");
   const [sort, setSort] = useState<PlayerMetric>("goals");
   if (!c.players.length && c.reportedLeaders)
     return <ReportedLeaderboards snapshot={c.reportedLeaders} />;
@@ -575,12 +589,17 @@ export function RecordedPlayerStats({
         </div>
       </div>
     );
-  const players = [...c.players].sort(
+  const ranked = [...c.players].sort(
     (a, b) => (b[sort] ?? -1) - (a[sort] ?? -1) || a.name.localeCompare(b.name),
   );
+  const term = searchKey(query);
+  const players = ranked.map((player, index) => ({ player, rank: index + 1 }))
+    .filter(({ player }) => [player.name, player.team].some(value => searchKey(value).includes(term)));
   return (
     <div className="space-y-3">
-      {c.reportedLeaders && (
+      <ArchiveSearch label="Buscar jugador o equipo en actas" value={query} onChange={setQuery}
+        count={players.length} total={ranked.length} reset={() => { setQuery(""); setSort("goals"); }} />
+      {!term && c.reportedLeaders && (
         <ReportedLeaderboards snapshot={c.reportedLeaders} />
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -642,20 +661,20 @@ export function RecordedPlayerStats({
               </tr>
             </thead>
             <tbody>
-              {players.map((p, i) => (
+              {players.map(({ player: p, rank }, i) => (
                 <tr key={`${p.team}:${p.name}`} className="group">
                   <th
                     scope="row"
                     className={cn(
-                      "sticky left-0 z-10 w-32 min-w-32 border-t border-border/60 px-4 py-4 text-left text-[13px] group-hover:bg-accent sm:w-48 sm:min-w-44",
+                      "sticky left-0 z-10 bg-card w-32 min-w-32 border-t border-border/60 px-4 py-4 text-left text-[13px] group-hover:bg-accent sm:w-48 sm:min-w-44",
                       i % 2 ? "bg-muted" : "bg-card",
                     )}
                   >
                     <span className="flex items-center gap-3">
                       <span className="num flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs text-primary">
-                        {p[sort] === null ? "—" : i + 1}
+                        {p[sort] === null ? "—" : rank}
                       </span>
-                      <span className="min-w-0 break-words">{p.name}</span>
+                      <span className="min-w-0 break-words">{p.name}<span className="block text-xs text-primary sm:hidden">{playerMetrics.find(metric => metric.key === sort)?.label} · {p[sort] ?? "—"}</span></span>
                     </span>
                   </th>
                   <td className="min-w-40 border-t border-border/60 px-3 py-3 group-hover:bg-primary/5 sm:min-w-48">
