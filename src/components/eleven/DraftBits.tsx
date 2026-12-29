@@ -67,7 +67,7 @@ export function TurnStrip({
   return (
     <ol className={cn("flex flex-wrap items-stretch gap-2", className)}>
       {order.map((turn, index) => (
-        <li key={turn.presidentId} className="flex items-center gap-2">
+        <li key={turn.presidentId} className="flex min-w-0 max-w-full items-center gap-2">
           {index > 0 ? (
             <ArrowRight
               aria-hidden="true"
@@ -76,7 +76,7 @@ export function TurnStrip({
           ) : null}
           <div
             className={cn(
-              "flex min-h-16 items-center gap-2.5 rounded-xl border px-3 py-2",
+              "flex min-h-16 min-w-0 max-w-full items-center gap-2.5 rounded-xl border px-3 py-2",
               turn.isCurrent
                 ? "border-emerald-500/50 bg-emerald-500/[0.08] ring-1 ring-emerald-500/30"
                 : "border-border bg-card",
