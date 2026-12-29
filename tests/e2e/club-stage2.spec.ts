@@ -20,6 +20,7 @@ for (const width of [375, 1440]) {
     await list.getByText("Limpiar filtros").click();
     await expect(list.getByText("11 de 11 jugadores")).toBeVisible();
     await page.goto("/dashboard/draft");
+    await expect(page.getByText("Club sin asignar", { exact: true })).toBeVisible();
     await page.getByText("Ver más adquisiciones").click({ timeout: 5000 });
     await expect(page.getByText("Mostrando 26 de 26 adquisiciones")).toBeVisible();
     await page.getByLabel("Buscar en adquisiciones").fill("Alta QA 26");

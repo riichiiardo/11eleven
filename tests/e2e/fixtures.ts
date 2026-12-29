@@ -142,7 +142,7 @@ export async function mockBackend(page: Page, options: { closedMarket?: boolean;
           bench: options.squadChampions ? [substitute.playerId] : [],
         }] : []),
       ]);
-      case "draft_check": return json({ summary: { ...draft, status: "cerrado" }, turnOrder: [null], picks: [null, ...Array.from({ length: 26 }, (_, index) => ({
+      case "draft_check": return json({ summary: { ...draft, status: "cerrado" }, turnOrder: [null, { presidentId: id(900), nickname: "Turno QA", clubName: null, clubShortName: null, clubColors: [null, null], picks: 0, budget: 0 }], picks: [null, ...Array.from({ length: 26 }, (_, index) => ({
         id: id(500 + index), pickNumber: index + 1, playerName: "Alta QA " + (index + 1), clubName: "Club QA", nickname: "Presidente QA",
         group: "FWD", position: "DC", round: 1, price: 1000000, pickedAt: new Date().toISOString(),
       }))] });

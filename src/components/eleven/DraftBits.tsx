@@ -86,9 +86,9 @@ export function TurnStrip({
               {index + 1}
             </span>
             <Crest
-              name={turn.clubName}
-              shortName={turn.clubShortName}
-              colors={turn.clubColors}
+              name={turn.clubName || "Club sin asignar"}
+              shortName={turn.clubShortName || turn.clubName || "—"}
+              colors={[turn.clubColors?.[0] || "#334155", turn.clubColors?.[1] || "#1e293b"]}
               size="sm"
             />
             <div className="min-w-0">
@@ -101,7 +101,7 @@ export function TurnStrip({
                 ) : null}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {turn.clubName}
+                {turn.clubName || "Club sin asignar"}
               </p>
               <p className="num truncate text-xs text-muted-foreground">
                 {turn.picks} fichaje(s)
