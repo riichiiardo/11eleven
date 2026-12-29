@@ -71,12 +71,15 @@ export default function Draft() {
 
   const [historyQuery, setHistoryQuery] = useState("");
   const [historyLimit, setHistoryLimit] = useState(25);
+  const archive = control?.archive;
+  const total = archive?.entries.length ?? control?.summary?.totalPicks ?? 0;
   const history = useMemo(() => {
     const term = historyQuery.trim().toLocaleLowerCase("es");
-    return (control?.picks ?? []).filter(row =>
-      [row.playerName, row.clubName, row.nickname].some(value => value?.toLocaleLowerCase("es").includes(term))
+    const rows = archive?.entries ?? control?.picks ?? [];
+    return rows.filter(row =>
+      [row.playerName, row.clubName, "nickname" in row ? row.nickname : row.source].some(value => value?.toLocaleLowerCase("es").includes(term))
     ).reverse();
-  }, [control?.picks, historyQuery]);
+  }, [archive, control?.picks, historyQuery]);
   const summary = control?.summary ?? null;
   const draftActive = summary?.status === "en_curso";
   const myTurn = Boolean(summary?.isMyTurn);
@@ -145,7 +148,7 @@ export default function Draft() {
         tone: "muted" as const,
         icon: History,
         title: "Draft cerrado · plantillas bloqueadas",
-        detail: `${summary.totalPicks} adquisición(es) registradas. Ahora solo puedes ajustar tu once en Formación.`,
+        detail: `${total} adquisición(es) registradas. Ahora solo puedes ajustar tu once en Formación.`,
       };
     }
     if (myTurn) {
@@ -164,7 +167,7 @@ export default function Draft() {
       detail:
         "El pool se actualiza al instante: si alguien ficha a un jugador, desaparece de tu lista en cuanto lo confirma.",
     };
-  }, [summary, myTurn]);
+  }, [summary, myTurn, total]);
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
@@ -241,12 +244,12 @@ export default function Draft() {
           <StatTile
             icon={ShoppingCart}
             label="Fichajes del draft"
-            value={`${summary.totalPicks}`}
+            value={`${total}`}
           />
           <StatTile
             icon={ShieldCheck}
             label="Reservadas ejecutadas"
-            value={`${summary.executedReserved}`}
+            value={`${archive?.agreements ?? summary.executedReserved}`}
           />
           <StatTile
             icon={UserX}
@@ -379,17 +382,25 @@ export default function Draft() {
         ) : (
           <>
           <div className="space-y-2 p-4">
-            <Input aria-label="Buscar en adquisiciones" placeholder="Jugador, club o presidente" value={historyQuery} onChange={event => {
+            {archive && <p className="text-sm">Altas administrativas durante el Draft y jugadores recibidos por acuerdos ejecutados de ese ciclo. Cada intercambio muestra ambos destinos.</p>}
+            <Input aria-label="Buscar en adquisiciones" placeholder={archive ? "Jugador, club u origen" : "Jugador, club o presidente"} value={historyQuery} onChange={event => {
               setHistoryQuery(event.target.value);
               setHistoryLimit(25);
             }} />
             <p role="status" className="text-sm text-muted-foreground">
-              {!control.picks.length && !historyQuery.trim() ? "Todavía no hay adquisiciones en el draft." : history.length ? `Mostrando ${Math.min(historyLimit, history.length)} de ${history.length} adquisiciones` : "Sin coincidencias. Prueba con otro nombre."}
+              {!history.length && !historyQuery.trim() ? "Todavía no hay adquisiciones en el draft." : history.length ? `Mostrando ${Math.min(historyLimit, history.length)} de ${history.length} adquisiciones` : "Sin coincidencias. Prueba con otro nombre."}
             </p>
           </div>
           <ul className="divide-y">
             {history.slice(0, historyLimit)
-              .map((pickRow) => (
+              .map((pickRow) => "source" in pickRow ? (
+                <li key={pickRow.id} className="space-y-1 break-words px-4 py-3">
+                  <p className="text-sm font-semibold">{pickRow.playerName} · {pickRow.clubName}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {pickRow.source} · {new Date(pickRow.pickedAt).toLocaleString("es-CO")}
+                  </p>
+                </li>
+              ) : (
                 <li
                   key={pickRow.id}
                   className="flex flex-wrap items-center gap-3 px-4 py-3"

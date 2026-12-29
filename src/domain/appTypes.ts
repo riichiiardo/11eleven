@@ -416,6 +416,16 @@ export type DraftAdminView = {
 };
 
 export type DraftControlView = {
+  archive?: {
+    agreements: number;
+    entries: Array<{
+      id: string;
+      playerName: string;
+      clubName: string;
+      source: string;
+      pickedAt: number;
+    }>;
+  } | null;
   summary: DraftSummaryView;
   turnOrder: DraftTurnView[];
   picks: DraftPickView[];

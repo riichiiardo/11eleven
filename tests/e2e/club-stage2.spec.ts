@@ -41,3 +41,18 @@ test("El historial vacío permite buscar y limpiar en móvil", async ({ page }) 
   await expect(page.getByText("Todavía no hay adquisiciones en el draft.", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
+
+for (const width of [375, 1440]) {
+  test("Historial recuperado sin turnos registrados a " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await mockBackend(page, { authenticated: true, archivedDraft: true });
+    await page.goto("/dashboard/draft");
+    await expect(page.getByText("Mostrando 25 de 37 adquisiciones")).toBeVisible();
+    await page.getByText("Ver más adquisiciones").click();
+    await expect(page.getByText("Mostrando 37 de 37 adquisiciones")).toBeVisible();
+    await page.getByLabel("Buscar en adquisiciones").fill("Acuerdo reservado");
+    await expect(page.getByText("Mostrando 16 de 16 adquisiciones")).toBeVisible();
+    await page.getByLabel("Buscar en adquisiciones").fill("Alta administrativa");
+    await expect(page.getByText("Mostrando 21 de 21 adquisiciones")).toBeVisible();
+  });
+}
