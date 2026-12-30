@@ -383,8 +383,9 @@ export default function Admin() {
 
             {activeTab === "draft" && (
               <div className="flex flex-col gap-5">
-                <DraftReviews />
+                <Link to="/dashboard/draft" className="text-sm font-semibold underline">Consultar sala e historial</Link>
                 <DraftPanel overview={overview} isPrincipal={isPrincipal} />
+                <DraftReviews />
               </div>
             )}
 

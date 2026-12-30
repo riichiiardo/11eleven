@@ -131,7 +131,7 @@ export function DraftPanel({ overview, isPrincipal }: { overview: AdminOverviewV
                 type="button"
                 className="min-h-11"
                 disabled={busy}
-                onClick={() => open()}
+                onClick={() => { if (window.confirm("¿Abrir el Draft? Se cierra el mercado y se procesan los acuerdos reservados.")) void open(); }}
               >
                 <PlayCircle className="size-4" aria-hidden="true" />
                 Abrir draft
@@ -166,7 +166,7 @@ export function DraftPanel({ overview, isPrincipal }: { overview: AdminOverviewV
                 variant="outline"
                 className="min-h-11"
                 disabled={busy}
-                onClick={() => skipTurn()}
+                onClick={() => { if (window.confirm(`¿Saltar el turno de ${draft.currentNickname ?? "este equipo"} en la ronda ${draft.round}?`)) void skipTurn(); }}
               >
                 <SkipForward className="size-4" aria-hidden="true" />
                 Saltar turno
@@ -178,7 +178,7 @@ export function DraftPanel({ overview, isPrincipal }: { overview: AdminOverviewV
                 variant="outline"
                 className="min-h-11 border-rose-500/40 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300"
                 disabled={busy}
-                onClick={() => close()}
+                onClick={() => { if (window.confirm("¿Cerrar el Draft y finalizar los turnos pendientes?")) void close(); }}
               >
                 <StopCircle className="size-4" aria-hidden="true" />
                 Cerrar draft
@@ -284,8 +284,8 @@ export function DraftPanel({ overview, isPrincipal }: { overview: AdminOverviewV
                 }
               />
               <p className="text-xs text-muted-foreground">
-                Con {draft.orderSize} Presidente(s) serán{" "}
-                {draft.orderSize * form.totalRounds} turnos en total.
+                Con {eligible.length} equipos, incluidos los bots, serán{" "}
+                {eligible.length * form.totalRounds} turnos en total.
               </p>
             </div>
             <div className="flex flex-col gap-1.5">

@@ -46,6 +46,9 @@ type ReviewData = {
 };
 
 export function DraftReviews() {
+  const [filter, setFilter] = useState("");
+  const matches = (...names: (string | null)[]) =>
+    names.join(" ").toLocaleLowerCase("es").includes(filter.trim().toLocaleLowerCase("es"));
   const [data, setData] = useState<ReviewData | null>(null);
   const [teams, setTeams] = useState<ReviewTeam[] | null>(null);
   const [error, setError] = useState("");
@@ -111,6 +114,9 @@ export function DraftReviews() {
       setBusy(false);
     }
   };
+  const matchingTeams = teams?.filter(team => matches(team.club, team.manager));
+  const matchingLists = data?.lists.filter(list => matches(list.club, list.president));
+
   return (
     <section
       className="space-y-4 rounded-lg border p-4"
@@ -145,6 +151,14 @@ export function DraftReviews() {
         Actualizar revisiones
       </Button>
       {!data && !error && <p>Cargando revisiones…</p>}
+      <label className="block space-y-1 text-sm font-semibold">
+        Buscar club o presidente en altas y bajas
+        <input type="search" value={filter} onChange={event => setFilter(event.target.value)}
+          className="block min-h-11 w-full rounded-lg border bg-background px-3" />
+      </label>
+      {data && <p role="status" className="text-sm">
+        {matchingTeams?.length ?? 0} equipos · {matchingLists?.length} prelistas · {matchingLists?.filter(list => list.status === "submitted").length} enviadas a revisión
+      </p>}
       <fieldset disabled={busy} className="space-y-4">
         {data?.isAdmin && (
           <fieldset className="space-y-2">
@@ -174,7 +188,7 @@ export function DraftReviews() {
             Si hay bajas o ventas registradas, puedes abrir el draft cuando al
             menos un presidente tenga todas las suyas aprobadas.
           </p>
-          {teams?.map((team) => (
+          {matchingTeams?.map((team) => (
             <details key={team.id} className="rounded-lg border p-3">
               <summary className="cursor-pointer font-semibold">
                 {team.club} · {team.players.length}{" "}
@@ -243,9 +257,8 @@ export function DraftReviews() {
           ))}
         </section>
         <h4 className="font-semibold">Altas previstas por equipo</h4>
-        {data?.lists.length === 0 && <p>No hay altas guardadas.</p>}
-        {data?.lists
-          .slice()
+        {matchingLists?.length === 0 && <p>{filter.trim() ? "Sin prelistas para esa búsqueda." : "No hay altas guardadas."}</p>}
+        {matchingLists?.slice()
           .sort((a, b) =>
             (a.club ?? a.president).localeCompare(b.club ?? b.president),
           )
