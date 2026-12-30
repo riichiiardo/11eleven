@@ -60,7 +60,7 @@ type NavItem = {
 };
 
 function navigation(state: AppStateView) {
-  const draftActive = state.draft?.status === "en_curso" || state.draft?.status === "pausado";
+
   const groups: Array<{ title: string; items: NavItem[] }> = [
     { title: "Inicio", items: [{ label: "Inicio", to: "/dashboard", icon: LayoutDashboard, end: true }] },
     { title: "Mi club", items: [
@@ -71,7 +71,7 @@ function navigation(state: AppStateView) {
     { title: "Mercado", items: [
       { label: "Explorar", to: "/dashboard/mercado", icon: ShoppingBag, end: true },
       { label: "Negociaciones", to: "/dashboard/mercado/negociaciones", icon: Handshake },
-      ...(draftActive ? [{ label: "Draft", to: "/dashboard/draft", icon: Zap }] : []),
+      { label: "Draft", to: "/dashboard/draft", icon: Zap, badge: state.draft?.isMyTurn && state.draft.status === "en_curso" ? "Tu turno" : undefined },
     ] },
     { title: "Competición", items: [
       { label: "Resultados", to: "/dashboard/competicion", icon: Swords },

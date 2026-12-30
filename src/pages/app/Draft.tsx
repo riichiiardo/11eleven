@@ -4,12 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/services/backend/api";
 import type { AppStateView, DraftPoolPlayerView } from "@/domain/appTypes";
 import {
-  GROUP_LABEL,
   POSITION_LABEL,
   formatMoney,
-  type PositionGroup,
+  type Position,
 } from "@/domain/rulesEngine";
-import { useOutletContext } from "react-router";
+import { Link, useOutletContext } from "react-router";
 import { useMutation, useQuery } from "@/services/backend/react";
 import { relativeTime } from "@/lib/errors";
 import { useNow } from "@/hooks/use-tournament";
@@ -17,7 +16,7 @@ import { useDraftActions } from "@/hooks/use-draft-actions";
 import { SectionCard, StatTile } from "@/components/eleven/SectionCard";
 import { DraftStatusPill, TurnStrip } from "@/components/eleven/DraftBits";
 import { PlayerAvatar, PositionPill } from "@/components/eleven/PlayerBits";
-import { RuleCheckList } from "@/components/eleven/RuleCheckList";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,10 +59,10 @@ import { cn } from "@/lib/utils";
  * turn — a picker with the same live checks the mutation will re-run.
  */
 export default function Draft() {
-  useOutletContext<AppStateView>();
+  const state = useOutletContext<AppStateView>();
   const now = useNow(1000);
   const control = useQuery(api.draft.control);
-  const [group, setGroup] = useState<PositionGroup | "todos">("todos");
+  const [group, setGroup] = useState<Position | "todos">("todos");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<"ovr" | "value" | "age" | "name">("ovr");
   const [target, setTarget] = useState<DraftPoolPlayerView | null>(null);
@@ -95,25 +94,42 @@ export default function Draft() {
   }, [advanceExpired, draftActive, deadline, botTurn]);
 
 
+  const turnKey = [summary?.id, summary?.round, summary?.currentPresidentId, deadline, summary?.status, summary?.totalPicks].join(":");
   const [priority,setPriority]=useState<{id:Id<"players">;name:string}|null>(null);
+  const [checkedTurn, setCheckedTurn] = useState("");
+  const [retry, setRetry] = useState(0);
   const [priorityError,setPriorityError]=useState("");
   useEffect(()=>{
     if (!myTurn || !draftActive) return;
     let active=true;
-    rpc<typeof priority>("next_prelist_pick").then(row=>{if(active){setPriority(row);setPriorityError("");}}).catch(()=>{if(active)setPriorityError("No se pudo consultar la prioridad del turno.");});
+    rpc<typeof priority>("next_prelist_pick").then(row=>{if(active){setCheckedTurn(turnKey);setPriority(row);setPriorityError("");}}).catch(()=>{if(active)setPriorityError("No se pudo consultar la prioridad del turno.");});
     return ()=>{active=false;};
-  },[draftActive,myTurn,summary?.totalPicks]);
-  const pool = useQuery(
+  },[draftActive,myTurn,turnKey,retry]);
+  const results = useQuery(
     api.draft.pool,
     draftActive
       ? {
           search: search.trim() || undefined,
-          group: group === "todos" ? undefined : group,
-          sort,
+          position: group === "todos" ? undefined : group,
           limit: 60,
         }
       : "skip",
   );
+
+  const pool = useMemo(() => results?.slice().sort((a,b) => {
+    if (sort === "name") return a.name.localeCompare(b.name, "es");
+    if (sort === "age") return a.age - b.age;
+    return b[sort] - a[sort];
+  }), [results, sort]);
+
+  const [selectedTurn, setSelectedTurn] = useState("");
+  const canPick = checkedTurn === turnKey && myTurn && draftActive && (deadline == null || deadline > now);
+  const candidate = useQuery(api.draft.pool, canPick && priority ? { search: priority.name, limit: 100 } : "skip");
+  const preferred = candidate?.find(row => row.playerId === priority?.id);
+  function review(player: DraftPoolPlayerView) {
+    setSelectedTurn(turnKey);
+    setTarget(player);
+  }
 
   const banner = useMemo(() => {
     if (!summary || summary.status === null) {
@@ -188,7 +204,22 @@ export default function Draft() {
         </p>
       </header>
 
-      {myTurn && draftActive && (priorityError ? <p role="alert">{priorityError}</p> : priority && <Button disabled={busyKey!==null} onClick={()=>pick(priority.id)}>Fichar según prelista · {priority.name}</Button>)}
+      <nav aria-label="Acciones del Draft" className="flex flex-wrap gap-3 text-sm font-semibold underline">
+        {state.president && summary?.status !== "cerrado" && <Link to="/dashboard/club#prelista">Mi prelista y reemplazos</Link>}
+        <Link to="#adquisiciones" onClick={() => document.getElementById("adquisiciones")?.scrollIntoView()}>Ver historial ({total})</Link>
+        {state.isAdmin && <Link to="/dashboard/admin?tab=draft">Administración según permisos</Link>}
+      </nav>
+      {draftActive && <p role="status" className="text-sm font-medium">
+        {botTurn ? "Turno automático. Espera la actualización." : !myTurn ? "Explora jugadores mientras esperas tu turno." :
+          deadline != null && deadline <= now ? "Tiempo agotado. Actualizando turno…" :
+          priorityError ? "Fichajes en espera hasta verificar la prelista." :
+          !canPick ? "Consultando tu prelista…" : priority ? "Debes elegir la primera alta aprobada disponible." : "Selecciona un jugador para revisar su precio."}
+      </p>}
+      {myTurn && draftActive && (priorityError ? <div role="alert">{priorityError} <Button variant="outline" onClick={() => setRetry(n => n + 1)}>Reintentar consulta</Button></div> : canPick && priority && (
+        <Button className="h-auto min-h-11 whitespace-normal" disabled={!preferred || busyKey !== null} onClick={() => preferred && review(preferred)}>
+          Revisar primera alta de la prelista · {priority.name}
+        </Button>
+      ))}
       {/* Banner: the state machine speaking in one sentence (prompt §5/§31). */}
       <div
         role="status"
@@ -286,7 +317,7 @@ export default function Draft() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Nombre del jugador…"
                   className="h-11 pl-9"
-                  disabled={!myTurn}
+
                 />
               </div>
             </div>
@@ -297,30 +328,29 @@ export default function Draft() {
               <Select
                 value={group}
                 onValueChange={(value) =>
-                  setGroup(value as PositionGroup | "todos")
+                  setGroup(value as Position | "todos")
                 }
-                disabled={!myTurn}
+
               >
                 <SelectTrigger id="draft-group" className="h-11">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="todos">Todas</SelectItem>
-                  <SelectItem value="GK">{GROUP_LABEL.GK}</SelectItem>
-                  <SelectItem value="DEF">{GROUP_LABEL.DEF}</SelectItem>
-                  <SelectItem value="MID">{GROUP_LABEL.MID}</SelectItem>
-                  <SelectItem value="FWD">{GROUP_LABEL.FWD}</SelectItem>
+                  {Object.entries(POSITION_LABEL).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>{label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="draft-sort" className="text-xs">
-                Ordenar por
+                Ordenar resultados visibles
               </Label>
               <Select
                 value={sort}
                 onValueChange={(value) => setSort(value as typeof sort)}
-                disabled={!myTurn}
+
               >
                 <SelectTrigger id="draft-sort" className="h-11">
                   <SelectValue />
@@ -350,8 +380,9 @@ export default function Draft() {
                 <li key={player.playerId}>
                   <PoolCard
                     player={player}
-                    disabled={!myTurn}
-                    onSelect={() => setTarget(player)}
+
+                    disabled={!canPick || !!priority || !!priorityError}
+                    onSelect={() => review(player)}
                   />
                 </li>
               ))}
@@ -367,6 +398,7 @@ export default function Draft() {
         </SectionCard>
       ) : null}
 
+      <div id="adquisiciones" className="scroll-mt-20">
       <SectionCard
         title="Historial de adquisiciones"
         icon={History}
@@ -443,9 +475,10 @@ export default function Draft() {
         )}
       </SectionCard>
 
+      </div>
       <PickDialog
-        player={target}
-        open={target !== null}
+        player={canPick && selectedTurn === turnKey ? target : null}
+        open={target !== null && canPick && selectedTurn === turnKey}
         onOpenChange={(open) => {
           if (!open) setTarget(null);
         }}
@@ -495,7 +528,7 @@ function PoolCard({
     <button
       type="button"
       onClick={onSelect}
-      disabled={disabled}
+      disabled={disabled || blocked}
       className={cn(
         "flex h-full w-full flex-col gap-2 rounded-xl border bg-card p-3 text-left transition-colors",
         disabled
@@ -552,13 +585,9 @@ function PickDialog({
   onConfirm: (player: DraftPoolPlayerView) => Promise<void>;
   busy: boolean;
 }) {
-  const check = useQuery(
-    api.draft.check,
-    player ? { playerId: player.playerId } : "skip",
-  );
-
-  const passed = check?.passed ?? false;
-  const canConfirm = Boolean(check) && passed && check?.isMyTurn && !busy;
+  const current = useQuery(api.draft.pool, player ? { search: player.name, limit: 100 } : "skip");
+  const check = current?.find(row => row.playerId === player?.playerId);
+  const canConfirm = !!check?.offerable && check.price === player?.price && !busy;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -594,37 +623,28 @@ function PickDialog({
               </div>
             </div>
 
-            {check === undefined ? (
+            {current === undefined ? (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                Comprobando disponibilidad y reglas…
+                Consultando disponibilidad y precio…
               </p>
-            ) : check === null ? (
+            ) : !check ? (
               <p className="text-sm text-muted-foreground">
-                La comprobación no está disponible para tu cuenta.
+                El jugador ya no aparece disponible. Vuelve a buscarlo.
               </p>
-            ) : check.unavailableReason ? (
+            ) : !check.offerable || check.price !== player.price ? (
               <div className="rounded-xl border border-rose-500/40 bg-rose-500/[0.06] p-4">
                 <p className="flex items-center gap-2 text-sm font-bold text-rose-700 dark:text-rose-300">
                   <AlertTriangle className="size-4" aria-hidden="true" />
                   Jugador no disponible
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {check.unavailableReason}
+                  {check.blockedReason ?? "La disponibilidad o el precio cambió. Revisa la lista."}
                 </p>
               </div>
             ) : (
               <>
-                {check?.isMyTurn ? null : (
-                  <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/[0.06] p-3 text-xs text-amber-800 dark:text-amber-200">
-                    <AlertTriangle
-                      className="mt-0.5 size-3.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                    No es tu turno todavía: espera a que te toque para confirmar.
-                  </p>
-                )}
-                <RuleCheckList checks={check.checks} variant="compact" />
+                <p className="text-sm">El servidor revisará el turno, la disponibilidad y el presupuesto al confirmar.</p>
                 <Separator />
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   Al confirmar, el precio se descuenta de tu presupuesto y el

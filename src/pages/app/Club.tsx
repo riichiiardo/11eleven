@@ -45,6 +45,7 @@ export default function Club({ state: directState }: { state?: AppStateView }) {
   if (!state) return <DashboardUnavailable title="Mi club" />;
 
   const club = state.club;
+
   const rules = state.rules;
   const stats = state.stats;
   if (!club || !rules || !stats)
@@ -247,7 +248,7 @@ export default function Club({ state: directState }: { state?: AppStateView }) {
           </p>
         </SectionCard>
       ) : (
-        <DraftPrelist key={`${state.tournament?.id}:${state.president?.id}`} />
+        <div id="prelista" ref={scrollToPrelist}><DraftPrelist key={`${state.tournament?.id}:${state.president?.id}`} /></div>
       )}
 
       <PlayerDialog
@@ -355,4 +356,9 @@ function ClubFormation({ squad, clubId, tournamentId, onSelect }: {
       )}
     </SectionCard>
   );
+}
+
+
+function scrollToPrelist(element: HTMLDivElement | null) {
+  if (window.location.hash === "#prelista") element?.scrollIntoView();
 }
