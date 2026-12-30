@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { CompetitionRuleSummary } from "@/components/eleven/CompetitionRuleSummary";
 import { useDashboardState } from "./use-dashboard-state";
 import { DashboardUnavailable } from "./DashboardUnavailable";
 import {
@@ -245,6 +246,7 @@ export function RulesEditor({
   universe: string;
 }) {
   const [draft, setDraft] = useState(() => configurationFor(rules));
+  const sectionNav = useRef<HTMLElement>(null);
   const [section, setSection] = useState("competitions");
   const [competitionId, setCompetitionId] = useState("");
   const currentCompetition =
@@ -347,9 +349,19 @@ export function RulesEditor({
           </Button>
         )}
       </div>
+      {!editing && (
+        <CompetitionRuleSummary rules={savedDraft} onInspect={id => {
+          setCompetitionId(id);
+          setSection("competitions");
+          sectionNav.current?.focus({preventScroll:true});
+          sectionNav.current?.scrollIntoView({block:"start"});
+        }} />
+      )}
       <nav
+        ref={sectionNav}
+        tabIndex={-1}
         aria-label="Secciones de reglas"
-        className="flex flex-wrap gap-2 rounded-xl border bg-muted/30 p-2"
+        className="flex scroll-mt-24 flex-wrap gap-2 rounded-xl border bg-muted/30 p-2"
       >
         {[
           ["competitions", "Competiciones"],
@@ -360,6 +372,7 @@ export function RulesEditor({
             key={id}
             type="button"
             variant={section === id ? "default" : "ghost"}
+            className="min-h-11 h-auto w-full whitespace-normal break-words sm:w-auto"
             aria-pressed={section === id}
             onClick={() => setSection(id)}
           >
@@ -367,7 +380,7 @@ export function RulesEditor({
           </Button>
         ))}
       </nav>
-      <fieldset className="space-y-5 disabled:opacity-80">
+      <fieldset className="min-w-0 space-y-5 disabled:opacity-80">
         {section === "squad" && (
           <fieldset
             disabled={!isAdmin || !editing || busy}
@@ -444,7 +457,7 @@ export function RulesEditor({
               <label className="flex flex-wrap items-center gap-3">
                 Competición
                 <select
-                  className="rounded-md border bg-background p-2"
+                  className="min-h-11 min-w-0 max-w-full rounded-md border bg-background p-2"
                   value={currentCompetition?.id ?? ""}
                   onChange={(e) => setCompetitionId(e.target.value)}
                 >
@@ -471,7 +484,7 @@ export function RulesEditor({
                     <fieldset
                       disabled={!isAdmin || !editing || busy}
                       key={c.id}
-                      className="rounded-xl border p-4 space-y-4"
+                      className="min-w-0 space-y-4 rounded-xl border p-3 sm:p-4"
                     >
                       <div className="flex flex-wrap gap-3">
                         <Input

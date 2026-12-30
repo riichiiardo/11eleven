@@ -44,7 +44,26 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { adminReservation?: boolean; chatDirectory?: boolean; leagueViews?: boolean; archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { ruleSummary?: boolean; adminReservation?: boolean; chatDirectory?: boolean; leagueViews?: boolean; archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
+  const range = { enabled: false, min: 0, max: 11 };
+  const leagueRules = {
+    id: competitionId, name: "Primera", kind: "league", rounds: 2, playoffTeams: 0,
+    promotions: 0, relegations: 0, promotionTarget: "", relegationTarget: "", customRules: [],
+    u20: { enabled: true, min: 2, max: 4 }, youthAgeLimit: 21,
+    nationals: { enabled: true, min: 3, max: 3 }, nationality: "España",
+  };
+  const withSummary = {
+    ...rules,
+    configuration: {
+      budget: rules.budget, squadSize: rules.squadSize, lineupLockHours: 3,
+      groups: { GK: range, DEF: range, MID: range, FWD: range }, realClub: range,
+      draft: { maxTransfers: 5, extraPlayer: true }, activeCompetitionId: competitionId,
+      competitions: [leagueRules, {
+        ...leagueRules, id: id(32), kind: "cup", name: "Copa QA",
+        u20: range, nationals: range, extraNationals: { enabled: true, min: 1, max: 2 },
+      }], customRules: [],
+    },
+  };
   const currentProfile = options.missingProfileName ? { ...profile, name: null } : profile;
   const substitute = { ...squad[0], squadPlayerId: id(299), playerId: id(399), name: "Suplente Champions QA" };
   const currentSquad = options.cataloguePositions
@@ -123,7 +142,7 @@ export async function mockBackend(page: Page, options: { adminReservation?: bool
         return json({
           user: currentProfile, needsLeague: false, needsClub: false, tournament: { ...tournament, marketOpen: !options.closedMarket }, club, clubs: options.leagueViews ? [club, {
             ...club, id: id(902), name: "Atlético QA", shortName: "ATQ", league: "Ascenso", presidentNickname: "José QA",
-          }] : [club], leagues: [], rules: options.onboarding ? { ...rules, gkMin: 1, defMin: 1, midMin: 1, fwdMin: 1, maxU21: 11 } : rules,
+          }] : [club], leagues: [], rules: options.ruleSummary ? withSummary : options.onboarding ? { ...rules, gkMin: 1, defMin: 1, midMin: 1, fwdMin: 1, maxU21: 11 } : rules,
           president: { id: id(22), nickname: profile.nickname, clubId: club.id, isAdmin: !!role },
           stats: computeSquadStats(currentSquad as never), squad: currentSquad, budget: { initial: rules.budget, committed: 0, available: rules.budget },
           market, competition, draft: null, actions: [], activity: [], availability: {},
