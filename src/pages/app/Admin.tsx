@@ -387,7 +387,7 @@ export default function Admin() {
               <div className="flex flex-col gap-5">
                 <Link to="/dashboard/draft" className="text-sm font-semibold underline">Consultar sala e historial</Link>
                 <DraftPanel overview={overview} isPrincipal={isPrincipal} />
-                <DraftReviews />
+                <DraftReviews presidentId={state.president?.id ?? null} />
               </div>
             )}
 

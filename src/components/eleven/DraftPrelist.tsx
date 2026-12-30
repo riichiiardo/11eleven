@@ -52,7 +52,7 @@ function DraftReplacements() {
   </section>;
 }
 
-export function DraftPrelist() {
+export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
   const [data, setData] = useState<PrelistData | null>(null);
   const [saved, setSaved] = useState<PrelistData | null>(null);
   const [error, setError] = useState("");
@@ -599,7 +599,7 @@ export function DraftPrelist() {
           </>
         )}
         {notice && <p role="status">{notice}</p>}
-        {data?.canReview && <DraftReviews />}
+        {data?.canReview && <DraftReviews presidentId={presidentId} />}
       </div>
     </SectionCard>
   );

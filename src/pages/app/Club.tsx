@@ -248,7 +248,7 @@ export default function Club({ state: directState }: { state?: AppStateView }) {
           </p>
         </SectionCard>
       ) : (
-        <div id="prelista" ref={scrollToPrelist}><DraftPrelist key={`${state.tournament?.id}:${state.president?.id}`} /></div>
+        <div id="prelista" ref={scrollToPrelist}><DraftPrelist presidentId={state.president?.id ?? null} key={`${state.tournament?.id}:${state.president?.id}`} /></div>
       )}
 
       <PlayerDialog

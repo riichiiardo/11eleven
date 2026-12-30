@@ -1,5 +1,3 @@
-import { useOutletContext } from "react-router";
-import type { AppStateView } from "@/domain/appTypes";
 import { useEffect, useState } from "react";
 import { rpc } from "@/infrastructure/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -47,8 +45,7 @@ type ReviewData = {
   }[];
 };
 
-export function DraftReviews() {
-  const { president } = useOutletContext<AppStateView>();
+export function DraftReviews({ presidentId }: { presidentId: string | null }) {
   const [filter, setFilter] = useState("");
   const matches = (...names: (string | null)[]) =>
     names.join(" ").toLocaleLowerCase("es").includes(filter.trim().toLocaleLowerCase("es"));
@@ -123,7 +120,7 @@ export function DraftReviews() {
     matches(list.club, list.president)
   );
   const needsAnotherReviewer = (ownerId: string) =>
-    !data?.isAdmin && president?.id === ownerId;
+    !data?.isAdmin && presidentId === ownerId;
 
   return (
     <section
