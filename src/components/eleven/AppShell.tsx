@@ -1,6 +1,8 @@
+import { searchKey } from "@/lib/club-search";
+import { Input } from "@/components/ui/input";
 import { useVerifiedSeason } from "@/pages/app/use-dashboard-state";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import type { AppStateView } from "@/domain/appTypes";
@@ -37,6 +39,8 @@ import {
   Shield,
   Shirt,
   ShoppingBag,
+  Search,
+  X,
   Swords,
   Trophy,
   Tv,
@@ -198,50 +202,177 @@ function UserMenu({
   );
 }
 
-function MoreSheet({ state }: { state: AppStateView }) {
+const terms: Record<string, string> = {
+  "/dashboard/club": "mi club resumen táctica convocatoria",
+  "/dashboard/club/plantilla": "jugadores reservas banca once",
+  "/dashboard/formacion": "alineación táctica titulares esquema",
+  "/dashboard/mercado": "fichajes agentes libres pool",
+  "/dashboard/mercado/negociaciones":
+    "ofertas traspasos acuerdos recibidas enviadas",
+  "/dashboard/competicion": "clasificación jornadas estadísticas partidos",
+  "/dashboard/transmision": "vídeos grabaciones directo",
+  "/dashboard/equipos": "clubes comparar",
+  "/dashboard/reglas": "reglamento normas",
+  "/dashboard/chat": "mensajes bandeja",
+};
+
+function MoreSheet({
+  state,
+  desktop = false,
+}: {
+  state: AppStateView;
+  desktop?: boolean;
+}) {
   const [open, setOpen] = useState(false);
-  const items = navigation(state).flatMap((group) => group.items);
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const groups = navigation(state);
+  const access: NavItem[] = [
+    { label: "Mi perfil", to: "/dashboard/perfil", icon: User },
+  ];
+  if (state.isAdmin)
+    access.push({
+      label: "Administración",
+      to: "/dashboard/admin",
+      icon: Gauge,
+    });
+  const words = searchKey(query).split(/\s+/);
+  const matches = [...groups, { title: "Cuenta", items: access }]
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        const index = searchKey(
+          [group.title, item.label, terms[item.to]].join(" "),
+        );
+        return words.every((word) => index.includes(word));
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+  const count = matches.reduce((sum, group) => sum + group.items.length, 0);
+  function toggle(next: boolean) {
+    setOpen(next);
+    if (!next) setQuery("");
+  }
+  const navigate = useNavigate();
+  const first = matches[0]?.items[0];
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={toggle}>
       <SheetTrigger asChild>
-        <button
-          type="button"
-          className="flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold text-muted-foreground"
-        >
-          <Menu className="size-5" aria-hidden="true" />
-          Más
-        </button>
+        {desktop ? (
+          <button
+            type="button"
+            className="mt-4 flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-3 text-sm font-semibold text-white hover:bg-white/20"
+          >
+            <Search className="size-4" aria-hidden="true" /> Buscar sección
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold text-muted-foreground"
+          >
+            <Menu className="size-5" aria-hidden="true" /> Más
+          </button>
+        )}
       </SheetTrigger>
-      <SheetContent side="bottom" className="pb-8">
-        <SheetHeader>
-          <SheetTitle className="display text-sm">Navegación</SheetTitle>
-          <SheetDescription>
+      <SheetContent
+        side={desktop ? "right" : "bottom"}
+        className={cn(
+          "flex min-w-0 flex-col gap-0 overflow-hidden",
+          desktop ? "w-full sm:max-w-md" : "max-h-[88dvh] rounded-t-2xl",
+        )}
+      >
+        <SheetHeader className="shrink-0 gap-1 border-b p-4">
+          <SheetTitle className="display text-base">Navegación</SheetTitle>
+          <SheetDescription className="truncate pr-6">
             {state.president?.clubName ?? state.tournament?.name ?? "Torneo"} ·{" "}
             {state.tournament?.season}
           </SheetDescription>
-        </SheetHeader>
-        <nav className="flex flex-col gap-1 px-4">
-          {items.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                cn(
-                  "flex min-h-12 items-center gap-3 rounded-lg border px-3 text-sm font-semibold",
-                  isActive ? "border-primary bg-primary/5 text-primary" : "border-border",
-                )
-              }
-            >
-              <item.icon className="size-4" aria-hidden="true" />
-              {item.label}
-            </NavLink>
-          ))}
-          <div className="mt-2 border-t pt-3">
-            <UserMenu state={state} />
+          <div className="relative mt-2">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-3.5 size-4 text-muted-foreground"
+            />
+            <Input
+              ref={inputRef}
+              type="search"
+              aria-label="Buscar sección"
+              placeholder="Buscar sección o tarea"
+              className="min-h-11 pl-9 pr-11 text-base [&::-webkit-search-cancel-button]:hidden"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  !event.nativeEvent.isComposing &&
+                  first &&
+                  count === 1
+                ) {
+                  event.preventDefault();
+                  toggle(false);
+                  navigate(first.to);
+                }
+              }}
+            />
+            {query && (
+              <button
+                type="button"
+                className="absolute right-0 top-0 grid size-11 place-items-center"
+                aria-label="Limpiar búsqueda de secciones"
+                onClick={() => {
+                  setQuery("");
+                  inputRef.current?.focus();
+                }}
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
+          <p role="status" className="mt-1 text-sm text-muted-foreground">
+            {count
+              ? count === 1
+                ? "1 sección"
+                : `${count} secciones`
+              : "Sin coincidencias. Prueba con otro término."}
+          </p>
+        </SheetHeader>
+        <nav
+          aria-label="Accesos por sección"
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        >
+          {matches.map((group) => (
+            <section key={group.title} className="space-y-1.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {group.title}
+              </h3>
+              <div className="grid grid-cols-2 gap-2">
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    onClick={() => toggle(false)}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex min-h-12 min-w-0 items-center gap-2 rounded-lg border px-2 py-2 text-sm font-semibold hover:bg-accent",
+                        isActive
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "bg-card",
+                      )
+                    }
+                  >
+                    <item.icon className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 break-words">{item.label}</span>
+                  </NavLink>
+                ))}
+              </div>
+            </section>
+          ))}
+          {!desktop && !query && (
+            <div className="border-t pt-3">
+              <UserMenu state={state} />
+            </div>
+          )}
         </nav>
       </SheetContent>
     </Sheet>
@@ -295,7 +426,8 @@ export function AppShell({
           </div>
         ) : null}
 
-        <nav className="scroll-thin mt-5 flex-1 overflow-y-auto pr-1">
+        <MoreSheet state={state} desktop />
+        <nav className="scroll-thin mt-5 min-h-0 flex-1 overflow-y-auto pr-1">
           {navigation(state).map((group) => {
             const items = group.items;
             return (

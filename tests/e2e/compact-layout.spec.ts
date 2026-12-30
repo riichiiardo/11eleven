@@ -14,7 +14,7 @@ for (const width of [375, 1440]) {
       await expect(selector).toHaveValue(competitionId);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
-    await expect(page.locator("[data-slot]").first()).toBeInViewport();
+    await expect(page.locator("main button[data-slot]").first()).toBeInViewport();
     await page.getByText(/Código e instrucciones · Primera/).click();
     await expect(page.locator("#fc-tactics-code")).toBeVisible();
     await page.goto("/dashboard/mercado");
