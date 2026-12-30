@@ -45,7 +45,7 @@ type ReviewData = {
   }[];
 };
 
-export function DraftReviews() {
+export function DraftReviews({ presidentId }: { presidentId: string | null }) {
   const [filter, setFilter] = useState("");
   const matches = (...names: (string | null)[]) =>
     names.join(" ").toLocaleLowerCase("es").includes(filter.trim().toLocaleLowerCase("es"));
@@ -115,7 +115,12 @@ export function DraftReviews() {
     }
   };
   const matchingTeams = teams?.filter(team => matches(team.club, team.manager));
-  const matchingLists = data?.lists.filter(list => matches(list.club, list.president));
+  const matchingLists = data?.lists.filter(list =>
+    (list.status === "submitted" || list.status === "reviewed") &&
+    matches(list.club, list.president)
+  );
+  const needsAnotherReviewer = (ownerId: string) =>
+    !data?.isAdmin && presidentId === ownerId;
 
   return (
     <section
@@ -125,6 +130,7 @@ export function DraftReviews() {
       <Button
         type="button"
         variant="outline"
+        className="h-auto min-h-11 max-w-full whitespace-normal text-center"
         disabled={busy}
         onClick={() =>
           void act(async () => {
@@ -234,6 +240,10 @@ export function DraftReviews() {
                           Cancelar
                         </Button>
                       </div>
+                    ) : needsAnotherReviewer(player.presidentId) ? (
+                      <p className="text-sm text-muted-foreground">
+                        Otro revisor debe aprobar esta baja de tu equipo.
+                      </p>
                     ) : (
                       <Button
                         disabled={!player.destination && player.pending}
@@ -257,7 +267,7 @@ export function DraftReviews() {
           ))}
         </section>
         <h4 className="font-semibold">Altas previstas por equipo</h4>
-        {matchingLists?.length === 0 && <p>{filter.trim() ? "Sin prelistas para esa búsqueda." : "No hay altas guardadas."}</p>}
+        {matchingLists?.length === 0 && <p>{filter.trim() ? "Sin prelistas para esa búsqueda." : "No hay prelistas enviadas."}</p>}
         {matchingLists?.slice()
           .sort((a, b) =>
             (a.club ?? a.president).localeCompare(b.club ?? b.president),
@@ -272,11 +282,7 @@ export function DraftReviews() {
                 {list.entries.length === 1 ? "alta" : "altas"} ·{" "}
                 {list.president}
                 {" · "}
-                {list.status === "draft"
-                  ? "Borrador"
-                  : list.status === "reviewed"
-                    ? "Revisada"
-                    : "En revisión"}
+                {list.status === "reviewed" ? "Revisada" : "En revisión"}
               </summary>
               {list.entries.map((entry) => {
                 const noteKey = `${list.presidentId}:${entry.id}`;
@@ -315,7 +321,9 @@ export function DraftReviews() {
                         Ficha en SoFIFA
                       </a>
                     )}
-                    {entry.reviewStatus === "pending" ? (
+                    {entry.reviewStatus === "pending" && list.status !== "submitted" ? (
+                      <p>Esta revisión ha finalizado.</p>
+                    ) : entry.reviewStatus === "pending" ? (
                       <>
                         <Input
                           aria-label={`Motivo de revisión de ${entry.name ?? entry.id}`}
@@ -332,14 +340,20 @@ export function DraftReviews() {
                             selección para que se corrija.
                           </p>
                         )}
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            disabled={entry.available === false}
-                            onClick={() => void decide(true)}
-                          >
-                            Aprobar
-                          </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {needsAnotherReviewer(list.presidentId) ? (
+                            <p className="text-sm text-muted-foreground">
+                              Otro revisor debe aprobar esta alta de tu equipo.
+                            </p>
+                          ) : (
+                            <Button
+                              type="button"
+                              disabled={entry.available === false}
+                              onClick={() => void decide(true)}
+                            >
+                              Aprobar
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="outline"

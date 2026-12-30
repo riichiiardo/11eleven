@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { draftStatus?: string; ruleSummary?: boolean; adminReservation?: boolean; chatDirectory?: boolean; leagueViews?: boolean; archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { draftAccess?: boolean; draftStatus?: string; ruleSummary?: boolean; adminReservation?: boolean; chatDirectory?: boolean; leagueViews?: boolean; archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
   const range = { enabled: false, min: 0, max: 11 };
   const leagueRules = {
     id: competitionId, name: "Primera", kind: "league", rounds: 2, playoffTeams: 0,
@@ -237,7 +237,7 @@ export async function mockBackend(page: Page, options: { draftStatus?: string; r
               : successionPresidents
             : [],
           admins: [{ id: id(50), userId: user.id, role,
-            permissions: role === "coAdmin" ? ["calendario", ...(options.teamAccess ? ["equipos"] : [])] : [] }],
+            permissions: role === "coAdmin" ? ["calendario", ...(options.draftAccess ? ["draft"] : []), ...(options.teamAccess ? ["equipos"] : [])] : [] }],
           market: { open: true, reserved: options.adminReservation && !reversed ? [deal] : [] }, draft: options.draftStatus ? { ...draft, status: options.draftStatus } : draft, competition,
           activity: [{ id: id(54), action: "oferta.ejecutada", entity: "offers", actorName: profile.nickname,
             detail: `Acuerdo ${id(55)} por 52580000 €.`, createdAt: Date.UTC(2026, 0, 1) }],
