@@ -1,3 +1,4 @@
+import { draftHeader } from "@/domain/draftEngine";
 import { visibleAdminAreas } from "./admin/navigation";
 import { lazy, Suspense } from "react";
 import type { AppStateView } from "@/domain/appTypes";
@@ -198,7 +199,8 @@ export default function Admin() {
     (can("configuracion") ? "torneo" : tabs[0]?.id);
   const activeArea = areas.find((area) => area.tabs.some((tab) => tab.id === activeTab));
   const activeLabel = tabs.find((tab) => tab.id === activeTab)?.label;
-  const phase = phaseIndex(overview.tournament.status);
+  const draftMeta = draftHeader(overview.tournament.status, overview.draft.status);
+  const phase = phaseIndex(draftMeta && overview.draft.status === "cerrado" ? "draft_cerrado" : overview.tournament.status);
   const recommendation = phase === null ? null : PHASES[phase];
 
   function paramsForTab(tab: string) {
@@ -238,7 +240,7 @@ export default function Admin() {
 
       <section className="card-soft space-y-3 p-4">
         <p className="font-semibold">
-          Fase actual · {overview.tournament.statusLabel}
+          Fase actual · {draftMeta?.label ?? overview.tournament.statusLabel}
         </p>
         <ol
           aria-label="Fases de la temporada"
