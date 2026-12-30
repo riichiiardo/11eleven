@@ -1,3 +1,4 @@
+import { ClubMatchList } from "@/components/eleven/ClubMatchList";
 import { useCompetitionChoice } from "@/hooks/use-competition-choice";
 import { SquadTactics } from "@/components/eleven/SquadTactics";
 import { useClubFormations } from "@/hooks/use-club-formations";
@@ -142,7 +143,7 @@ export default function Club({ state: directState }: { state?: AppStateView }) {
       </section>
 
       <div className="grid gap-5 xl:grid-cols-3">
-        <ClubFormation key={club.id} squad={state.squad} clubId={club.id} tournamentId={state.tournament?.id} />
+        <ClubFormation onSelect={setSelected} key={club.id} squad={state.squad} clubId={club.id} tournamentId={state.tournament?.id} />
 
         <div className="flex flex-col gap-5">
           <SectionCard title="Distribución por posición" icon={Users}>
@@ -263,7 +264,8 @@ export default function Club({ state: directState }: { state?: AppStateView }) {
   );
 }
 
-function ClubFormation({ squad, clubId, tournamentId }: {
+function ClubFormation({ squad, clubId, tournamentId, onSelect }: {
+  onSelect: (player: SquadPlayerView) => void;
   squad: AppStateView["squad"];
   clubId: string;
   tournamentId?: string;
@@ -271,6 +273,7 @@ function ClubFormation({ squad, clubId, tournamentId }: {
   const navigate = useNavigate();
   const { options, error, retry } = useClubFormations(clubId, tournamentId);
   const [competition, setSelected] = useCompetitionChoice(options, clubId, tournamentId);
+  const [list, setList] = useState(false);
   const lineup = competition?.lineup;
   const editUrl = competition
     ? `/dashboard/formacion?competicion=${encodeURIComponent(competition.id)}`
@@ -300,10 +303,10 @@ function ClubFormation({ squad, clubId, tournamentId }: {
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
-            <label className="grid gap-1">
+            <label className="grid min-w-0 w-full gap-1 sm:w-auto">
               Competición
               <select
-                className="rounded-md border bg-background p-2"
+                className="min-h-11 min-w-0 rounded-md border bg-background p-2"
                 value={competition.id}
                 onChange={(event) => setSelected(event.target.value)}
               >
@@ -314,7 +317,7 @@ function ClubFormation({ squad, clubId, tournamentId }: {
                 ))}
               </select>
             </label>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="min-h-11">
               <Link to={editUrl}>Editar táctica</Link>
             </Button>
           </div>
@@ -326,6 +329,14 @@ function ClubFormation({ squad, clubId, tournamentId }: {
           />
           {lineup &&
           Object.prototype.hasOwnProperty.call(FORMATIONS, lineup.formation) ? (
+            <>
+              <div role="group" aria-label="Vista de la convocatoria" className="grid grid-cols-2 gap-2 rounded-lg border bg-muted/30 p-1">
+                <Button type="button" aria-pressed={!list} variant={list ? "ghost" : "default"} className="min-h-11" onClick={() => setList(false)}>Campo</Button>
+                <Button type="button" aria-pressed={list} variant={list ? "default" : "ghost"} className="min-h-11" onClick={() => setList(true)}>Lista por rol</Button>
+              </div>
+              {list ? (
+                <ClubMatchList key={competition.id} squad={squad} lineup={lineup} bench={competition.bench ?? []} onSelect={onSelect} />
+              ) : (
             <PitchView
               formation={lineup.formation}
               lineup={lineup}
@@ -333,6 +344,8 @@ function ClubFormation({ squad, clubId, tournamentId }: {
               onSlotClick={() => navigate(editUrl)}
               caption="Cada posición muestra el OVR del titular. La C identifica al capitán."
             />
+              )}
+            </>
           ) : (
             <p className="text-sm text-muted-foreground">
               Aún no hay una formación guardada para {competition.name}.
