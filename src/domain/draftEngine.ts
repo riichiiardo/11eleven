@@ -85,3 +85,11 @@ export function turnSecondsLeft(deadline: number | null, now: number): number | 
 export function draftAcceptsPicks(status: DraftStatus): boolean {
   return status === "en_curso";
 }
+
+/** Only draft phases can be overridden by the turn state of this tournament. */
+export function draftHeader(phase: string, status: DraftStatus | null | undefined) {
+  if (!["draft_abierto", "draft_en_curso", "draft_cerrado"].includes(phase)) return null;
+  const meta = status && DRAFT_STATUS_META[status];
+  if (!meta) return { label: "Draft sin preparar", tone: "progress" as const, className: DRAFT_STATUS_META.borrador.className };
+  return { ...meta, label: `Draft ${meta.label.toLocaleLowerCase("es")}` };
+}

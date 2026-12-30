@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { cn } from "@/lib/utils";
 import type { AppStateView } from "@/domain/appTypes";
+import { draftHeader } from "@/domain/draftEngine";
 import { TOURNAMENT_STATUS_META } from "@/domain/rulesEngine";
 import { useAuth } from "@/hooks/use-auth";
 import { BrandLockup, ElevenMark } from "./Brand";
@@ -391,7 +392,8 @@ export function AppShell({
   const verifiedSeason = useVerifiedSeason();
   if (!state) return <AppLoading />;
   const tournament = state.tournament;
-  const statusMeta = tournament ? TOURNAMENT_STATUS_META[tournament.status] : null;
+  const draftMeta = tournament ? draftHeader(tournament.status, state.draft?.status) : null;
+  const statusMeta = draftMeta ?? (tournament ? TOURNAMENT_STATUS_META[tournament.status] : null);
   const lockAt = state.nextEvent?.lockAt ?? null;
 
   return (
@@ -460,7 +462,7 @@ export function AppShell({
                   {state.club?.name ?? "11Eleven"}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {state.president?.nickname ?? state.user.nickname}
+                  {draftMeta?.label ?? state.president?.nickname ?? state.user.nickname}
                 </p>
               </div>
             </div>
