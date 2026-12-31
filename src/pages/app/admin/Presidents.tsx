@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useDirectory } from "./use-directory";
 import { DirectoryFilters, directoryTable } from "./DirectoryFilters";
 import { PresidentAccountDialog } from "@/components/eleven/admin/PresidentAccountDialog";
@@ -137,7 +138,7 @@ export function PresidentsPanel({
                     </p>
                   </TableCell>
                   <TableCell data-label="Club" className="max-md:col-span-2 text-sm">
-                    {president.clubName ?? "Pendiente de elegir equipo"}
+                    {president.clubName ? <ClubName name={president.clubName} /> : "Pendiente de elegir equipo"}
                   </TableCell>
                   <TableCell data-label="Plantilla" className="num text-center">
                     {president.squadSize}

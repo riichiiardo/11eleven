@@ -1,3 +1,5 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Crest } from "@/components/eleven/Crest";
 import { useState } from "react";
 import { searchKey } from "@/lib/club-search";
 import { Input } from "@/components/ui/input";
@@ -78,19 +80,23 @@ function ChatInboxPage({ tournamentId }: { tournamentId: string }) {
           ? (inbox?.contacts.find((c) => c.id === selected.targetId)?.name ??
             "Conversación privada")
           : "Sala general");
-  const roomLink = (s: ChatSelection, label: string, unread = 0) => (
-    <Link
-      to={chatUrl(s)}
-      className="flex min-h-11 items-center justify-between gap-2 rounded-lg border bg-card p-3 text-sm font-medium hover:bg-accent"
-    >
-      <span className="min-w-0 break-words">{label}</span>
-      {unread > 0 && (
-        <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
-          {unread} sin leer
-        </span>
-      )}
-    </Link>
-  );
+  const roomLink = (s: ChatSelection, label: string, unread = 0) => {
+    const club = s.kind === "direct" ? contacts.find(person => person.id === s.targetId)?.club : null;
+    return (
+      <Link
+        to={chatUrl(s)}
+        className="flex min-h-11 items-center justify-between gap-2 rounded-lg border bg-card p-3 text-sm font-medium hover:bg-accent"
+      >
+        {club && <Crest name={club} size="sm" decorative />}
+        <span className="min-w-0 flex-1 break-words">{label}</span>
+        {unread > 0 && (
+          <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
+            {unread} sin leer
+          </span>
+        )}
+      </Link>
+    );
+  };
   return (
     <div className="space-y-4">
       <header>
@@ -213,25 +219,25 @@ function ChatInboxPage({ tournamentId }: { tournamentId: string }) {
             <label htmlFor="chat-contact" className="block text-sm">
               Club y presidente
             </label>
-            <select
-              id="chat-contact"
-              className="min-h-11 w-full min-w-0 rounded-lg border bg-background px-2 text-sm"
+            <Select
               value=""
               disabled={!matchingContacts.length}
-              onChange={(event) => {
-                if (event.target.value)
-                  navigate(
-                    chatUrl({ kind: "direct", targetId: event.target.value }),
-                  );
-              }}
+              onValueChange={targetId => navigate(chatUrl({ kind: "direct", targetId }))}
             >
-              <option value="">Seleccionar presidente</option>
-              {matchingContacts.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.club} · {person.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="chat-contact" className="min-h-11 w-full min-w-0">
+                <SelectValue placeholder="Seleccionar presidente" />
+              </SelectTrigger>
+              <SelectContent>
+                {matchingContacts.map(person => (
+                  <SelectItem key={person.id} value={person.id}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      {person.club && <Crest name={person.club} size="sm" decorative />}
+                      <span className="min-w-0 break-words">{person.club} · {person.name}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <p className="text-xs text-muted-foreground">
               {matchingContacts.length} de {contacts.length} contactos · Usa el
               buscador de la bandeja para filtrar por club o presidente.

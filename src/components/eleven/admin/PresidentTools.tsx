@@ -1,4 +1,4 @@
-import { Crest } from "@/components/eleven/Crest";
+import { Crest, ClubName } from "@/components/eleven/Crest";
 import { useEffect, useState } from "react";
 import { rpc } from "@/infrastructure/supabase/client";
 import { api } from "@/services/backend/api";
@@ -224,7 +224,7 @@ export function ChangeClubDialog({
 
             <div className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
               <p>
-                Actual: <strong className="text-foreground">{president.clubName}</strong> ·{" "}
+                Actual: <strong className="text-foreground"><ClubName name={president.clubName} /></strong> ·{" "}
                 {president.squadSize} jugador(es) en plantilla ·{" "}
                 {formatMoney(president.budget)} de presupuesto.
               </p>

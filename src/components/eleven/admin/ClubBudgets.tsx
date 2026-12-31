@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useEffect, useState } from "react";
 import { rpc } from "@/infrastructure/supabase/client";
 import { Input } from "@/components/ui/input";
@@ -25,7 +26,7 @@ function ClubBudgetRow({
   return (
     <div className="rounded-lg border p-3 space-y-3">
       <div>
-        <h3 className="font-semibold">{club.name}</h3>
+        <h3 className="font-semibold"><ClubName name={club.name} /></h3>
         <p className="text-sm">
           Inicial vigente: {formatMoney(club.initial)} ·{" "}
           {club.assigned ? "Con presidente" : "Sin presidente"}

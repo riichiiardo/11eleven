@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import type { MarketPlayerView } from "@/domain/appTypes";
 import { formatMoney } from "@/domain/rulesEngine";
 import {
@@ -99,7 +100,7 @@ export function MarketPlayerCard({
         )}
         {player.ownerClubName ? (
           <span className="max-w-full break-words text-xs text-muted-foreground">
-            {player.ownerClubName}
+            <ClubName name={player.ownerClubName} />
             {player.ownerNickname ? ` · ${player.ownerNickname}` : ""}
           </span>
         ) : null}

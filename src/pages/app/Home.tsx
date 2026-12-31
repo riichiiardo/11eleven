@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { CalendarClock, ClipboardList, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Crest } from "@/components/eleven/Crest";
+import { Crest, ClubName } from "@/components/eleven/Crest";
 import { Countdown, SectionCard } from "@/components/eleven/SectionCard";
 import { MatchCard } from "@/components/eleven/MatchBits";
 import type { AppStateView, MarketOverviewView, MyAction } from "@/domain/appTypes";
@@ -167,7 +167,7 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
               </div>
             </div>
           ) : latest ? (
-            <p className="text-lg font-semibold">{latest.home} <span className="num">{latest.homeGoals}–{latest.awayGoals}</span> {latest.away}</p>
+            <p className="text-lg font-semibold"><ClubName name={latest.home} /> <span className="num">{latest.homeGoals}–{latest.awayGoals}</span> <ClubName name={latest.away} /></p>
           ) : previousFixture ? (
             <MatchCard fixture={previousFixture} highlightClubId={club.id} />
           ) : (
@@ -220,7 +220,7 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
           <p className="text-sm text-muted-foreground">Aún no hay una posición de tu club disponible.</p>
         )}
         {rivalName && latest && (
-          <p className="mt-2 text-sm text-muted-foreground">Último resultado · {latest.home} {latest.homeGoals}–{latest.awayGoals} {latest.away}</p>
+          <p className="mt-2 text-sm text-muted-foreground">Último resultado · <ClubName name={latest.home} /> {latest.homeGoals}–{latest.awayGoals} <ClubName name={latest.away} /></p>
         )}
         {rivalName && !latest && previousFixture && (
           <div className="mt-2"><MatchCard fixture={previousFixture} highlightClubId={club.id} /></div>

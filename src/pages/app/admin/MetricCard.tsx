@@ -4,7 +4,7 @@ export function MetricCard({
   hint,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   hint?: string;
 }) {
   return (

@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useState } from "react";
 import type { MarketPlayerView } from "@/domain/appTypes";
 import { bidMoney, type DepartureBid } from "@/hooks/use-departure-bids";
@@ -63,7 +64,7 @@ export function DepartureBidDialog({
         <DialogHeader>
           <DialogTitle>Pujar por {player.name}</DialogTitle>
           <DialogDescription>
-            Destinatario: {player.ownerClubName}. La oferta más alta no gana
+            Destinatario: {player.ownerClubName && <ClubName name={player.ownerClubName} />}. La oferta más alta no gana
             automáticamente: el propietario decide cuándo y con quién cerrar el
             acuerdo.
           </DialogDescription>

@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useRef, useState } from "react";
 import { Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -88,12 +89,12 @@ export function ReverseReservation({
         </AlertDialogHeader>
         <dl className="space-y-2 break-words rounded-lg border bg-muted/30 p-3 text-sm">
           <div>
-            <dt className="font-semibold">Destino · {offer.bidderClubName}</dt>
+            <dt className="font-semibold">Destino · <ClubName name={offer.bidderClubName} /></dt>
             <dd>{incoming || "Sin ficha disponible"}</dd>
           </div>
           <div>
             <dt className="font-semibold">
-              Origen · {offer.sellerClubName ?? "Sin club"}
+              Origen · {offer.sellerClubName ? <ClubName name={offer.sellerClubName} /> : "Sin club"}
             </dt>
             <dd>
               {outgoing

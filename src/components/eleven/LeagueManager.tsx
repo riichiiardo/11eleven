@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useState } from "react";
 import { api } from "@/services/backend/api";
 import type { Id } from "@/domain/ids";
@@ -141,7 +142,7 @@ export function LeagueManagerDialog({
                     <p className="truncate text-xs text-muted-foreground">
                       {league.season} · {league.memberCount} miembro(s) ·{" "}
                       {league.myClubName
-                        ? `Presides ${league.myClubName}`
+                        ? <>Presides <ClubName name={league.myClubName} /></>
                         : "Sin equipo todavía"}
                     </p>
                   </div>

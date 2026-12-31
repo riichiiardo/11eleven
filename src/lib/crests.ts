@@ -7,13 +7,18 @@
  *
  * Regenerar: `python3 scripts/sync-crests.py fetch`
  *
- * El mapa se resuelve por el nombre del club del snapshot; cualquier club que
- * no aparezca (p. ej. una liga creada a mano) cae gracefully al escudo de
- * iniciales del componente `Crest`.
+ * El catálogo del torneo y estas copias locales se combinan en Crest.
  */
 import teamCrests from "./team-crests.json";
 
 export const CRESTS: Record<string, string> = {
+  // Copias de las miniaturas de team_catalog para vistas que solo reciben el nombre.
+  "1. FSV Mainz 05": "crests/mainz-05.png",
+  "1. FC Heidenheim 1846": "crests/heidenheim-1846.png",
+  "Bayern München": "crests/bayern-munchen.png",
+  "FC Andorra": "crests/fc-andorra.png",
+  "Leeds United": "crests/leeds-united.png",
+  "Real Madrid": "crests/real-madrid.png",
   "AC Milan": "crests/ac-milan.png",
   "ACF Fiorentina": "crests/acf-fiorentina.png",
   "AFC Ajax": "crests/afc-ajax.png",
@@ -136,6 +141,21 @@ export const CRESTS: Record<string, string> = {
 
 // Explicit aliases from the broadcast archive; never fuzzy-match different clubs.
 const CREST_ALIASES: Record<string, string> = {
+  "FC Heidenheim": "1. FC Heidenheim 1846",
+  "Heidenheim": "1. FC Heidenheim 1846",
+  "FSV Mainz 05": "1. FSV Mainz 05",
+  "Mainz 05": "1. FSV Mainz 05",
+  "FC Bayern München": "Bayern München",
+  "Bayern Munich": "Bayern München",
+  "FC Bayern Munich": "Bayern München",
+  "Manchester United Football Club": "Manchester United",
+  "Leeds United Football Club": "Leeds United",
+  "Real Madrid Club de Fútbol": "Real Madrid CF",
+  "Paris Saint-Germain FC": "Paris Saint-Germain",
+  "Chelsea": "Chelsea FC",
+  "Barcelona": "FC Barcelona",
+  "Arsenal": "Arsenal FC",
+  "Liverpool": "Liverpool FC",
   Palermo: "Palermo FC",
   Parma: "Parma Calcio 1913",
   "Parma Calcio": "Parma Calcio 1913",
@@ -149,6 +169,7 @@ const normalize = (value: string) =>
   value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[‐‑–—-]/g, " ")
     .trim()
     .replace(/\s+/g, " ")
     .toLowerCase();
@@ -156,7 +177,8 @@ const crestPaths = new Map(
   Object.entries(CRESTS).map(([name, path]) => [normalize(name), path]),
 );
 for (const [alias, canonical] of Object.entries(CREST_ALIASES)) {
-  crestPaths.set(normalize(alias), CRESTS[canonical]);
+  const path = CRESTS[canonical];
+  if (path) crestPaths.set(normalize(alias), path);
 }
 
 /** Local assets, with Vite's base for both development and GitHub Pages. */

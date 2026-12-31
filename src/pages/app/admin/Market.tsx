@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { ReverseReservation } from "@/components/eleven/admin/ReverseReservation";
 import type { AdminOverviewView } from "@/domain/appTypes";
 import { formatMoney } from "@/domain/rulesEngine";
@@ -126,8 +127,8 @@ export function MarketPanel({ overview, isPrincipal }: { overview: AdminOverview
               >
                 <OfferStatusPill status={offer.status} />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                  {offer.bidderClubName} →{" "}
-                  {offer.sellerClubName ?? "Agente libre"}
+                  <ClubName name={offer.bidderClubName} /> →{" "}
+                  {offer.sellerClubName ? <ClubName name={offer.sellerClubName} /> : "Agente libre"}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
                   {offer.requested.map((player) => player.name).join(", ") ||

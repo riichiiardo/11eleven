@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { rpc } from "@/infrastructure/supabase/client";
 import type { Id } from "@/domain/ids";
 import { useEffect, useMemo, useState } from "react";
@@ -427,7 +428,7 @@ export default function Draft() {
             {history.slice(0, historyLimit)
               .map((pickRow) => "source" in pickRow ? (
                 <li key={pickRow.id} className="space-y-1 break-words px-4 py-3">
-                  <p className="text-sm font-semibold">{pickRow.playerName} · {pickRow.clubName}</p>
+                  <p className="text-sm font-semibold">{pickRow.playerName} · <ClubName name={pickRow.clubName} /></p>
                   <p className="text-xs text-muted-foreground">
                     {pickRow.source} · {new Date(pickRow.pickedAt).toLocaleString("es-CO")}
                   </p>
@@ -456,7 +457,7 @@ export default function Draft() {
                     </p>
                     <p className="break-words text-xs text-muted-foreground">
                       Ronda {pickRow.round} · {pickRow.nickname} (
-                      {pickRow.clubName}) · {relativeTime(pickRow.pickedAt, now)}
+                      <ClubName name={pickRow.clubName} />) · {relativeTime(pickRow.pickedAt, now)}
                       {pickRow.mode === "reserva"
                         ? " · acuerdo reservado del mercado"
                         : ""}

@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useState } from "react";
 import { searchKey } from "@/lib/club-search";
 import { Input } from "@/components/ui/input";
@@ -230,7 +231,7 @@ export default function PlayerStatus({
                   {player.availability === "vendido" ? (
                     <p className="text-xs font-semibold text-sky-700">
                       Vendido a{" "}
-                      {player.soldToClubName ?? "equipo por consultar"} ·{" "}
+                      {player.soldToClubName ? <ClubName name={player.soldToClubName} /> : "equipo por consultar"} ·{" "}
                       <button
                         type="button"
                         className="underline"

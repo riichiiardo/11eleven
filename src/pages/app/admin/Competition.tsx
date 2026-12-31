@@ -1,3 +1,4 @@
+import { Crest, ClubName } from "@/components/eleven/Crest";
 import { useVerifiedSeason } from "../use-dashboard-state";
 import { useState } from "react";
 import type { AdminOverviewView } from "@/domain/appTypes";
@@ -63,7 +64,7 @@ export function CompetitionPanel({
           />
           <MetricCard
             label="Líder"
-            value={verifiedSeason.leader?.team ?? "—"}
+            value={verifiedSeason.leader ? <ClubName name={verifiedSeason.leader.team} /> : "—"}
             hint={
               verifiedSeason.leader
                 ? `${verifiedSeason.leader.points} pts`
@@ -91,7 +92,12 @@ export function CompetitionPanel({
           />
           <MetricCard
             label="Líder"
-            value={leader ? leader.clubShortName : "—"}
+            value={leader ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Crest name={leader.clubName} size="xs" />
+                {leader.clubShortName}
+              </span>
+            ) : "—"}
             hint={
               leader
                 ? `${leader.points} pts · ${leader.won}V ${leader.drawn}E ${leader.lost}D`
