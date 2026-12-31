@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useState } from "react";
 import { playerFlagCode } from "@/lib/player-flags";
 import { cn } from "@/lib/utils";
@@ -216,7 +217,7 @@ export function AvailabilityBadge({
         <span>
           {meta.label}
           {availability === "vendido" && soldToClubName
-            ? ` · ${soldToClubName}`
+            ? <> · <ClubName name={soldToClubName} /></>
             : ""}
         </span>
       ) : (

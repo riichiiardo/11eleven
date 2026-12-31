@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useMemo, useState } from "react";
 import { api } from "@/services/backend/api";
 import type { Id } from "@/domain/ids";
@@ -107,7 +108,7 @@ export function OfferDialog({
           <DialogDescription>
             {!isFree && "Límite entre presidentes: 200 M€ entre dinero y jugadores entregados. "}
             {player.ownerClubName
-              ? `Presidente destinatario: ${player.ownerNickname ?? "sin asignar"} · ${player.ownerClubName}`
+              ? <>Presidente destinatario: {player.ownerNickname ?? "sin asignar"} · <ClubName name={player.ownerClubName} /></>
               : "Agente libre: no requiere acuerdo entre Presidentes."}
           </DialogDescription>
         </DialogHeader>

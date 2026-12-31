@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useEffect, useState } from "react";
 import type { OfferView } from "@/domain/appTypes";
 import { TRANSFER_MODES, transferMode } from "@/domain/transfer-modes";
@@ -107,7 +108,7 @@ export function CancelSaleDialog({
                 <option value="">Selecciona otra oferta</option>
                 {items.map((o) => (
                   <option key={o.id} value={o.id}>
-                    {o.bidderClubName} · {TRANSFER_MODES[transferMode(o)]} ·{" "}
+                    <ClubName name={o.bidderClubName} /> · {TRANSFER_MODES[transferMode(o)]} ·{" "}
                     {formatMoney(o.cash)} ·{" "}
                     {o.offered.map((p) => p.name).join(", ") || "Sin jugadores"}
                   </option>

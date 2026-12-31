@@ -10,7 +10,7 @@ import { draftHeader } from "@/domain/draftEngine";
 import { TOURNAMENT_STATUS_META } from "@/domain/rulesEngine";
 import { useAuth } from "@/hooks/use-auth";
 import { BrandLockup, ElevenMark } from "./Brand";
-import { Crest } from "./Crest";
+import { Crest, ClubName } from "./Crest";
 import { LeagueManagerDialog } from "./LeagueManager";
 import { Countdown, StatusPill, ToneDot } from "./SectionCard";
 import {
@@ -286,7 +286,7 @@ function MoreSheet({
         <SheetHeader className="shrink-0 gap-1 border-b p-4">
           <SheetTitle className="display text-base">Navegación</SheetTitle>
           <SheetDescription className="truncate pr-6">
-            {state.president?.clubName ?? state.tournament?.name ?? "Torneo"} ·{" "}
+            {state.president?.clubName ? <ClubName name={state.president.clubName} /> : state.tournament?.name ?? "Torneo"} ·{" "}
             {state.tournament?.season}
           </SheetDescription>
           <div className="relative mt-2">
@@ -455,8 +455,10 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
           <div className="flex min-h-16 items-center gap-3 px-4 lg:px-6">
-            <div className="flex items-center gap-2.5 lg:hidden">
-              <ElevenMark className="size-8" />
+            <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
+              {state.club ? (
+                <Crest name={state.club.name} crestUrl={state.club.crestUrl} size="sm" />
+              ) : <ElevenMark className="size-8" />}
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold">
                   {state.club?.name ?? "11Eleven"}

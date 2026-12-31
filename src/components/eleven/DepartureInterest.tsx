@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { Link } from "react-router";
 import { bidMoney, type DepartureBid } from "@/hooks/use-departure-bids";
 const status: Record<string, string> = {
@@ -23,7 +24,7 @@ export function DepartureInterest({ bid }: { bid?: DepartureBid }) {
         {bid?.offers.map((offer) => (
           <li key={offer.id} className="rounded border bg-background p-2">
             <p className="font-medium">
-              {offer.club} · {bidMoney(offer.cash)} ·{" "}
+              <ClubName name={offer.club} /> · {bidMoney(offer.cash)} ·{" "}
               {status[offer.status] ?? offer.status}
             </p>
             {offer.package && (

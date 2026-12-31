@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { DraftReservedPlayers } from "@/components/eleven/admin/DraftReservedPlayers";
 import { useState } from "react";
 import type { AdminOverviewView } from "@/domain/appTypes";
@@ -360,7 +361,7 @@ export function DraftPanel({ overview, isPrincipal }: { overview: AdminOverviewV
                     className="flex items-center justify-between gap-2 rounded border p-2"
                   >
                     <span>
-                      {p.nickname} · {p.clubName}
+                      {p.nickname} · <ClubName name={p.clubName} />
                     </span>
                     <Input
                       className="w-20"
@@ -431,7 +432,7 @@ export function DraftPanel({ overview, isPrincipal }: { overview: AdminOverviewV
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       Ronda {pickRow.round} · {pickRow.nickname} (
-                      {pickRow.clubName})
+                      <ClubName name={pickRow.clubName} />)
                       {pickRow.mode === "reserva" ? " · acuerdo reservado" : ""}
                     </p>
                   </div>

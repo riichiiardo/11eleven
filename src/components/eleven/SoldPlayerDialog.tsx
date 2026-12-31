@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -149,7 +150,7 @@ export function SoldPlayerDialog({
               <SelectContent>
                 {offers.map((offer) => (
                   <SelectItem key={offer.offerId} value={offer.offerId}>
-                    {offer.clubName} · {STATUS[offer.status] ?? offer.status} ·{" "}
+                    <ClubName name={offer.clubName} /> · {STATUS[offer.status] ?? offer.status} ·{" "}
                     {offer.offerId.slice(-6)}
                   </SelectItem>
                 ))}

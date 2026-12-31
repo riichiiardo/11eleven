@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useEffect, useState } from "react";
 import { rpc } from "@/infrastructure/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -197,7 +198,7 @@ export function DraftReviews({ presidentId }: { presidentId: string | null }) {
           {matchingTeams?.map((team) => (
             <details key={team.id} className="rounded-lg border p-3">
               <summary className="cursor-pointer font-semibold">
-                {team.club} · {team.players.length}{" "}
+                <ClubName name={team.club} /> · {team.players.length}{" "}
                 {team.players.length === 1 ? "baja" : "bajas"} ·{" "}
                 {team.manager ?? "Bot"}
               </summary>
@@ -214,7 +215,7 @@ export function DraftReviews({ presidentId }: { presidentId: string | null }) {
                       <strong>{player.name}</strong>
                       <p className="text-sm">
                         {player.destination
-                          ? `${player.offerType === "trade" ? "Intercambio" : "Venta"} a ${player.destination} · ${formatMoney(player.cash ?? 0)} · Ambos managers conformes`
+                          ? <>{player.offerType === "trade" ? "Intercambio" : "Venta"} a <ClubName name={player.destination} /> · {formatMoney(player.cash ?? 0)} · Ambos managers conformes</>
                           : player.pending
                             ? "Negociación abierta · pendiente de acuerdo"
                             : "Rescisión prevista"}
@@ -278,7 +279,7 @@ export function DraftReviews({ presidentId }: { presidentId: string | null }) {
               className="space-y-3 rounded-lg border p-3"
             >
               <summary className="cursor-pointer font-semibold">
-                {list.club ?? list.president} · {list.entries.length}{" "}
+                {list.club ? <ClubName name={list.club} /> : list.president} · {list.entries.length}{" "}
                 {list.entries.length === 1 ? "alta" : "altas"} ·{" "}
                 {list.president}
                 {" · "}
@@ -308,7 +309,7 @@ export function DraftReviews({ presidentId }: { presidentId: string | null }) {
                     </p>
                     <p>
                       {entry.kind === "owned"
-                        ? `Equipo vendedor: ${entry.seller ?? "No disponible"}`
+                        ? <>Equipo vendedor: {entry.seller ? <ClubName name={entry.seller} /> : "No disponible"}</>
                         : "Jugador nuevo · Datos declarados por el presidente"}
                     </p>
                     {validSofifaUrl(entry.sofifaUrl) && (

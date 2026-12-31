@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -352,7 +353,7 @@ export function PlayerProfiles({
                 >
                   <span>
                     {match.name} · {match.nationality} · {match.age} años ·{" "}
-                    {match.club ?? "Libre"}
+                    {match.club ? <ClubName name={match.club} /> : "Libre"}
                     {!match.active ? " · Ficha inactiva" : ""}
                     {match.blocked ? " · Bloqueado" : ""}
                   </span>
@@ -407,7 +408,7 @@ export function PlayerProfiles({
           <li key={r.id} className="flex flex-wrap items-center gap-2 py-2">
             <span className="mr-auto">
               {r.profile.name} · {r.profile.positions.join(", ")} ·{" "}
-              {r.profile.ovr} · {r.club ?? "Agente libre"}
+              {r.profile.ovr} · {r.club ? <ClubName name={r.club} /> : "Agente libre"}
             </span>
             {r.sofifaUrl && (
               <a href={r.sofifaUrl} target="_blank" rel="noreferrer">

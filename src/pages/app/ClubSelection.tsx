@@ -346,6 +346,7 @@ export default function ClubSelection({ state }: { state: AppStateView }) {
                   name={candidate.name}
                   shortName={candidate.shortName}
                   colors={[candidate.colorPrimary, candidate.colorSecondary]}
+                  crestUrl={candidate.crestUrl}
                   size="xl"
                 />
                 <div>

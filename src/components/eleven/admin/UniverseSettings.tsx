@@ -1,3 +1,5 @@
+import { Crest } from "@/components/eleven/Crest";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { SectionCard } from "@/components/eleven/SectionCard";
@@ -7,7 +9,7 @@ import { rpc } from "@/infrastructure/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { queryStore } from "@/services/backend/query-store";
 
-type Club = { id: string; name: string };
+type Club = { id: string; name: string; crestUrl?: string | null };
 
 export function UniverseSettings({
   name,
@@ -90,22 +92,24 @@ export function UniverseSettings({
           onSubmit={(event) => void save(event, "club")}
           className="flex flex-wrap items-end gap-2"
         >
-          <label className="grid gap-1">
-            Club fuera del universo
-            <select
-              className="rounded-md border bg-background p-2"
-              value={selected}
-              disabled={busy || !pool.length}
-              onChange={(event) => setSelected(event.target.value)}
-            >
-              <option value="">Selecciona un club del pool</option>
-              {pool.map((club) => (
-                <option key={club.id} value={club.id}>
-                  {club.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="universe-pool">Club fuera del universo</label>
+            <Select value={selected} disabled={busy || !pool.length} onValueChange={setSelected}>
+              <SelectTrigger id="universe-pool" className="min-h-11 w-full">
+                <SelectValue placeholder="Selecciona un club del pool" />
+              </SelectTrigger>
+              <SelectContent>
+                {pool.map(club => (
+                  <SelectItem key={club.id} value={club.id}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Crest name={club.name} size="sm" crestUrl={club.crestUrl} decorative />
+                      <span className="truncate">{club.name}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <Button disabled={busy || !selected}>Incorporar al universo</Button>
         </form>
         {poolError && (

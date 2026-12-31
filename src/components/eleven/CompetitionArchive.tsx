@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { useState } from "react";
 import { useCompetitionArchive } from "@/pages/app/use-dashboard-state";
 import { latestVerifiedRound, selectVerifiedCompetition, type RecordedCompetition } from "@/domain/competition-records";
@@ -64,7 +65,7 @@ export function CompetitionArchiveView({
               <p className="mt-1 text-xs text-muted-foreground">
                 Temporada {c.season}
                 {verifiedRound && ` · Última jornada verificada: ${verifiedRound}`}
-                {c.standings[0] && ` · Líder: ${c.standings[0].team} (${c.standings[0].points} pts)`}
+                {c.standings[0] && <> · Líder: <ClubName name={c.standings[0].team} /> ({c.standings[0].points} pts)</>}
               </p>
             </div>
             <label className="w-full text-xs font-semibold sm:w-64">

@@ -1,3 +1,4 @@
+import { ClubName } from "@/components/eleven/Crest";
 import { ReverseReservation } from "./ReverseReservation";
 import type { OfferView } from "@/domain/appTypes";
 import { useEffect, useState } from "react";
@@ -83,7 +84,7 @@ export function DraftReservedPlayers({ enabled, agreements }: { enabled: boolean
               >
                 <div>
                   <strong>{player.name}</strong>
-                  <p className="text-sm">Destino {player.destination}</p>
+                  <p className="text-sm">Destino <ClubName name={player.destination} /></p>
                 </div>
                 <Button
                   type="button"

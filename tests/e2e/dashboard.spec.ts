@@ -229,7 +229,11 @@ test("escudos y retiro reversible de un club en Administración", async ({ page 
   await expect(page.getByText(`${club.name} pasó al pool de clubes.`)).toBeVisible();
 
   await page.goto("/dashboard/admin?tab=torneo");
-  await expect(page.getByLabel("Club fuera del universo").getByRole("option", { name: club.name })).toHaveCount(1);
+  await page.getByRole("combobox", { name: "Club fuera del universo" }).click();
+  const returned = page.getByRole("option", { name: club.name, exact: true });
+  await expect(returned).toBeVisible();
+  await expect(returned.locator('[title^="' + club.name + '"]')).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(clubRow).toHaveCount(0);
   expect(calls.filter(({ rpc }) => rpc === "admin_exclude_universe_club").map(({ data }) => data))
     .toEqual([{ p_club: club.id }]);

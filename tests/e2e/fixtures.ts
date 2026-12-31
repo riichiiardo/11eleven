@@ -44,7 +44,7 @@ export const draft = {
   totalRounds: 3, poolSize: 0, reservedPending: 0, orderSize: 1, eligible: [],
 };
 
-export async function mockBackend(page: Page, options: { draftAccess?: boolean; draftStatus?: string; ruleSummary?: boolean; adminReservation?: boolean; chatDirectory?: boolean; leagueViews?: boolean; archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
+export async function mockBackend(page: Page, options: { clubBadge?: { name: string; crestUrl: string | null }; draftAccess?: boolean; draftStatus?: string; ruleSummary?: boolean; adminReservation?: boolean; chatDirectory?: boolean; leagueViews?: boolean; archivedDraft?: boolean; emptyDraft?: boolean; closedMarket?: boolean; sentOffer?: boolean; dashboardError?: number; authenticated?: boolean; role?: "principal" | "coAdmin"; onboarding?: boolean; incomingOffer?: boolean; missingProfileName?: boolean; homeCalendar?: boolean; squadChampions?: boolean; teamAccess?: boolean; succession?: boolean; universeClubs?: boolean; cataloguePositions?: boolean } = {}) {
   const range = { enabled: false, min: 0, max: 11 };
   const leagueRules = {
     id: competitionId, name: "Primera", kind: "league", rounds: 2, playoffTeams: 0,
@@ -140,9 +140,9 @@ export async function mockBackend(page: Page, options: { draftAccess?: boolean; 
           teamCatalog: [{ ...club, colors: [club.colorPrimary, club.colorSecondary], playerCount: 11, takenByMe: false, takenByOther: false }],
         });
         return json({
-          user: currentProfile, needsLeague: false, needsClub: false, tournament: { ...tournament, ...(options.draftStatus && { status: "draft_abierto", statusLabel: "Draft abierto" }), marketOpen: !options.closedMarket }, club, clubs: options.leagueViews ? [club, {
+          user: currentProfile, needsLeague: false, needsClub: false, tournament: { ...tournament, ...(options.draftStatus && { status: "draft_abierto", statusLabel: "Draft abierto" }), marketOpen: !options.closedMarket }, club: { ...club, ...options.clubBadge }, clubs: options.leagueViews ? [club, {
             ...club, id: id(902), name: "Atlético QA", shortName: "ATQ", league: "Ascenso", presidentNickname: "José QA",
-          }] : [club], leagues: [], rules: options.ruleSummary ? withSummary : options.onboarding ? { ...rules, gkMin: 1, defMin: 1, midMin: 1, fwdMin: 1, maxU21: 11 } : rules,
+          }] : [{ ...club, ...options.clubBadge }], leagues: [], rules: options.ruleSummary ? withSummary : options.onboarding ? { ...rules, gkMin: 1, defMin: 1, midMin: 1, fwdMin: 1, maxU21: 11 } : rules,
           president: { id: id(22), nickname: profile.nickname, clubId: club.id, isAdmin: !!role },
           stats: computeSquadStats(currentSquad as never), squad: currentSquad, budget: { initial: rules.budget, committed: 0, available: rules.budget },
           market, competition, draft: options.draftStatus ? { ...draft, status: options.draftStatus } : null, actions: [], activity: [], availability: {},
