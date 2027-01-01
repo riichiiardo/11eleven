@@ -47,6 +47,15 @@ export default function Competition() {
     ];
   }, [fixtureGroups, summary.currentMatchday]);
 
+  if (!state.tournament?.resultsVisible) return <section>
+    <p>Los resultados están en revisión. Volverán a publicarse pronto.</p>
+    {state.nextEvent && <p>Próximo partido · {state.nextEvent.rivalName}</p>}
+
+    {fixtureGroups.map(round=><article key={round.matchday} className="mt-4 rounded-lg border bg-card p-3">
+      <h2 className="font-bold">Jornada {round.matchday}</h2>
+      {round.fixtures.map(f=><p key={f.id} className="border-t py-2">{f.home.name} · {f.away.name} · {new Date(f.kickoffAt).toLocaleString()}</p>)}
+    </article>)}
+  </section>;
   if (verifiedSeason) return <CompetitionArchive />;
 
   if (!summary.available) {

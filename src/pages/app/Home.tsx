@@ -1,3 +1,4 @@
+import { CycleBoard } from "@/components/eleven/CycleBoard";
 import { useCompetitionChoice } from "@/hooks/use-competition-choice";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -62,16 +63,16 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
   const fixtureRival = fixture && (fixture.home.clubId === club.id ? fixture.away : fixture.home);
   const rivalName = next?.rivalName ?? fixtureRival?.name;
   const kickoff = next?.kickoffAt ?? fixture?.kickoffAt;
-  const featured = selected && archive?.data?.find((entry) =>
+  const featured = selected && tournament.resultsVisible ? archive?.data?.find((entry) =>
     entry.id === selected.id || sameName(competitionLabel(entry.name), competitionLabel(selected.name)),
-  );
+  ) : undefined;
   const position = featured?.standings.findIndex((row) => sameName(row.team, club.name)) ?? -1;
   const latest = featured?.matches.filter((match) => match.verified && (
     match.homeId === club.id || match.awayId === club.id ||
     sameName(match.home, club.name) || sameName(match.away, club.name)
   )).slice(-1)[0];
-  const legacyPosition = useLeagueCalendar ? competition.standings.find((row) => row.clubId === club.id) : undefined;
-  const previousFixture = useLeagueCalendar ? competition.previousMatch?.fixture : undefined;
+  const legacyPosition = tournament.resultsVisible && useLeagueCalendar ? competition.standings.find((row) => row.clubId === club.id) : undefined;
+  const previousFixture = tournament.resultsVisible && useLeagueCalendar ? competition.previousMatch?.fixture : undefined;
   const lineup = selected?.lineup;
   const evaluation = lineup && isFormationCode(lineup.formation)
     ? evaluateCompetitionLineup(state, lineup, selected) : null;
@@ -110,6 +111,7 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+      <CycleBoard mode="home" />
       <header
         className="rail-surface flex flex-wrap items-center justify-between gap-5 rounded-2xl border-l-4 px-5 py-5 text-white sm:px-7"
         style={{ borderLeftColor: club.colorPrimary }}
@@ -211,7 +213,7 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
         </SectionCard>
       </div>
 
-      <SectionCard title="Mi temporada" icon={Trophy} action={{ label: "Ver resultados", to: "/dashboard/competicion" }}>
+      {tournament.resultsVisible && <SectionCard title="Mi temporada" icon={Trophy} action={{ label: "Ver resultados", to: "/dashboard/competicion" }}>
         {position >= 0 && featured ? (
           <p className="text-sm">Posición <strong>{position + 1}</strong> · <strong>{featured.standings[position].points}</strong> puntos</p>
         ) : legacyPosition ? (
@@ -225,7 +227,7 @@ export default function Home({ state: directState }: { state?: AppStateView }) {
         {rivalName && !latest && previousFixture && (
           <div className="mt-2"><MatchCard fixture={previousFixture} highlightClubId={club.id} /></div>
         )}
-      </SectionCard>
+      </SectionCard>}
     </div>
   );
 }
