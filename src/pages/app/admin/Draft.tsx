@@ -1,5 +1,5 @@
+import { CycleControls } from "@/components/eleven/CycleBoard";
 import { ClubName } from "@/components/eleven/Crest";
-import { DraftReservedPlayers } from "@/components/eleven/admin/DraftReservedPlayers";
 import { useState } from "react";
 import type { AdminOverviewView } from "@/domain/appTypes";
 import { formatMoney } from "@/domain/rulesEngine";
@@ -20,11 +20,8 @@ import {
   AlertTriangle,
   Hourglass,
   Loader2,
-  PauseCircle,
-  PlayCircle,
   ScrollText,
   SkipForward,
-  StopCircle,
   Users,
   Zap,
 } from "lucide-react";
@@ -41,8 +38,8 @@ function shuffleDraftOrder<T>(order: T[]) {
   return order;
 }
 
-export function DraftPanel({ overview, isPrincipal }: { overview: AdminOverviewView; isPrincipal: boolean }) {
-  const { prepare, open, pause, resume, skipTurn, close, busyKey } =
+export function DraftPanel({ overview }: { overview: AdminOverviewView; isPrincipal: boolean }) {
+  const { prepare, skipTurn, busyKey } =
     useDraftActions();
   const { draft } = overview;
   const busy = busyKey !== null;
@@ -68,25 +65,21 @@ export function DraftPanel({ overview, isPrincipal }: { overview: AdminOverviewV
   });
   const positionOf = (id: string, index: number) => positions[id] ?? index + 1;
   const status = draft.status;
-  const canPrepare = status === null || status === "borrador";
-  const canOpen = status === "borrador";
-  const canPause = status === "en_curso";
-  const canResume = status === "pausado";
-  const canSkip = status === "en_curso" || status === "pausado";
-  const canClose = status === "en_curso" || status === "pausado";
+  const canPrepare = status === "borrador";
+  const canSkip = status === "en_curso" && draft.currentDeadline!==null;
 
   return (
     <>
-      <DraftReservedPlayers
-        agreements={isPrincipal ? overview.market.reserved : []}
-        enabled={status === "en_curso" || status === "pausado"}
-      />
+      <CycleControls />
+      {status===null && <p>Abre Negociación para habilitar la opción Preparar draft.</p>}
+      {!status && <p>Abre Negociación antes de configurar los turnos. Después podrás preparar el draft.</p>}
+      {status==="en_curso" && draft.currentDeadline===null && <p role="status">Turnos terminados · pendiente de cierre</p>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           label="Estado del draft"
           value={draft.statusLabel ?? "Sin preparar"}
           hint={
-            draft.statusHint ?? "Todavía no se ha preparado un orden de turnos"
+            draft.statusHint ?? "Todavía no hay un orden de turnos"
           }
         />
         <MetricCard
@@ -119,48 +112,7 @@ export function DraftPanel({ overview, isPrincipal }: { overview: AdminOverviewV
           <div className="flex flex-wrap items-center gap-2">
             <DraftStatusPill status={draft.status} />
           </div>
-          <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
-            Abrir el draft cierra la ventana de mercado y ejecuta los acuerdos
-            reservados con validación final. Cada turno tiene reloj; pausar lo
-            detiene para todos. Cerrar el draft fija las plantillas y devuelve
-            el torneo a la fase previa a la competición.
-          </p>
-
           <div className="flex flex-wrap gap-2">
-            {canOpen ? (
-              <Button
-                type="button"
-                className="min-h-11"
-                disabled={busy}
-                onClick={() => { if (window.confirm("¿Abrir el Draft? Se cierra el mercado y se procesan los acuerdos reservados.")) void open(); }}
-              >
-                <PlayCircle className="size-4" aria-hidden="true" />
-                Abrir draft
-              </Button>
-            ) : null}
-            {canPause ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                disabled={busy}
-                onClick={() => pause()}
-              >
-                <PauseCircle className="size-4" aria-hidden="true" />
-                Pausar
-              </Button>
-            ) : null}
-            {canResume ? (
-              <Button
-                type="button"
-                className="min-h-11"
-                disabled={busy}
-                onClick={() => resume()}
-              >
-                <PlayCircle className="size-4" aria-hidden="true" />
-                Reanudar
-              </Button>
-            ) : null}
             {canSkip ? (
               <Button
                 type="button"
@@ -171,18 +123,6 @@ export function DraftPanel({ overview, isPrincipal }: { overview: AdminOverviewV
               >
                 <SkipForward className="size-4" aria-hidden="true" />
                 Saltar turno
-              </Button>
-            ) : null}
-            {canClose ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11 border-rose-500/40 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300"
-                disabled={busy}
-                onClick={() => { if (window.confirm("¿Cerrar el Draft y finalizar los turnos pendientes?")) void close(); }}
-              >
-                <StopCircle className="size-4" aria-hidden="true" />
-                Cerrar draft
               </Button>
             ) : null}
           </div>
