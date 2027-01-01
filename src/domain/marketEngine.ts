@@ -32,6 +32,7 @@ export const OFFER_STATUSES = [
   "negociacion",
   "aceptada",
   "reservada",
+  "vendida",
   "ejecutada",
   "rechazada",
   "cancelada",
@@ -57,7 +58,7 @@ export const OFFER_STATUS_META: Record<OfferStatus, OfferStatusMeta> = {
     description: "Preparada pero aún no enviada al otro Presidente.",
   },
   enviada: {
-    label: "Enviada",
+    label: "Activa",
     symbol: "➤",
     tone: "progress",
     className: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
@@ -71,22 +72,28 @@ export const OFFER_STATUS_META: Record<OfferStatus, OfferStatusMeta> = {
     description: "Hay una contraoferta sobre la mesa: revisa las condiciones.",
   },
   aceptada: {
-    label: "Aceptada",
+    label: "Pendiente del sistema anterior",
     symbol: "✓",
     tone: "open",
     className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-    description: "Acuerdo alcanzado. Pasa a validación final antes de ejecutarse.",
+    description: "Acuerdo alcanzado. Pasa a revisión del acuerdo antes de ejecutarse.",
   },
   reservada: {
     label: "Reservada",
     symbol: "⏳",
     tone: "progress",
     className: "border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
-    description:
-      "Acuerdo reservado: los jugadores implicados quedan comprometidos hasta la ejecución.",
+    description: "La puja sigue abierta. Al abrir el draft se cobra la reserva vigente.",
+  },
+  vendida: {
+    label: "Vendido",
+    symbol: "✔",
+    tone: "done",
+    className: "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300",
+    description: "Ya se pagó. El jugador se incorpora al cerrar el draft.",
   },
   ejecutada: {
-    label: "Ejecutada",
+    label: "Completada",
     symbol: "✔",
     tone: "done",
     className: "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300",
@@ -119,7 +126,7 @@ export const OFFER_STATUS_META: Record<OfferStatus, OfferStatusMeta> = {
     tone: "blocked",
     className: "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300",
     description:
-      "La validación final falló: algo cambió entre el acuerdo y la ejecución. El motivo está registrado.",
+      "La revisión del acuerdo falló: algo cambió entre el acuerdo y la ejecución. El motivo está registrado.",
   },
 };
 

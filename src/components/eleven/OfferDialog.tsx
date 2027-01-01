@@ -83,7 +83,7 @@ export function OfferDialog({
 
   const tradeNeedsPlayer = mode !== "cash" && offeredPlayerIds.length === 0;
   const blocked = guidance ? !guidance.passed : true;
-  const canSubmit = (!isFree || marketOpen) && !blocked && !tradeNeedsPlayer && (isFree || mode === "trade" || cash > 0) && busyKey !== "crear";
+  const canSubmit = marketOpen && !isFree && !blocked && !tradeNeedsPlayer && (isFree || mode === "trade" || cash > 0) && busyKey !== "crear";
   const committedInOffers = budget.committed;
 
   const handleSubmit = async () => {
@@ -154,7 +154,7 @@ export function OfferDialog({
           />
         </dl>
         <p className="text-sm" role="status">
-          {isFree ? (marketOpen ? "Fichaje directo" : "Fichaje bloqueado hasta la apertura") : "El otro club debe aceptar. Administración valida el acuerdo antes del traspaso."}
+          {isFree ? "Añade al agente libre a tu prelista para ficharlo por turno." : "El vendedor elige la reserva. Al quedar Vendido se paga y al cierre cambia de club."}
           {" "}Disponible tras comprometer este importe: {formatMoney(budget.available - (isFree ? player.value : cash))}.
         </p>
 

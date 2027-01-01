@@ -138,8 +138,8 @@ export function MarketPlayerCard({
       )}
 
       <div className={cn("flex items-center gap-2", row ? "market-action flex-col [&>button]:w-full" : "mt-auto")}>
-        {isFree && !marketOpen ? (
-          <span className="text-center text-xs font-medium">Fichaje libre al abrir el mercado</span>
+        {isFree || !marketOpen ? (
+          <span className="text-center text-xs font-medium">{isFree ? "Agente libre · Solo por turno en Draft" : "Disponible al abrir Negociación"}</span>
         ) : player.offerable ? (
           <Button
             type="button"

@@ -478,4 +478,275 @@ return counts;
 end $function$;
 
 -- Ciclos: la fila del reloj se reutiliza. Los hechos conservan su ciclo.
+alter table public.offers drop constraint offers_status_check;
+alter table public.offers add constraint offers_status_check check(status in
+ ('borrador','enviada','negociacion','aceptada','reservada','vendida','ejecutada','rechazada','cancelada','expirada','invalidada'));
+alter table public.offers add column paid_at timestamptz, add column legacy boolean not null default true,
+ add column cycle int not null default 0, add column reversed_at timestamptz, add column problem text, add column administrative boolean default false;
+alter table public.offers alter column legacy set default false;
+alter table public.drafts add column cycle int not null default 0, add column remaining_seconds integer,
+ add column planned_open timestamptz, add column planned_close timestamptz;
+alter table public.draft_picks add column cycle int not null default 0, add column reversed_at timestamptz;
+create table app.market_journal(
+ tournament_id uuid not null, operation uuid not null, president_id uuid not null, club_id uuid not null,
+ amount numeric not null, balance numeric not null check(balance>=0), kind text not null, actor uuid,
+ created_at timestamptz default clock_timestamp(),primary key(operation,president_id,kind));
+create table app.cycle_log(tournament_id uuid,cycle int,snapshot jsonb,primary key(tournament_id,cycle));
+alter table app.market_journal enable row level security;
+alter table app.cycle_log enable row level security;
+revoke all on app.market_journal,app.cycle_log from public,anon,authenticated;
+create index offers_cycle on public.offers(tournament_id,cycle,status,bidder_club_id);
+create index offers_players on public.offers using gin ((requested_player_ids||offered_player_ids));
+drop trigger if exists guard_offer_eligibility on public.offers;
+drop trigger if exists check_offer_slots on public.offers;
+drop trigger if exists notify_departure_offer on public.offers;
+drop trigger if exists clear_inactive_sale_label on public.offers;
+drop trigger if exists chat_offer_event on public.offers;
+drop trigger if exists eleven_offer_event on public.offers;
+drop trigger if exists settle_outgoing_on_first_open on public.drafts;
+drop trigger if exists guard_departure_close on public.offers;
+drop trigger if exists guard_squad_sale on public.squad_players;
+drop trigger if exists keep_outgoing_transferible on public.squad_players;
+
+-- La excepción histórica solo alcanza los acuerdos pendientes.
+update public.offers set legacy=false where status not in ('reservada','aceptada');
+update public.offers set status='enviada' where status='negociacion';
+
+revoke insert,update,delete on public.offers,public.drafts,public.draft_picks from authenticated,anon;
+do $privileges$
+declare signature regprocedure;
+begin
+ for signature in select oid::regprocedure from pg_proc where pronamespace='public'::regnamespace
+ and proname in ('respond_offer_execute_reserved','draft_execute_reserved_offer','admin_reverse_reserved_offer','cancel_sale','draft_prepare','draft_set_status','report_fixture','generate_calendar','reset_league','bid_outgoing','draft_approve_outgoing','draft_return_conflicts','draft_review_entry')
+ loop execute format('revoke execute on function %s from public,anon,authenticated',signature);end loop;
+end $privileges$;
+
+create function app.require_draft_action(tid uuid,action text) returns text language plpgsql security definer set search_path='' as $$
+declare phase text;
+begin
+ if tid is null or auth.uid() is null or not coalesce(public.is_member(tid),false) then raise exception 'Sin acceso al universo.'; end if;
+ perform app.lock_draft_outgoing(tid);
+ select status into phase from public.drafts where tournament_id=tid;
+ if (case action
+ when 'mercado' then app.has_admin_permission(tid,'mercado')
+ when 'draft' then app.has_admin_permission(tid,'draft')
+ when 'negociar' then phase in ('borrador','en_curso','pausado')
+ when 'bajas' then phase='borrador'
+ when 'lista' then phase in ('borrador','en_curso','pausado')
+ when 'turno' then phase='en_curso'
+ when 'once' then true else false end) is not true then
+ raise exception 'Acción no disponible. Revisa tus permisos y la etapa del draft.';end if;
+ return coalesce(phase,'cerrado');
+end $$;
+create function app.spendable(tid uuid,club uuid,except_id uuid default null) returns numeric language sql stable set search_path='' as $$
+ select p.budget-coalesce((select sum(o.cash) from public.offers o where o.tournament_id=tid and o.bidder_club_id=club
+ and o.status in ('enviada','reservada','aceptada') and o.id is distinct from except_id),0)
+ from public.presidents p where p.tournament_id=tid and p.club_id=club
+$$;
+create function app.post_cash(tid uuid,club uuid,op uuid,delta numeric,kind text) returns void language plpgsql set search_path='' as $$
+declare p public.presidents;
+begin
+ update public.presidents set budget=budget+delta where tournament_id=tid and club_id=club and budget+delta>=0 returning * into p;
+ if not found then raise exception 'Falta presidencia o saldo suficiente.';end if;
+ insert into app.market_journal(tournament_id,operation,president_id,club_id,amount,balance,kind,actor)
+ values(tid,op,p.id,club,delta,p.budget,kind,auth.uid());
+end $$;
+create function app.check_projection(tid uuid,club uuid,extra uuid default null) returns void language plpgsql set search_path='' as $$
+declare cfg jsonb; g record;
+begin
+ select configuration into cfg from public.tournament_rules where tournament_id=tid;
+ for g in with projected as (
+ select player_id from public.squad_players where tournament_id=tid and club_id=club
+ except select unnest(case when seller_club_id=club then requested_player_ids else offered_player_ids end)
+ from public.offers where tournament_id=tid and status='vendida' and club in(seller_club_id,bidder_club_id)
+ union select unnest(case when seller_club_id=club then offered_player_ids else requested_player_ids end)
+ from public.offers where tournament_id=tid and status='vendida' and club in(seller_club_id,bidder_club_id)
+ union select extra)
+ select p."group" pos,count(*) n,sum(count(*)) over() total from projected j join public.players p on p.id=j.player_id group by p."group" loop
+ if g.total>(cfg->>'squadSize')::int or ((cfg->'groups'->g.pos->>'enabled')::boolean and g.n>(cfg->'groups'->g.pos->>'max')::int) then
+ raise exception 'La plantilla proyectada excede el cupo del club o de %.',g.pos;end if;
+ end loop;
+end $$;
+create function app.check_trade(o public.offers) returns void language plpgsql set search_path='' as $$
+declare pid uuid;
+begin
+ if o.type is null or o.type not in ('cash','trade') or o.cash is null or o.cash not between 0 and 200000000 or coalesce(cardinality(o.requested_player_ids),0)<>1 or cardinality(o.offered_player_ids)>1
+ or o.bidder_club_id is null or o.seller_club_id is null or o.bidder_club_id=o.seller_club_id or
+ (o.type='cash' and (o.cash=0 or cardinality(o.offered_player_ids)<>0)) or (o.type='trade' and cardinality(o.offered_player_ids)<>1)
+ then raise exception 'Usa efectivo o intercambio uno por uno entre clubes distintos. Máximo 200 M€.';end if;
+ perform 1 from public.presidents where tournament_id=o.tournament_id and club_id in(o.bidder_club_id,o.seller_club_id) order by id for update;
+ if not exists(select from public.presidents where tournament_id=o.tournament_id and id=o.bidder_president_id and club_id=o.bidder_club_id)
+ or not exists(select from public.presidents where tournament_id=o.tournament_id and id=o.seller_president_id and club_id=o.seller_club_id)
+ then raise exception 'Revisa las presidencias de ambos clubes.';end if;
+ foreach pid in array o.requested_player_ids||o.offered_player_ids loop
+ if not exists(select from public.squad_players where tournament_id=o.tournament_id and player_id=pid
+ and club_id=case when pid=o.requested_player_ids[1] then o.seller_club_id else o.bidder_club_id end
+ and availability not in ('vendido','intransferible') for update) or pid is null or pid=all(o.offered_player_ids) and pid=o.requested_player_ids[1] and cardinality(o.offered_player_ids)>0
+ or exists(select from public.offers where tournament_id=o.tournament_id and id<>o.id and status='vendida' and pid=any(requested_player_ids||offered_player_ids))
+ then raise exception 'El jugador está bloqueado o cambió de propietario.';end if;
+ end loop;
+ if app.spendable(o.tournament_id,o.bidder_club_id,o.id)<o.cash then raise exception 'Disponible insuficiente.';end if;
+end $$;
+create function app.market_notice(o public.offers,body text,community boolean) returns void language plpgsql set search_path='' as $$
+begin
+ insert into app.transfer_notifications(tournament_id,recipient_id,offer_id,message)
+ select o.tournament_id,id,o.id,body from public.presidents where tournament_id=o.tournament_id and
+ (community or club_id in(o.seller_club_id,o.bidder_club_id));
+ if community then perform app.chat_bot_post(o.tournament_id,'general','general',null,null,null,body,
+ jsonb_build_object('playerId',o.requested_player_ids[1]),o.id::text||o.status||o.updated_at::text);end if;
+end $$;
+create function app.pay_sale(tid uuid,ref uuid) returns void language plpgsql set search_path='' as $$
+declare o public.offers;
+begin
+ perform app.lock_draft_outgoing(tid);
+ select * into strict o from public.offers where id=ref and tournament_id=tid for update;
+ if o.status in ('vendida','ejecutada') then return;end if;
+ if o.status<>'reservada' or o.legacy then raise exception 'Selecciona una reserva vigente.';end if;
+ perform app.check_trade(o);
+ update public.offers set status='vendida',paid_at=clock_timestamp(),problem=null,updated_at=now() where id=ref returning * into o;
+ perform app.check_projection(tid,o.bidder_club_id);
+ perform app.check_projection(tid,o.seller_club_id);
+ perform app.post_cash(tid,o.bidder_club_id,ref,-o.cash,'compra');
+ perform app.post_cash(tid,o.seller_club_id,ref,o.cash,'venta');
+ update public.offers set status='expirada',invalid_reason='Otro acuerdo ganó la puja.',updated_at=now()
+ where tournament_id=tid and (not legacy or status='enviada') and status in ('enviada','reservada') and (requested_player_ids||offered_player_ids)&&(o.requested_player_ids||o.offered_player_ids);
+ update app.draft_outgoing set status='withdrawn' where tournament_id=tid and player_id=any(o.requested_player_ids||o.offered_player_ids) and status in ('selected','negotiated');
+ perform app.market_notice(o,'Vendido a '||(select name from public.clubs where id=o.bidder_club_id)||' · se incorpora al cerrar el draft',true);
+ perform public.audit(tid,'oferta.vendida','offers',ref::text,o.seller_club_id);
+end $$;
+create function app.clear_slot(slots jsonb,pid uuid) returns jsonb language sql stable security definer set search_path='' as $$
+ select coalesce(jsonb_agg(case when x->>'playerId'=pid::text then x||'{"playerId":null}'::jsonb else x end order by ord),'[]')
+ from jsonb_array_elements(slots) with ordinality a(x,ord)
+$$;
+create function app.move_registered(tid uuid,pid uuid,origin uuid,destination uuid) returns void language plpgsql set search_path='' as $$
+begin
+ update public.squads set lineup=app.clear_slot(lineup,pid),lineup_updated_at=now() where club_id=origin and tournament_id=tid;
+ update app.competition_lineups set slots=app.clear_slot(slots,pid) where club_id=origin;
+ update app.draft_outgoing set status='withdrawn' where tournament_id=tid and player_id=pid and status in ('selected','negotiated');
+ update public.squad_players sp set club_id=destination,president_id=s.president_id,squad_id=s.id,availability='neutro'
+ from public.squads s where s.club_id=destination and s.tournament_id=tid and sp.tournament_id=tid and sp.club_id=origin and sp.player_id=pid;
+ if not found then raise exception 'Falta el jugador en origen o la plantilla de destino.';end if;
+end $$;
+create function app.deliver_sale(tid uuid,ref uuid) returns void language plpgsql set search_path='' as $$
+declare o public.offers;
+begin
+ perform app.lock_draft_outgoing(tid);
+ select * into strict o from public.offers where id=ref and tournament_id=tid for update;
+ if o.status='ejecutada' then return;end if;
+ if o.status<>'vendida' or o.paid_at is null then raise exception 'Falta el pago.';end if;
+ update public.offers set status='ejecutada',executed_at=clock_timestamp(),problem=null,updated_at=now() where id=ref;
+ perform app.move_registered(tid,o.requested_player_ids[1],o.seller_club_id,o.bidder_club_id);
+ if cardinality(o.offered_player_ids)=1 then perform app.move_registered(tid,o.offered_player_ids[1],o.bidder_club_id,o.seller_club_id);end if;
+ perform app.market_notice(o,'Traspaso completado. Revisa tu once.',false);
+ perform public.audit(tid,'oferta.completada','offers',ref::text,o.bidder_club_id);
+end $$;
+
+create function app.universe() returns uuid language sql stable set search_path='' as $$
+ select active_tournament_id from public.profiles where id=auth.uid()
+$$;
+create function app.reserve_choice(o public.offers) returns void language plpgsql set search_path='' as $$
+declare had boolean; label text;
+begin
+ perform app.check_trade(o);
+ if exists(select from public.offers where tournament_id=o.tournament_id and id<>o.id and status in ('reservada','aceptada')
+ and (requested_player_ids||offered_player_ids)&&(o.requested_player_ids||o.offered_player_ids)
+ and (legacy or requested_player_ids<>o.requested_player_ids)) then raise exception 'Un jugador ya está reservado en otra operación.';end if;
+ update public.offers set status='enviada',updated_at=now() where tournament_id=o.tournament_id and requested_player_ids=o.requested_player_ids
+ and id<>o.id and status='reservada' and not legacy;
+ had:=found;
+ update public.offers set status='reservada',legacy=false,problem=null,agreed_at=now(),updated_at=now() where id=o.id returning * into o;
+ select pl.name||' ('||c.name||')' into label from public.players pl, public.clubs c where pl.id=o.requested_player_ids[1] and c.id=o.seller_club_id;
+ if not had then perform app.market_notice(o,'Reserva activa por '||label||'. Todavía no está vendido. ¿Quieres pujar?',true);
+ else perform app.market_notice(o,'Cambió la reserva por '||label,false);end if;
+end $$;
+create or replace function public.create_offer(p_type text,p_requested uuid[],p_offered uuid[],p_cash bigint,p_message text default null)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare tid uuid:=app.universe(); me public.presidents; o public.offers; top_bid numeric; prev public.offers;
+begin
+ perform app.require_draft_action(tid,'negociar');
+ select * into strict me from public.presidents where tournament_id=tid and user_id=auth.uid() and club_id is not null;
+ select * into prev from public.offers where tournament_id=tid and bidder_club_id=me.club_id and requested_player_ids=p_requested and status in ('enviada','reservada') and not legacy for update;
+ o.id:=coalesce(prev.id,gen_random_uuid());o.type:=p_type;o.tournament_id:=tid;o.bidder_club_id:=me.club_id;o.bidder_president_id:=me.id;
+ o.cash:=p_cash;o.requested_player_ids:=p_requested;o.offered_player_ids:=coalesce(p_offered,'{}');
+ select president_id,club_id into o.seller_president_id,o.seller_club_id from public.squad_players where tournament_id=tid and player_id=p_requested[1];
+ if p_type is null or p_type not in ('cash','trade') or p_requested is null then raise exception 'Selecciona un jugador de otro club.';end if;
+ perform app.check_trade(o);
+ select max(cash) into top_bid from public.offers where tournament_id=tid and requested_player_ids=p_requested and type='cash' and status in ('reservada','enviada');
+ if p_type='cash' and p_cash<=top_bid then raise exception 'Supera la mejor oferta de % €.',top_bid;end if;
+ if prev.id is not null then
+ if p_cash<=prev.cash or o.offered_player_ids<>prev.offered_player_ids then raise exception 'Mejora el importe manteniendo los jugadores.';end if;
+ update public.offers set cash=p_cash,message=p_message,updated_at=now() where id=o.id;
+ else
+ select cycle into o.cycle from public.drafts where tournament_id=tid;
+ if (select count(*) from public.offers where tournament_id=tid and cycle=o.cycle and bidder_club_id=me.club_id and not administrative and status in ('enviada','reservada','vendida','ejecutada'))>=6 then raise exception 'Ya usaste las seis ofertas de este ciclo.';end if;
+ insert into public.offers(id,tournament_id,type,bidder_president_id,bidder_club_id,seller_president_id,seller_club_id,requested_player_ids,offered_player_ids,cash,message,status,cycle)
+ values(o.id,tid,p_type,me.id,me.club_id,o.seller_president_id,o.seller_club_id,p_requested,o.offered_player_ids,p_cash,p_message,'enviada',o.cycle);
+ end if;
+ insert into app.transfer_notifications(tournament_id,recipient_id,offer_id,message)
+ select distinct tid,seller_president_id,id,'Hay una nueva puja.' from public.offers where id=o.id
+ union select tid,bidder_president_id,id,'Han superado tu puja.' from public.offers where tournament_id=tid and requested_player_ids=p_requested and id<>o.id and status in ('enviada','reservada') and type='cash' and cash<p_cash;
+ perform public.audit(tid,'oferta.puja','offers',o.id::text,me.club_id);
+ return o.id;
+end $$;
+create or replace function public.respond_offer(p_offer_id uuid,p_action text) returns text language plpgsql security definer set search_path='' as $$
+declare tid uuid:=app.universe(); o public.offers; club uuid;
+begin
+ perform app.require_draft_action(tid,'negociar');
+ select club_id into strict club from public.presidents where tournament_id=tid and user_id=auth.uid() and club_id is not null;
+ select * into strict o from public.offers where tournament_id=tid and id=p_offer_id for update;
+ if o.legacy and o.status in ('aceptada','reservada') then raise exception 'Pendiente del sistema anterior.';end if;
+ if p_action='cancelar' and club=o.bidder_club_id and o.status='enviada' then
+ update public.offers set status='cancelada',invalid_reason='Retirada por el comprador.',updated_at=now() where id=o.id;
+ elsif club is distinct from o.seller_club_id or not exists(select from public.squad_players where tournament_id=tid and club_id=club and player_id=o.requested_player_ids[1]) then raise exception 'Solo puede decidir el propietario actual.';
+ elsif p_action='aceptar' and o.status='reservada' then return o.status;
+ elsif p_action='aceptar' and o.status='enviada' then perform app.reserve_choice(o);
+ elsif p_action='vender' and o.status in ('reservada','vendida') then perform app.pay_sale(tid,o.id);
+ elsif p_action='liberar' and o.status='reservada' then
+ update public.offers set status='enviada',updated_at=now() where id=o.id;
+ perform app.market_notice(o,'Se retiró la reserva. La oferta sigue activa.',false);
+ elsif p_action='rechazar' and o.status in ('enviada','reservada') then
+ update public.offers set status='rechazada',invalid_reason='Rechazada por el vendedor.',updated_at=now() where id=o.id;
+ else raise exception 'La oferta no admite esa acción.';end if;
+ perform public.audit(tid,'oferta.'||p_action,'offers',o.id::text,club);
+ return (select status from public.offers where id=o.id);
+end $$;
+
+create function app.pending_guard() returns trigger language plpgsql set search_path='' security definer as $$
+begin
+ perform app.lock_draft_outgoing(old.tournament_id);
+ if exists(select from public.offers where tournament_id=old.tournament_id and (status='vendida' or (status in ('reservada','aceptada') and (tg_op='DELETE' or new.club_id is distinct from old.club_id or new.availability='intransferible'))) and old.player_id=any(requested_player_ids||offered_player_ids)) then
+ raise exception 'Vendido · traspaso pendiente al cerrar el draft.';end if;
+ if tg_op='DELETE' then return old;end if;
+ return new;
+end $$;
+create trigger protect_paid before delete or update of club_id,player_id,availability,tournament_id on public.squad_players for each row execute function app.pending_guard();
+create function public.market_board() returns jsonb language plpgsql security definer set search_path='' as $$
+declare tid uuid:=app.universe(); me uuid; admin boolean; d public.drafts;
+begin
+ if auth.uid() is null or not coalesce(public.is_member(tid),false) then raise exception 'Sin acceso.';end if;
+ select club_id into me from public.presidents where user_id=auth.uid() and tournament_id=tid;
+ admin:=coalesce(app.has_admin_permission(tid,'mercado'),false);
+ select * into d from public.drafts where tournament_id=tid;
+ return jsonb_build_object('phase',d.status,'cycle',d.cycle,'directory',case when admin or coalesce(app.has_admin_permission(tid,'draft'),false) then
+ (select jsonb_agg(jsonb_build_object('id',c.id,'name',c.name,'turn',coalesce(p.id,c.id),'budget',p.budget,'available',app.spendable(tid,c.id)) order by c.name)
+ from public.clubs c left join public.presidents p on p.club_id=c.id and p.tournament_id=tid
+ where c.tournament_id=tid and coalesce((to_jsonb(c)->>'in_universe')::boolean,true)) end,'club',me,'admin',admin,'open',d.planned_open,'close',d.planned_close,
+ 'balance',(select budget from public.presidents where club_id=me),'available',app.spendable(tid,me),
+ 'sales',coalesce((select jsonb_agg(jsonb_build_object('id',o.id,'status',o.status,'name',pl.name,'player',pl.id,'seller',s.name,'buyer',b.name,
+ 'sellerId',s.id,'buyerId',b.id,'exchange',pl2.name,'legacy',o.legacy and o.status in ('aceptada','reservada'),'reason',coalesce(o.problem,o.invalid_reason),
+ 'cash',o.cash,'message',o.message,'date',o.updated_at) order by o.status='reservada' desc,o.updated_at desc)
+ from public.offers o join public.clubs s on s.id=o.seller_club_id join public.clubs b on b.id=o.bidder_club_id
+ join public.players pl on pl.id=o.requested_player_ids[1] left join public.players pl2 on pl2.id=o.offered_player_ids[1]
+ where o.tournament_id=tid and (me in(o.seller_club_id,o.bidder_club_id) or admin)), '[]'::jsonb),
+ 'bids',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'seller',c.name,'count',stats.n,'best',stats.best,'reserved',stats.reserved,'mine',c.id=me))
+ from public.squad_players sp join public.players p on p.id=sp.player_id join public.clubs c on c.id=sp.club_id
+ cross join lateral (select count(*) n,max(cash) filter(where type='cash') best,bool_or(status='reservada') reserved from public.offers
+ where tournament_id=tid and requested_player_ids=array[p.id] and (not legacy or status='enviada') and status in ('enviada','reservada')) stats
+ where sp.tournament_id=tid and stats.n>0),'[]'::jsonb));
+end $$;
+
+drop trigger if exists guard_departure_close on public.offers;
+drop trigger if exists prepare_outgoing_cycle on public.drafts;
+-- No se permite ejecutar las rutas antiguas de adjudicación ni el fichaje de libres fuera de turno.
+revoke execute on function public.create_transfer(text,uuid[],uuid[],bigint,text),public.cancel_sale(uuid,uuid,text) from public,authenticated,anon;
 commit;

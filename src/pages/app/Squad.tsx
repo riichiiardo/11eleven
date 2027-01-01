@@ -1,3 +1,4 @@
+import { CycleBoard } from "@/components/eleven/CycleBoard";
 import { useCompetitionChoice } from "@/hooks/use-competition-choice";
 import { SoldPlayerDialog } from "@/components/eleven/SoldPlayerDialog";
 import { AvailabilityWithdrawalDialog } from "@/components/eleven/AvailabilityWithdrawalDialog";
@@ -67,6 +68,7 @@ export default function Squad({ state: directState }: { state?: AppStateView }) 
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
+      <CycleBoard mode="squad" />
       {pendingSale ? <SoldPlayerDialog key={pendingSale.squadPlayerId} selection={pendingSale} onClose={cancelSale} /> : null}
       <AvailabilityWithdrawalDialog change={pendingAvailability} busy={savingAvailability} onCancel={cancelAvailability} onConfirm={confirmAvailability} />
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

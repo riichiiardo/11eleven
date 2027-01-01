@@ -1,3 +1,4 @@
+import { CycleBoard } from "@/components/eleven/CycleBoard";
 import { BudgetDetails } from "@/components/eleven/BudgetDetails";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { playerPositions } from "@/domain/rulesEngine";
@@ -69,8 +70,9 @@ export default function Market() {
   const [previous] = useState(() => searches.get(key));
   const [compare, setCompare] = useState<MarketPlayerView | null>(null);
   const [scope, setScope] = useState<BrowseScope>(previous?.scope ?? "todos");
-  const [search, setSearch] = useState(previous?.search ?? "");
-  const [searchTerm, setSearchTerm] = useState(previous?.search.trim() ?? "");
+
+  const [search, setSearch] = useState(new URLSearchParams(window.location.search).get("nombre") ?? previous?.search ?? "");
+  const [searchTerm, setSearchTerm] = useState(search);
   const typedTerm = search.trim();
 
   useEffect(() => {
@@ -83,7 +85,7 @@ export default function Market() {
   const [advancedOffer, setAdvancedOffer] = useState(false);
   const [selected, setSelected] = useState<MarketPlayerView | null>(null);
 
-  const [offset, setOffset] = useState(previous?.offset ?? 0);
+  const [offset, setOffset] = useState(new URLSearchParams(window.location.search).has("puja") ? 0 : previous?.offset ?? 0);
   const filters = useRef<HTMLDetailsElement>(null);
   const restore = useRef(previous?.scroll ?? 0);
   const pageSize = 50;
@@ -128,21 +130,23 @@ export default function Market() {
     restore.current = 0;
   }, [browseView, updating]);
 
+  const targetBid = new URLSearchParams(window.location.search).get("puja");
   const summary = state.market;
 
   const canTrade = countSellable(state);
 
   return (
     <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-5">
+      <CycleBoard mode="market" />
       <header className="flex flex-col gap-2">
         <h1 className="display text-2xl">Mercado de jugadores</h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <strong>{marketOpen ? "Mercado abierto" : "Mercado cerrado · Solo reservas entre clubes"}</strong>
+          <strong>{marketOpen ? "Pujas entre clubes" : "Negociaciones cerradas"}</strong>
 
           <Link className="font-semibold text-primary underline" to="/dashboard/mercado/negociaciones?tab=recibidas">Ofertas recibidas ({summary.received})</Link>
           <details>
             <summary className="cursor-pointer font-medium">Ver detalles</summary>
-            <p>{marketOpen ? "Las operaciones se ejecutan" : "Solo se reservan acuerdos"} · Presupuesto inicial {formatMoney(state.budget.initial)}</p>
+            <p>Los agentes libres se fichan por turnos · Presupuesto inicial {formatMoney(state.budget.initial)}</p>
             <p>{canTrade} jugadores disponibles para ofrecer · {summary.sent + summary.received} negociaciones abiertas</p>
             <Link className="underline" to="/dashboard/mercado/negociaciones?tab=enviadas">Ofertas enviadas ({summary.sent})</Link>
           </details>
@@ -289,7 +293,7 @@ export default function Market() {
               <span className="text-center">Acción</span>
             </div>
           <ul inert={updating} aria-busy={updating} className="divide-y">
-            {players.map((player) => (
+            {players.filter(player => !targetBid || searchTerm !== new URLSearchParams(window.location.search).get("nombre") || player.playerId === targetBid).map((player) => (
               <li key={player.playerId}>
                 <MarketPlayerCard
                   player={player}
@@ -324,7 +328,7 @@ export default function Market() {
             <p>{compare.position} · {compare.age} años · {compare.nationality} · {formatMoney(compare.value)}</p>
             {state.rules && <p>Media mínima {state.rules.minOvr} · {compare.ovr < state.rules.minOvr ? "No cumple" : "Cumple"}</p>}
             <p>{state.squad.length} de {state.rules?.squadSize ?? "—"} plazas ocupadas · {compare.value > state.budget.available ? "Valor superior al disponible" : "Valor dentro del disponible"}</p>
-            <p>{compare.blockedReason ?? (compare.kind === "libre" && !marketOpen ? "El mercado está cerrado para agentes libres." : "La operación se valida al preparar la oferta.")}</p>
+            <p>{compare.blockedReason ?? (compare.kind === "libre" ? "Fichaje por turno en Draft" : "Prepara tu propuesta")}</p>
           </div>
           <ul className="divide-y">
             {state.squad.filter(p => playerPositions(p).includes(compare.position) && p.playerId !== compare.playerId)
@@ -337,16 +341,16 @@ export default function Market() {
               ))}
           </ul>
           {!state.squad.some(p => p.playerId !== compare.playerId && playerPositions(p).includes(compare.position)) && <p>Sin otros jugadores compatibles en tu plantilla.</p>}
-          {compare.offerable && (marketOpen || compare.kind !== "libre") && !bidding.loading && !bidding.error && (
+          {compare.offerable && marketOpen && compare.kind !== "libre" && !bidding.loading && !bidding.error && (
             <Button onClick={() => { setSelected(compare); setAdvancedOffer(false); setCompare(null); }}>
-              {compare.kind === "libre" ? "Revisar fichaje" : "Preparar propuesta"}
+              Preparar oferta
             </Button>
           )}
           <Button variant="outline" onClick={() => setCompare(null)}>Volver a resultados</Button>
         </DialogContent>}
       </Dialog>
       {selected &&
-      !advancedOffer && bidding.bids.some((b) => b.playerId === selected.playerId) ? (
+      !new URLSearchParams(window.location.search).has("puja") && !advancedOffer && bidding.bids.some((b) => b.playerId === selected.playerId) ? (
         <DepartureBidDialog
           key={selected.playerId}
           player={selected}
@@ -368,13 +372,7 @@ export default function Market() {
         />
       ) : null}
 
-      {marketOpen ? null : (
-        <p className="rounded-lg border border-amber-500/35 bg-amber-500/[0.07] p-3 text-xs leading-relaxed text-amber-800 dark:text-amber-200">
-          La ventana de mercado está cerrada: puedes negociar y dejar acuerdos
-          reservados, pero se aplicarán a las plantillas cuando Administración
-          abra la ventana y superen la validación final.
-        </p>
-      )}
+
     </div>
   );
 }
