@@ -1450,4 +1450,116 @@ revoke all on function public.admin_pick_control(uuid,uuid,text,uuid,boolean) fr
 grant execute on function public.admin_pick_control(uuid,uuid,text,uuid,boolean) to authenticated;
 
 -- El calendario es independiente del registro de resultados. No sobrescribir fechas previas.
+CREATE OR REPLACE FUNCTION public.generate_calendar()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_tid uuid := (select active_tournament_id from public.profiles where id = auth.uid());
+  v_ids uuid[]; v_n int; v_i int; v_j int; v_md int; v_total int; v_kick timestamptz;
+begin
+  if not coalesce(app.has_admin_permission(v_tid,'calendario'),false) then raise exception 'Solo Administración genera el calendario.'; end if;
+  perform app.lock_draft_outgoing(v_tid);
+  if exists(select from public.fixtures where tournament_id=v_tid) then
+   return (select max(matchday) from public.fixtures where tournament_id=v_tid);
+  end if;
+  select coalesce(array_agg(id order by name), '{}') into v_ids from public.clubs where tournament_id = v_tid and coalesce((to_jsonb(clubs)->>'in_universe')::boolean,true);
+  v_n := array_length(v_ids, 1);
+  if coalesce(v_n,0) < 2 or v_n % 2 <> 0 then raise exception 'Se necesita un número par de clubes (hay %).', v_n; end if;
+
+  v_total := v_n - 1; v_md := 0; v_kick := now() + interval '7 days';
+  for v_i in 1..v_total loop
+    v_md := v_md + 1;
+    for v_j in 1..(v_n / 2) loop
+      declare home uuid; away uuid;
+      begin
+        home := v_ids[((v_j + v_i - 2) % (v_n - 1)) + 1];
+        away := v_ids[((v_n - v_j + v_i) % (v_n - 1)) + 1];
+        if v_j = 1 then away := v_ids[v_n]; end if;
+        insert into public.fixtures (tournament_id, matchday, home_club_id, away_club_id, kickoff_at)
+        values (v_tid, v_md, home, away, v_kick + make_interval(days => (v_md - 1) * 3))
+        on conflict do nothing;
+      end;
+    end loop;
+  end loop;
+  update public.tournaments set total_matchdays = v_md, status = 'competicion' where id = v_tid;
+  perform public.audit(v_tid, 'calendario.generado', 'fixtures', 'Calendario de ' || v_md || ' jornadas generado.');
+  return v_md;
+end $function$;
+
+revoke all on function public.generate_calendar() from public,anon;
+grant execute on function public.generate_calendar() to authenticated;
+create function public.sync_calendar_once() returns jsonb language plpgsql security definer set search_path='' as $$
+declare tid uuid:=app.require_admin_permission('calendario'); days int;
+begin
+ perform app.lock_draft_outgoing(tid);
+ if exists(select from public.fixtures where tournament_id=tid) then return jsonb_build_object('seeded',0,'activated',0);end if;
+ days:=public.generate_calendar();
+ return jsonb_build_object('seeded',(select count(*) from public.fixtures where tournament_id=tid),'activated',0,'matchdays',days);
+end $$;
+revoke all on function public.sync_calendar_once() from public,anon;
+grant execute on function public.sync_calendar_once() to authenticated;
+create function public.matchday_review(p_round int) returns jsonb language plpgsql security definer set search_path='' as $$
+declare tid uuid:=app.require_admin_permission('calendario');
+begin
+ return (select jsonb_build_object('verified',count(*)filter(where r.verified),'pending',count(*)filter(where not r.verified),
+ 'scheduled',(select count(*) from public.fixtures where tournament_id=tid and matchday=p_round))
+ from app.competition_results r join app.universe_competitions c on c.id=r.competition_id and c.current_season=r.season
+ where c.tournament_id=tid and not c.archived and r.round_number=p_round);
+end $$;
+revoke all on function public.matchday_review(int) from public,anon;
+grant execute on function public.matchday_review(int) to authenticated;
+revoke all on function public.report_fixture(uuid,integer,integer,jsonb,jsonb,jsonb,jsonb) from public,anon,authenticated;
+revoke insert,update,delete on public.fixture_reports,public.fixtures from anon,authenticated;
+revoke all on app.competition_results,app.competition_player_leaders from anon,authenticated;
+
+-- El histórico solo admite lectura incluso a través de puntos de entrada anteriores.
+create function app.guard_history() returns trigger language plpgsql set search_path='' as $$
+begin
+ raise exception 'Histórico de solo lectura. Registra el acta en Administración · Jornadas y actas.';
+end $$;
+create trigger historical_reports before insert or update or delete on public.fixture_reports for each row execute function app.guard_history();
+create trigger historical_fixtures before delete or update of home_goals,away_goals,home_points,away_points on public.fixtures for each row execute function app.guard_history();
+revoke all on function app.guard_history() from public,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION app.draft_prelist_state()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare tid uuid; me public.presidents%rowtype; saved app.draft_prelists%rowtype; cap integer;
+begin
+  if auth.uid() is null then raise exception 'Debes iniciar sesión.'; end if;
+  select active_tournament_id into tid from public.profiles where id=auth.uid();
+  select * into me from public.presidents where tournament_id=tid and user_id=auth.uid();
+  if me.id is null or not public.is_member(tid) then raise exception 'Selecciona un club para preparar tu draft.'; end if;
+  select * into saved from app.draft_prelists where president_id=me.id;
+  select coalesce((configuration->'draft'->>'maxTransfers')::int,6)+case when coalesce((configuration->'draft'->>'extraPlayer')::boolean,false) then 1 else 0 end into cap
+    from public.tournament_rules where tournament_id=tid;
+  return jsonb_build_object('revision',coalesce(saved.revision,0),'status',coalesce(saved.status,'draft'),
+    'canReview',app.can_review_draft(tid), 'locked',exists(select from public.drafts d where d.tournament_id=tid and (d.status='cerrado' or (d.status in ('en_curso','pausado') and d."order"[d.current_index+1]=me.id))),'limit',coalesce(cap,6),
+    'phase',(select status from public.drafts where tournament_id=tid),'entries',coalesce((select jsonb_agg(e order by n) from jsonb_array_elements(saved.entries) with ordinality as draft_rows(e,n) where e->>'kind'='new'),'[]'::jsonb),'outgoing',coalesce(saved.outgoing,'[]'),
+    'clubs',(select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'name',c.name) order by c.name),'[]')
+      from public.clubs c join public.presidents p on p.club_id=c.id and p.tournament_id=c.tournament_id
+      where c.tournament_id=tid and p.id<>me.id),
+    'players',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'clubId',sp.club_id,'name',p.name,'nationality',p.nationality,'position',p.position,'ovr',p.ovr) order by p.name),'[]')
+      from public.squad_players sp join public.players p on p.id=sp.player_id
+      join public.presidents owner on owner.id=sp.president_id and owner.club_id=sp.club_id and owner.tournament_id=sp.tournament_id
+      where sp.tournament_id=tid and sp.president_id<>me.id),
+    'ownPlayers',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'clubId',sp.club_id,'name',p.name,'nationality',p.nationality,'position',p.position,'ovr',p.ovr) order by p.name),'[]')
+      from public.squad_players sp join public.players p on p.id=sp.player_id where sp.tournament_id=tid and sp.president_id=me.id));
+end $function$;
+
+-- Los informes históricos se conservan. Solo calendario puede consultarlos.
+revoke insert,update,delete,truncate on public.fixture_reports,public.fixtures from anon,authenticated;
+do $obsolete$
+declare old_rpc regprocedure;
+begin
+ for old_rpc in select oid::regprocedure from pg_proc where pronamespace='public'::regnamespace and proname in
+ ('review_draft_departure','approve_draft_departures','approve_draft_departure','draft_approve_outgoing','draft_execute_reserved_offer','draft_approve_reserved','draft_return_conflicts','draft_review_outgoing','respond_offer_execute_reserved','admin_reverse_reserved_offer','report_fixture','report_fixture_receipt','grant_budget','reset_league','draft_set_status','bid_outgoing','draft_return_unavailable','set_market_open','reverse_reserved_offer')
+ loop execute format('revoke execute on function %s from public,anon,authenticated',old_rpc);end loop;
+end $obsolete$;
 commit;
