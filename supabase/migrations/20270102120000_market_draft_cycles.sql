@@ -390,4 +390,92 @@ begin
     )
   );
 end $function$;
+
+alter table public.budget_grants add column request_id uuid;
+create unique index grant_once on public.budget_grants(tournament_id,request_id);
+revoke execute on function public.grant_budget(uuid,bigint,text),public.close_matchday() from public,anon,authenticated;
+create function public.grant_budget_once(p_president_id uuid,p_amount bigint,p_concept text,p_request uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare tid uuid:=(select active_tournament_id from public.profiles where id=auth.uid());
+begin
+ if not coalesce(app.has_admin_permission(tid,'presidentes'),false) or p_request is null or p_amount<=0 then raise exception 'Abono no permitido.';end if;
+ perform app.lock_draft_outgoing(tid);
+ if not exists(select from public.presidents where id=p_president_id and tournament_id=tid for update) then raise exception 'Presidente ajeno.';end if;
+ insert into public.budget_grants(tournament_id,president_id,amount,concept,granted_by,request_id)
+ values(tid,p_president_id,p_amount,p_concept,auth.uid(),p_request) on conflict(tournament_id,request_id) do nothing;
+ if found then
+   update public.presidents set budget=budget+p_amount where id=p_president_id;
+   perform public.audit(tid,'presupuesto.otorgado','budgetGrants',p_concept||' · '||p_amount);
+ elsif not exists(select from public.budget_grants where tournament_id=tid and request_id=p_request and president_id=p_president_id and amount=p_amount and concept=p_concept)
+ then raise exception 'Solicitud distinta con el mismo identificador.';end if;
+ return jsonb_build_object('granted',p_amount,'budget',(select budget from public.presidents where id=p_president_id));
+end $$;
+create function public.close_expected_matchday(p_expected int) returns jsonb language plpgsql security definer set search_path='' as $$
+declare tid uuid:=(select active_tournament_id from public.profiles where id=auth.uid()); n int; played int;
+begin
+ if not coalesce(app.has_admin_permission(tid,'calendario'),false) then raise exception 'Sin permiso de calendario.';end if;
+ perform app.lock_draft_outgoing(tid);
+ update public.tournaments set current_matchday=least(current_matchday+1,total_matchdays),next_matchday_at=now()+interval '3 days'
+ where id=tid and current_matchday=p_expected and (current_matchday<total_matchdays or next_matchday_at is not null) returning nullif(current_matchday,p_expected) into n;
+ if not found then raise exception 'Revisa la jornada actual antes de cerrar.';end if;
+ if n is null then update public.tournaments set next_matchday_at=null where id=tid;end if;
+ select count(*) into played from app.competition_results r join app.universe_competitions c on c.id=r.competition_id
+ where c.tournament_id=tid and not c.archived and c.current_season=r.season and r.verified and r.round_number=p_expected;
+ perform public.audit(tid,'jornada.cerrada','tournaments','Jornada '||p_expected);
+ return jsonb_build_object('closedMatchday',p_expected,'nextMatchday',n,'played',played);
+end $$;
+CREATE OR REPLACE FUNCTION public.set_prizes_receipt(p_prizes jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_tid uuid := (select active_tournament_id from public.profiles where id = auth.uid()); v_row jsonb;
+begin
+  if not coalesce(app.has_admin_permission(v_tid,'configuracion'),false) then raise exception 'Solo Administración define los premios.'; end if;
+  delete from public.prizes where tournament_id = v_tid;
+  for v_row in select * from jsonb_array_elements(p_prizes) loop
+    insert into public.prizes (tournament_id, phase, position, label, amount, updated_by)
+    values (v_tid, v_row->>'phase', (v_row->>'position')::int, v_row->>'label', coalesce((v_row->>'amount')::bigint, 0), auth.uid());
+  end loop;
+  perform public.audit(v_tid, 'premios.actualizados', 'prizes', 'Tabla de premios reemplazada.');
+return jsonb_build_object('configured',jsonb_array_length(p_prizes),'total',(select sum(amount) from public.prizes where tournament_id=v_tid));
+end $function$;
+CREATE OR REPLACE FUNCTION public.set_competition_receipt(p_competition_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_tid uuid := (select active_tournament_id from public.profiles where id = auth.uid());
+begin
+  if not coalesce(app.has_admin_permission(v_tid,'configuracion'),false) then raise exception 'Solo Administración cambia la competición.'; end if;
+  update public.tournaments set competition_id = nullif(trim(p_competition_id), '') where id = v_tid;
+  perform public.audit(v_tid, 'torneo.competicion', 'tournaments', 'Competición FC 27: ' || coalesce(p_competition_id, '—') || '.');
+return jsonb_build_object('name',p_competition_id,'matchdays',(select total_matchdays from public.tournaments where id=v_tid));
+end $function$;
+CREATE OR REPLACE FUNCTION public.reset_league_receipt()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare v_tid uuid := (select active_tournament_id from public.profiles where id = auth.uid());
+ counts jsonb;
+begin
+  select jsonb_build_object('counts',jsonb_build_object('presidents',(select count(*) from public.presidents where tournament_id=v_tid),'squads',(select count(*) from public.squads where tournament_id=v_tid),'fixtures',0)) into counts;
+  if not public.is_admin(v_tid) then raise exception 'Solo Administración puede reiniciar la liga.'; end if;
+  delete from public.draft_picks where tournament_id = v_tid;
+  delete from public.drafts where tournament_id = v_tid;
+  delete from public.offers where tournament_id = v_tid;
+  delete from public.squad_players where tournament_id = v_tid;
+
+
+  update public.presidents set club_id = null, budget = (select budget from public.tournament_rules where tournament_id = v_tid) where tournament_id = v_tid;
+  update public.tournaments set status = 'configuracion', current_matchday = 1 where id = v_tid;
+  perform public.audit(v_tid, 'liga.reiniciada', 'tournaments', 'La liga volvió a su estado inicial.');
+return counts;
+end $function$;
+
+-- Ciclos: la fila del reloj se reutiliza. Los hechos conservan su ciclo.
 commit;

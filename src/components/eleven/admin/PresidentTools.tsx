@@ -259,16 +259,19 @@ export function GrantBudgetDialog({ president }: { president: PresidentView }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(1);
   const [concept, setConcept] = useState("");
+  const [requestId,renew]=useState(()=>crypto.randomUUID());
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     setBusy(true);
     try {
       const result = await grantBudget({
+        requestId,
         presidentId: president.id,
         amount: Math.round(amount * 1_000_000),
         concept,
       });
+      renew(crypto.randomUUID());
       toast.success("Presupuesto extra asignado", {
         description: `${president.displayName}: +${formatMoney(result.granted)} · nuevo presupuesto ${formatMoney(result.budget)}.`,
       });

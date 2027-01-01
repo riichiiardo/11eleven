@@ -385,9 +385,10 @@ function resolveMutation(
       "draft.close": () => rpc("draft_set_status", { p_status: "cerrado" }),
       "draft.skipTurn": () => rpc("draft_skip_turn"),
       "draft.pick": (a) => rpc("draft_pick", { p_player_id: a.playerId }),
-      "adminOps.setPrizes": (a) => rpc("set_prizes", { p_prizes: a.prizes }),
+      "adminOps.setPrizes": (a) => rpc("set_prizes_receipt", { p_prizes: a.prizes }),
       "adminOps.grantBudget": (a) =>
-        rpc("grant_budget", {
+        rpc("grant_budget_once", {
+          p_request: a.requestId ?? crypto.randomUUID(),
           p_president_id: a.presidentId,
           p_amount: a.amount,
           p_concept: a.concept,
@@ -403,9 +404,9 @@ function resolveMutation(
           p_president_id: a.presidentId,
           p_successor_id: a.successorId ?? null,
         }),
-      "adminOps.resetLeague": () => rpc("reset_league"),
+      "adminOps.resetLeague": () => rpc("reset_league_receipt"),
       "adminOps.setCompetition": (a) =>
-        rpc("set_competition", { p_competition_id: a.competitionId }),
+        rpc("set_competition_receipt", { p_competition_id: a.competitionId }),
       "adminOps.reportFixture": (a) =>
         rpc("report_fixture", {
           p_fixture_id: a.fixtureId,
@@ -426,8 +427,8 @@ function resolveMutation(
           p_red: a.redCards ?? [],
           p_injuries: a.injuries ?? [],
         }),
-      "competition.closeMatchday": () => rpc("close_matchday"),
-      "competition.syncCompetition": () => rpc("generate_calendar"),
+      "competition.closeMatchday": (a) => rpc("close_expected_matchday", { p_expected: a.matchday }),
+      "competition.syncCompetition": () => rpc("sync_calendar_once"),
       "footballApi.syncCatalog": async (a) => {
         let offset = a.page ?? 0;
         let applied = 0;
