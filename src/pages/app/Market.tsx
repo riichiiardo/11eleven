@@ -136,7 +136,7 @@ export default function Market() {
   const canTrade = countSellable(state);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-2 sm:gap-5">
       <CycleBoard mode="market" />
       <header className="flex flex-col gap-2">
         <h1 className="display text-2xl">Mercado de jugadores</h1>

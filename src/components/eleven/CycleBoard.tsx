@@ -96,15 +96,15 @@ export function CycleBoard({mode}:{mode:Mode}) {
         }
       }}>Anular fichaje libre</Button>
     </div>)}
-  {["market","draft","offers","admin"].includes(mode)&&<div className="rounded-xl border bg-card p-4">
-   <ol className="flex flex-wrap gap-2 text-sm">{["1. Negociación","2. Abierto","3. Cerrado"].map((label,i)=>
-     <li key={label} aria-current={stage.index===i+1?"step":undefined} className={stage.index===i+1?"rounded-md bg-primary px-3 py-2 font-bold text-primary-foreground":"p-2 text-muted-foreground"}>{label}</li>)}</ol>
+  {["market","draft","offers","admin"].includes(mode)&&<div className="rounded-xl border bg-card p-2 sm:p-4">
+   <ol className="flex flex-wrap items-center gap-1 text-xs sm:gap-2 sm:text-sm">{["1. Negociación","2. Abierto","3. Cerrado"].map((label,i)=>
+     <li key={label} aria-current={stage.index===i+1?"step":undefined} className={stage.index===i+1?"rounded-md bg-primary px-2 py-1 font-bold text-primary-foreground sm:px-3 sm:py-2":"px-1 py-1 text-muted-foreground sm:p-2"}>{label}</li>)}</ol>
    <p className="mt-2 text-sm">{stage.hint}</p>
    {board.open&&<p>Apertura prevista · {new Date(board.open).toLocaleString()}</p>}
    {board.close&&<p>Cierre previsto · {new Date(board.close).toLocaleString()}</p>}
-   {club&&<p className="mt-2 flex flex-wrap gap-3 text-sm tabular-nums"><span>Saldo {formatMoney(board.balance)}</span><span>Comprometido {formatMoney(board.balance-board.available)}</span><strong>Disponible {formatMoney(board.available)}</strong></p>}
+   {club&&<p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums sm:text-sm"><span>Saldo {formatMoney(board.balance)}</span><span>Comprometido {formatMoney(board.balance-board.available)}</span><strong>Disponible {formatMoney(board.available)}</strong></p>}
   </div>}
-  {(mode==="home"||mode==="market")&&(active.length>0||mode==="market")&&<section className="space-y-2 rounded-xl border bg-card p-4">
+  {(mode==="home"||mode==="market")&&active.length>0&&<section className="space-y-2 rounded-xl border bg-card p-4">
    <h2 className="font-semibold">Reservas activas ({active.length})</h2>
    {active.map(b=><div key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-t py-3">
      <div><strong>{b.name} · {b.seller}</strong><p>Reservado · puja abierta · {b.count} ofertas · Mejor efectivo {b.best?formatMoney(b.best):"—"}</p>
