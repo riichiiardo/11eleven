@@ -119,10 +119,15 @@ test("permisos de navegación en móvil y acceso directo de presidente", async (
 test("reserva un acuerdo recibido y lo encuentra entre los reservados", async ({ page }) => {
   const { calls } = await mockBackend(page, { authenticated: true, incomingOffer: true });
   await page.goto("/dashboard/mercado/negociaciones");
-  await page.getByRole("button", { name: "Reservar acuerdo" }).click();
-  await expect(page.getByText("Acuerdo alcanzado")).toBeVisible();
-  await page.getByRole("tab", { name: /Reservadas/ }).click();
-  await expect(page.locator("#oferta-" + id(55))).toContainText("€52,58 M");
+  page.once("dialog",async dialog=>{
+    expect(dialog.message()).toMatch(/reserva activa/i);
+    await dialog.accept();
+  });
+  await page.getByRole("button", { name: "Reservar y avisar" }).click();
+  const received=page.getByRole('article').filter({hasText:"Club rival QA"});
+  await expect(received).toContainText(/Reservada/);
+  await expect(received).toContainText(/52[,.]58/);
+  await expect(received.getByRole("button",{name:"Vendido",exact:true})).toBeVisible();
   expect(calls.find(({ rpc }) => rpc === "respond_offer")?.data)
     .toMatchObject({ p_offer_id: id(55), p_action: "aceptar" });
 });
@@ -196,7 +201,7 @@ test("relevo directo de un club con cuentas sin nombre de perfil", async ({ page
   const outgoing = page.getByRole("row").filter({ hasText: "saliente@example.invalid" });
   await expect(outgoing.locator(".font-semibold").first()).toHaveText("Presidente de Club QA");
   await outgoing.getByRole("button", { name: "Liberar equipo", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Liberar equipo y jugadores" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Retirar presidencia" })).toBeDisabled();
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();
 
   await outgoing.getByRole("button", { name: "Relevar presidente" }).click();

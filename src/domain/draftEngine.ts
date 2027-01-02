@@ -91,7 +91,7 @@ export function draftHeader(phase: string, status: DraftStatus | null | undefine
   if (!status && !phase.startsWith("draft")) return null;
   const meta = status && DRAFT_STATUS_META[status];
   if (!meta) return { label: "Sin iniciar", tone: "progress" as const, className: DRAFT_STATUS_META.borrador.className };
-  return { ...meta, label: `Draft ${meta.label.toLocaleLowerCase("es")}` };
+  return { ...meta, label: status === "borrador" ? "Draft en negociación" : `Draft ${meta.label.toLocaleLowerCase("es")}` };
 }
 
 export function cycleStage(status?: string | null) {

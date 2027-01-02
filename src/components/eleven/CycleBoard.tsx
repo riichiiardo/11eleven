@@ -35,7 +35,11 @@ async function executeCycle(name:string, args:Record<string,unknown>) {
 export function CycleBoard({mode}:{mode:Mode}) {
  const [board,setBoard]=useState<Board>();
  const [error,setError]=useState("");
- const [tab,setTab]=useState("Recibidas");
+ const [tab,setTab]=useState(()=>{
+   const requested=new URLSearchParams(globalThis.location?.search).get("tab")?.toLowerCase();
+   return ["Recibidas","Enviadas","Historial"].find(label=>label.toLowerCase()===requested);
+ });
+
  useEffect(()=>{
    let active=true;
    let serial=0;
@@ -65,11 +69,13 @@ export function CycleBoard({mode}:{mode:Mode}) {
    return names.length?<section key={label} className="rounded-xl border bg-card p-4"><h2 className="font-semibold">{label}</h2>{names.join(" · ")}</section>:null;
  })}</>;
  const open=stage.index===1||stage.index===2;
+ const selected=tab??(sales.some(s=>s.sellerId===club&&["enviada","reservada","aceptada"].includes(s.status))?"Recibidas":
+   sales.some(s=>s.buyerId===club&&["enviada","reservada","aceptada"].includes(s.status))?"Enviadas":"Recibidas");
  const rows=sales.filter(s=>{
    if(mode==="admin")return true;
    if(mode!=="offers")return false;
-   if(tab==="Historial")return !["enviada","reservada","aceptada"].includes(s.status);
-   return (tab==="Recibidas"?s.sellerId:s.buyerId)===club && ["enviada","reservada","aceptada"].includes(s.status);
+   if(selected==="Historial")return !["enviada","reservada","aceptada"].includes(s.status);
+   return (selected==="Recibidas"?s.sellerId:s.buyerId)===club && ["enviada","reservada","aceptada"].includes(s.status);
  });
  function decide(s:Sale,action:string){
    const msg=action==="aceptar"?`Avisaremos a la comunidad de que hay una reserva activa por ${s.name} y otros podrán pujar. Todavía no está vendido ni se mueve dinero. ${stage.index===1?"Si no decides antes, quedará Vendido automáticamente al abrir el draft.":"Pulsa Vendido antes del cierre. Si no, se cancelará la reserva."}`:
@@ -106,7 +112,9 @@ export function CycleBoard({mode}:{mode:Mode}) {
      {!b.mine&&open&&<Link className="rounded-md bg-primary px-4 py-2 text-primary-foreground" to={`/dashboard/mercado?puja=${b.id}&nombre=${encodeURIComponent(b.name)}`}>Pujar</Link>}
    </div>)}
   </section>}
-  {mode==="offers"&&<nav aria-label="Negociaciones" className="flex flex-wrap gap-2">{["Recibidas","Enviadas","Historial"].map(t=><Button key={t} variant={t===tab?"default":"outline"} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}</Button>)}</nav>}
+  {mode==="offers"&&<details><summary className="cursor-pointer">Cómo se calcula mi saldo</summary>
+    El disponible ya descuenta el importe comprometido en ofertas activas y reservas.</details>}
+  {mode==="offers"&&<nav aria-label="Negociaciones" className="flex flex-wrap gap-2">{["Recibidas","Enviadas","Historial"].map(t=><Button key={t} variant={t===selected?"default":"outline"} aria-pressed={t===selected} onClick={()=>setTab(t)}>{t}</Button>)}</nav>}
   {mode==="offers"&&!rows.length&&<p>Sin operaciones en esta sección.</p>}
   {[...new Set(rows.map(s=>s.player))].map(player=><section key={player} className="min-w-0 divide-y rounded-xl border bg-card px-4">
    <h2 className="py-3 font-bold">{rows.find(s=>s.player===player)?.name}</h2>
@@ -114,9 +122,9 @@ export function CycleBoard({mode}:{mode:Mode}) {
      const reserved=s.status==="reservada";
      const seller=s.sellerId===club;
      const labels:Record<string,string>={enviada:"Activa",reservada:"Reservada",vendida:"Vendido · El jugador se incorpora al cerrar el draft",ejecutada:"Completada"};
-     return <article key={s.id} className="space-y-2 py-4 [overflow-wrap:anywhere]">
+     return <article id={"oferta-"+s.id} key={s.id} className="space-y-2 py-4 [overflow-wrap:anywhere]">
        <p className="font-semibold">{s.legacy?"Pendiente del sistema anterior":labels[s.status]??"No concretada"} · {formatMoney(s.cash)} {s.exchange&&`+ ${s.exchange}`}</p>
-       <p>{s.buyer} compra a {s.seller}</p>{s.reason&&<p role="status">{s.reason}</p>}{s.message&&<p>{s.message}</p>}
+       <p>{s.buyer} compra a {s.seller}</p>{!seller && s.status==="enviada"&&<p>Esperando al otro club</p>}{s.reason&&<p role="status">{s.reason}</p>}{s.message&&<p>{s.message}</p>}
        {mode==="admin" ? <Correction sale={s} directory={board.directory}/> : open&&!s.legacy&&(reserved||s.status==="enviada")&&<div className="flex flex-wrap gap-2">
        {seller&&reserved&&<><Button onClick={()=>decide(s,"vender")}>Vendido</Button><Button variant="outline" onClick={()=>decide(s,"liberar")}>Quitar reserva</Button></>}
        {seller&&!reserved&&<Button onClick={()=>decide(s,"aceptar")}>{rows.some(x=>x.player===player&&x.status==="reservada")?"Elegir esta oferta":"Reservar y avisar"}</Button>}
@@ -174,13 +182,18 @@ export function CycleControls(){
  {Object.entries({rounds:"Rondas",seconds:"Segundos por turno",turn:"Turno actual",order:"Orden de presidencias o bots (IDs separados por comas)",open:"Apertura prevista",close:"Cierre previsto"}).map(([k,label])=>
  <label key={k} className="grid gap-1 text-sm">{label}<input className="min-w-0 rounded-md border bg-background p-2" name={k} type={k==="order"?"text":k==="open"||k==="close"?"datetime-local":"number"}/></label>)}
  <Button disabled={busy}>Confirmar ajustes</Button></form></details>}
+ {board.admin && board.sales.filter(s=>s.status==="reservada").map(s=><section key={s.id} className="min-w-0 space-y-2 rounded-lg border p-3">
+   <h3>{s.name} {s.exchange && " · "+s.exchange}</h3>
+   <p>{s.seller} · {s.buyer}</p>
+   <Correction sale={s} directory={board.directory}/>
+ </section>)}
  <Correction draft directory={board.directory}/>
  </section>;
 }
 function Correction({sale,draft=false,directory=[]}:{sale?:Sale;draft?:boolean;directory?:Board["directory"]}){
  const actions=sale?({enviada:["anunciar","cancelar","editar"],reservada:["vender","cancelar","anunciar","quitar","editar"],aceptada:["vender","cancelar","anunciar"],vendida:["completar","revertir"],ejecutada:["revertir"]} as Record<string,string[]>)[sale.status]??[]:draft?["asignar","anular"]:["directa","libre"];
  if(!actions.length)return null;
- return <details className="rounded-md border p-3"><summary className="cursor-pointer font-semibold">{sale?"Corregir operación":draft?"Asignar o anular fichaje":"Registrar compra, intercambio o alta libre"}</summary>
+ return <details className="rounded-md border p-3"><summary className="cursor-pointer font-semibold">{sale?"Corregir operación de "+sale.name:draft?"Asignar o anular fichaje":"Registrar compra, intercambio o alta libre"}</summary>
  <form className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2" onSubmit={ev=>{
  ev.preventDefault();
  const fields=new FormData(ev.currentTarget);

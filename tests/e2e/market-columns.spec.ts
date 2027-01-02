@@ -29,12 +29,10 @@ for (const width of [375, 768, 1440]) {
     expect(columns[1]).toEqual(columns[0]);
     expect(columns[2]).toEqual(columns[0]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    if (width === 375) {
-      await expect(page.getByRole("button", { name: "Fichar", exact: true })).toHaveCount(0);
-      await expect(page.getByText("Fichaje libre al abrir el mercado")).toBeVisible();
-    } else {
-      await expect(page.getByRole("button", { name: "Fichar", exact: true })).toBeVisible();
-    }
+    await expect(page.getByRole("button",{name:"Fichar",exact:true})).toHaveCount(0);
+    await expect(rows.first().getByText(/Solo por turno en Draft/)).toBeVisible();
+    if(width===375) await expect(rows.nth(1).getByRole("button",{name:"Enviar oferta"})).toHaveCount(0);
+    else await expect(rows.nth(1).getByRole("button",{name:"Enviar oferta"})).toBeVisible();
     await rows.first().getByRole("button", { name: "Comparar" }).click();
     await expect(page.getByRole("dialog").getByText(/Leo · 80/)).toBeVisible();
     await page.getByRole("button", { name: "Volver a resultados" }).click();

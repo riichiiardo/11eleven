@@ -13,27 +13,30 @@ for (const [tab, width] of [
       adminReservation: true,
     });
     await page.goto("/dashboard/admin?tab=" + tab);
-    const trigger = page.getByRole("button", {
-      name: /Reversar acuerdo de Jugador A QA/,
+    const operation=page.locator("details").filter({hasText:"Corregir operación de Jugador A QA"});
+    await expect(operation).toHaveCount(1);
+    await operation.locator("summary").click();
+    const row=operation.locator("..");
+    await expect(row).toContainText("Jugador B QA");
+    await expect(row).toContainText("Club rival QA");
+    await expect(row).toContainText("Club QA");
+    await operation.getByRole("combobox",{name:"Operación"}).selectOption("cancelar");
+    await operation.getByLabel(/Motivo obligatorio/).fill("Reserva duplicada");
+    const confirm=operation.getByRole("button",{name:"Revisar y confirmar"});
+    const reversals=()=>calls.filter(c=>c.rpc==="admin_operation");
+    page.once("dialog",async dialog=>{
+      expect(dialog.message()).toContain("Jugador A QA");
+      expect(dialog.message()).toContain("Reserva duplicada");
+      await dialog.dismiss();
     });
-    await expect(trigger).toHaveCount(1, { timeout: 6000 });
-    await trigger.click();
-    const dialog = page.getByRole("alertdialog");
-    await expect(dialog).toContainText("Jugador A QA");
-    await expect(dialog).toContainText("Jugador B QA");
-    await expect(dialog).toContainText("Club rival QA");
-    await expect(dialog).toContainText("Club QA");
-    await dialog.getByText("Mantener reserva").click();
-    const reversals = () =>
-      calls.filter((c) => c.rpc === "admin_reverse_reserved_offer");
+    await confirm.click();
     expect(reversals()).toHaveLength(0);
-    await trigger.click();
-    await dialog.getByText("Confirmar reversión").click();
-    await expect(trigger).toHaveCount(0);
-    await expect(
-      page.getByText("No hay acuerdos reservados.", { exact: false }).first(),
-    ).toBeVisible();
-    expect(reversals().map((c) => c.data)).toEqual([{ p_offer_id: id(55) }]);
+    page.once("dialog",dialog=>dialog.accept());
+    await confirm.click();
+    await expect(operation).toHaveCount(0);
+    expect(reversals().map(c=>c.data)).toEqual([expect.objectContaining({
+      p_action:"cancelar",p_reason:"Reserva duplicada",p_data:expect.objectContaining({id:id(55)})
+    })]);
     expect(calls.some((c) => c.rpc.includes("execute_reserved"))).toBe(false);
   });
 }

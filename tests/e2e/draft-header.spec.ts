@@ -3,9 +3,9 @@ import { mockBackend } from "./fixtures";
 
 for (const width of [375, 1440]) {
   for (const [status, label] of Object.entries({
-    borrador: "Draft preparado",
-    en_curso: "Draft en curso",
-    pausado: "Draft en pausa",
+    borrador: "Draft en negociación",
+    en_curso: "Draft abierto",
+    pausado: "Draft abierto · reloj en pausa",
     cerrado: "Draft cerrado",
   })) {
     test(`Encabezado real a ${width} con ${status}`, async ({ page }) => {
@@ -14,7 +14,7 @@ for (const width of [375, 1440]) {
       await page.goto("/dashboard/admin");
       await expect(page.locator("header").getByText(label, { exact: true }).filter({ visible: true }).first()).toBeVisible();
       await expect(page.getByText("Fase actual · " + label, { exact: true })).toBeVisible();
-      await expect(page.getByText("Draft abierto", { exact: true })).toHaveCount(0);
+      if (status !== "en_curso") await expect(page.getByText("Draft abierto", { exact: true })).toHaveCount(0);
     });
   }
 }

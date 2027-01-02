@@ -4,6 +4,7 @@ import { DEFAULT_RULES, FORMATIONS, autoLineup, computeSquadStats } from "../../
 export const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 export const token = "ab".repeat(32);
 export const tournament = {
+  resultsVisible: true, resultsPublished: true,
   id: id(11), name: "Universo QA", season: "2026", status: "inscripciones",
   statusLabel: "Inscripciones", statusHint: "", currentMatchday: 1, totalMatchdays: 0, marketOpen: true,
 };
@@ -191,6 +192,31 @@ export async function mockBackend(page: Page, options: { clubBadge?: { name: str
         players: [{ name: "Luis QA", team: "Club QA", goals: 4 }, { name: "Ángel QA", team: "Atlético QA", goals: 2 }],
       }] : []);
       case "market_search": return json({ players: [], total: 0, nationalities: [] });
+      case "market_board": {
+        const outbound = !!options.sentOffer;
+        const adminDeal = options.adminReservation && !reversed;
+        const pending = options.incomingOffer || outbound || adminDeal;
+        const sale = {
+          id: deal.id, player: id(200), name: deal.requested[0].name,
+          seller: outbound ? offer.bidderClubName : club.name,
+          buyer: outbound ? club.name : offer.bidderClubName,
+          buyerId: outbound ? club.id : id(21), sellerId: outbound ? id(21) : club.id,
+          cash: offer.cash, exchange: adminDeal ? deal.offered[0].name : null,
+          status: reserved || adminDeal ? "reservada" : "enviada"
+        };
+        return json({
+          phase: options.draftStatus ?? (options.closedMarket ? "cerrado" : "borrador"),
+          club: club.id, cycle: 0, admin:role==="principal", directory: [],
+          balance:100000000, available:outbound ? 100000000-offer.cash : 100000000,
+          bids:[], sales:pending?[sale]:[]
+        });
+      }
+      case "cycle_preview":return json({sales:[],departures:[]});
+      case "admin_operation":
+        if(role!=="principal" || !options.adminReservation || reversed || data.p_action!=="cancelar" ||
+          (data.p_data as {id?:string})?.id!==deal.id || !data.p_reason) return json({message:"Corrección inválida"},400);
+        reversed=true;
+        return json({id:deal.id,status:"cancelada"});
       case "market_overview": return json({
         received: options.incomingOffer && !reserved ? [{ ...offer, status: "enviada", canRespond: true }] : [],
         sent: options.sentOffer ? [{ ...offer, status: "enviada", side: "enviada", bidderIsMe: true, canRespond: false }] : [], reserved: reserved ? [{ ...offer, status: "reservada", canRespond: false }] : [], history: [],
@@ -224,7 +250,7 @@ export async function mockBackend(page: Page, options: { clubBadge?: { name: str
         reversed = true;
         return json(deal.id);
       case "draft_reserved_players": return json(options.adminReservation && !reversed ? [
-        { offerId: deal.id, playerId: id(200), name: "Jugador A QA", destination: "Club rival QA", exchange: true },
+        { offerId: deal.id, playerId: id(200), name: deal.requested[0].name, destination: "Club rival QA", exchange: true },
         { offerId: deal.id, playerId: id(201), name: "Jugador B QA", destination: club.name, exchange: true },
       ] : []);
       case "admin_overview":
