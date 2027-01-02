@@ -538,16 +538,33 @@ begin
  raise exception 'Acción no disponible. Revisa tus permisos y la etapa del draft.';end if;
  return coalesce(phase,'cerrado');
 end $$;
+create table app.vacant_paid_clubs(
+ tournament_id uuid not null references public.tournaments(id) on delete cascade,
+ club_id uuid primary key references public.clubs(id) on delete restrict,
+ former_id uuid not null, budget numeric not null check(budget>=0),
+ initial_budget numeric, created_at timestamptz not null default now()
+);
+alter table app.vacant_paid_clubs enable row level security;
+revoke all on app.vacant_paid_clubs from public,anon,authenticated;
+
 create function app.spendable(tid uuid,club uuid,except_id uuid default null) returns numeric language sql stable set search_path='' as $$
  select p.budget-coalesce((select sum(o.cash) from public.offers o where o.tournament_id=tid and o.bidder_club_id=club
  and o.status in ('enviada','reservada','aceptada') and o.id is distinct from except_id),0)
  from public.presidents p where p.tournament_id=tid and p.club_id=club
+ union all select e.budget from app.vacant_paid_clubs e where e.tournament_id=tid and e.club_id=club
+ and not exists(select from public.presidents p where p.tournament_id=tid and p.club_id=club)
 $$;
 create function app.post_cash(tid uuid,club uuid,op uuid,delta numeric,kind text) returns void language plpgsql set search_path='' as $$
 declare p public.presidents;
 begin
  update public.presidents set budget=budget+delta where tournament_id=tid and club_id=club and budget+delta>=0 returning * into p;
- if not found then raise exception 'Falta presidencia o saldo suficiente.';end if;
+ if not found then
+   update app.vacant_paid_clubs v set budget=v.budget+delta
+   where v.tournament_id=tid and v.club_id=club and v.budget+delta>=0
+     and not exists(select from public.presidents pr where pr.tournament_id=tid and pr.club_id=club)
+   returning v.former_id,v.budget into p.id,p.budget;
+   if not found then raise exception 'El club necesita saldo suficiente para la corrección.';end if;
+ end if;
  insert into app.market_journal(tournament_id,operation,president_id,club_id,amount,balance,kind,actor)
  values(tid,op,p.id,club,delta,p.budget,kind,auth.uid());
 end $$;
@@ -637,6 +654,10 @@ begin
  update public.offers set status='ejecutada',executed_at=clock_timestamp(),problem=null,updated_at=now() where id=ref;
  perform app.move_registered(tid,o.requested_player_ids[1],o.seller_club_id,o.bidder_club_id);
  if cardinality(o.offered_player_ids)=1 then perform app.move_registered(tid,o.offered_player_ids[1],o.bidder_club_id,o.seller_club_id);end if;
+ update public.offers set
+ bidder_president_id=coalesce((select id from public.presidents where tournament_id=tid and club_id=o.bidder_club_id),o.bidder_president_id),
+ seller_president_id=coalesce((select id from public.presidents where tournament_id=tid and club_id=o.seller_club_id),o.seller_president_id)
+ where id=ref and tournament_id=tid returning * into o;
  perform app.market_notice(o,'Traspaso completado. Revisa tu once.',false);
  perform public.audit(tid,'oferta.completada','offers',ref::text,o.bidder_club_id);
 end $$;
@@ -1310,9 +1331,35 @@ begin
  return new;
 end $$;
 create trigger protect_arrivals before insert or update of availability,club_id,player_id on public.squad_players for each row execute function app.projected_guard();
+
+-- Un pago sigue ligado al club durante una vacante. Solo estas funciones
+-- pueden crear una custodia y solo la primera asignación puede consumirla.
+create function app.claim_vacant_club() returns trigger language plpgsql security definer set search_path='' as $$
+declare escrow app.vacant_paid_clubs;
+begin
+ if new.club_id is null or (tg_op='UPDATE' and old.club_id is not distinct from new.club_id) then return new;end if;
+ perform app.lock_draft_outgoing(new.tournament_id);
+ delete from app.vacant_paid_clubs where tournament_id=new.tournament_id and club_id=new.club_id returning * into escrow;
+ if not found then return new;end if;
+ if tg_op='UPDATE' and old.club_id is not null then raise exception 'Elige una presidencia sin club para el relevo.';end if;
+ update public.presidents set budget=escrow.budget,initial_budget=escrow.initial_budget where id=new.id and tournament_id=new.tournament_id;
+ update public.squads set president_id=new.id where tournament_id=new.tournament_id and club_id=new.club_id;
+ update public.squad_players set president_id=new.id where tournament_id=new.tournament_id and club_id=new.club_id;
+ update public.drafts set "order"=array_replace("order",new.club_id,new.id)
+ where tournament_id=new.tournament_id and new.club_id=any("order") and not new.id=any("order");
+ perform public.audit(new.tournament_id,'presidencia.relevo','presidents',
+   'Custodia de '||escrow.former_id||' a '||new.id||' · saldo conservado '||escrow.budget,new.club_id);
+ return new;
+end $$;
+revoke all on function app.claim_vacant_club() from public,anon,authenticated;
+-- AFTER lee el presupuesto que reescribió el disparador inicial de la liga.
+create trigger recover_paid_club after insert or update of club_id on public.presidents for each row execute function app.claim_vacant_club();
+
 create function app.preserve_pending_club()returns trigger language plpgsql security definer set search_path='' as $$
 begin
  if tg_op='UPDATE' and old.club_id is not distinct from new.club_id then return new;end if;
+ if tg_op='UPDATE' and new.club_id is null and exists(select from app.vacant_paid_clubs
+   where tournament_id=old.tournament_id and club_id=old.club_id and former_id=old.id) then return new;end if;
  if old.club_id is not null and exists(select from public.offers where tournament_id=old.tournament_id and status='vendida' and old.club_id in(bidder_club_id,seller_club_id)) then
  raise exception 'Usa el relevo de presidencia conservando el club y el saldo hasta el traspaso.';end if;
  if tg_op='DELETE' then return old;end if;return new;
@@ -1392,7 +1439,7 @@ begin
  elsif p_action='revertir' and o.status in ('vendida','ejecutada') and o.paid_at is not null and o.reversed_at is null then
  if exists(select from public.offers where tournament_id=tid and id<>ref and status in ('vendida','ejecutada') and reversed_at is null
  and coalesce(paid_at,executed_at)>o.paid_at and (requested_player_ids||offered_player_ids)&&(o.requested_player_ids||o.offered_player_ids)) then raise exception 'Revierte primero la operación posterior.';end if;
- if app.spendable(tid,o.seller_club_id)<o.cash then raise exception 'El vendedor necesita recuperar saldo para devolver el cobro.';end if;
+ if coalesce(app.spendable(tid,o.seller_club_id),-1)<o.cash then raise exception 'El vendedor necesita recuperar saldo para devolver el cobro.';end if;
  if o.status='ejecutada' then
  perform app.move_registered(tid,o.requested_player_ids[1],o.bidder_club_id,o.seller_club_id);
  if o.offered_player_ids[1] is not null then perform app.move_registered(tid,o.offered_player_ids[1],o.seller_club_id,o.bidder_club_id);end if;
@@ -1562,4 +1609,126 @@ begin
  ('review_draft_departure','approve_draft_departures','approve_draft_departure','draft_approve_outgoing','draft_execute_reserved_offer','draft_approve_reserved','draft_return_conflicts','draft_review_outgoing','respond_offer_execute_reserved','admin_reverse_reserved_offer','report_fixture','report_fixture_receipt','grant_budget','reset_league','draft_set_status','bid_outgoing','draft_return_unavailable','set_market_open','reverse_reserved_offer')
  loop execute format('revoke execute on function %s from public,anon,authenticated',old_rpc);end loop;
 end $obsolete$;
+
+CREATE OR REPLACE FUNCTION public.remove_president(p_president_id uuid, p_successor_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  tid uuid := (select active_tournament_id from public.profiles where id = auth.uid());
+  outgoing public.presidents%rowtype;
+  pending boolean;
+  successor public.presidents%rowtype;
+begin
+  if auth.uid() is null or not coalesce(app.has_admin_permission(tid, 'presidentes'), false) then
+    raise exception 'Se requiere el permiso Presidentes.';
+  end if;
+
+  perform app.lock_draft_outgoing(tid);
+  perform 1 from public.presidents p where p.tournament_id = tid
+    and p.id in (p_president_id, p_successor_id) order by p.id for update;
+
+  select p.* into outgoing from public.presidents p
+  join public.league_members m on m.user_id = p.user_id and m.tournament_id = p.tournament_id
+  where p.id = p_president_id and p.tournament_id = tid;
+  if outgoing.id is null then
+    raise exception 'La presidencia ya no pertenece a este torneo.';
+  end if;
+  if outgoing.user_id = auth.uid() or exists (
+    select from public.tournament_admins a where a.user_id = outgoing.user_id and a.tournament_id = tid
+  ) then
+    raise exception 'Retira primero el rol administrativo de la cuenta.';
+  end if;
+
+  if p_successor_id is not null then
+    select p.* into successor from public.presidents p
+    join public.league_members m on m.user_id = p.user_id and m.tournament_id = p.tournament_id
+    where p.id = p_successor_id and p.tournament_id = tid and p.club_id is null;
+    if successor.id is null or successor.id = outgoing.id or outgoing.club_id is null then
+      raise exception 'Selecciona un presidente del torneo que esté sin club.';
+    end if;
+  end if;
+
+  if outgoing.club_id is not null then
+    select exists(select from public.offers where tournament_id=tid and status='vendida' and outgoing.club_id in(bidder_club_id,seller_club_id)) into pending;
+    if not pending and exists(select from public.drafts where tournament_id=tid and status in ('en_curso','pausado')) then
+      raise exception 'Finaliza el draft antes de liberar un club sin ventas pendientes.';
+    end if;
+    if exists (
+      select from public.offers o where o.tournament_id = tid
+        and (o.bidder_club_id = outgoing.club_id or o.seller_club_id = outgoing.club_id)
+        and o.status in ('enviada', 'negociacion', 'aceptada', 'reservada')
+    ) then
+      raise exception 'Resuelve las negociaciones abiertas del club antes de cambiar la presidencia.';
+    end if;
+
+    if pending then
+      insert into app.vacant_paid_clubs(tournament_id,club_id,former_id,budget,initial_budget)
+      values(tid,outgoing.club_id,outgoing.id,outgoing.budget,outgoing.initial_budget);
+      update public.drafts set "order"=array_replace("order",outgoing.id,outgoing.club_id)
+        where tournament_id=tid and outgoing.id=any("order");
+    end if;
+    update public.presidents set club_id = null, budget = 0 where id = outgoing.id;
+    if successor.id is not null then
+      update public.presidents
+      set club_id = outgoing.club_id, budget = outgoing.budget, initial_budget = outgoing.initial_budget
+      where id = successor.id;
+      update public.squads set president_id = successor.id
+      where tournament_id = tid and club_id = outgoing.club_id;
+      update public.squad_players set president_id = successor.id
+      where tournament_id = tid and club_id = outgoing.club_id;
+    elsif pending then
+      update public.squads set president_id=null where tournament_id=tid and club_id=outgoing.club_id;
+      update public.squad_players set president_id=null where tournament_id=tid and club_id=outgoing.club_id;
+    else
+      delete from public.squad_players where tournament_id = tid and club_id = outgoing.club_id;
+      update public.squads set president_id = null, lineup = '[]'::jsonb, lineup_updated_at = now()
+      where tournament_id = tid and club_id = outgoing.club_id;
+      delete from app.competition_lineups where club_id = outgoing.club_id;
+    end if;
+    update app.draft_outgoing set status = 'withdrawn'
+    where tournament_id = tid and president_id = outgoing.id and status = 'selected';
+  end if;
+
+  delete from public.league_members where user_id = outgoing.user_id and tournament_id = tid;
+  update public.profiles set active_tournament_id = null
+  where id = outgoing.user_id and active_tournament_id = tid;
+
+  perform public.audit(tid,
+    case when successor.id is null then 'presidente.libre' else 'presidente.reemplazado' end,
+    'presidents',
+    case when successor.id is not null then outgoing.display_name || ' fue reemplazado por ' || successor.display_name || '.'
+      when pending then outgoing.display_name || ' salió. La plantilla y su saldo quedan a cargo del club.'
+      when outgoing.club_id is not null then outgoing.display_name || ' salió del torneo y el club y sus jugadores quedaron libres.'
+      else outgoing.display_name || ' salió del torneo.' end,
+    outgoing.club_id);
+end;
+$function$;
+CREATE OR REPLACE FUNCTION public.draft_advance_expired()
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare tid uuid:=(select active_tournament_id from public.profiles where id=auth.uid());
+begin
+ if not coalesce(public.is_member(tid),false) then return false;end if;
+ return app.advance_expired_draft(tid);
+end $function$;
+CREATE OR REPLACE FUNCTION public.draft_skip_turn()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare tid uuid:=(select active_tournament_id from public.profiles where id=auth.uid()); d public.drafts%rowtype;
+begin
+ if not coalesce(app.has_admin_permission(tid,'draft'),false) then raise exception 'Solo Administración puede saltar turnos.';end if;
+ perform app.lock_draft_outgoing(tid);
+ select * into d from public.drafts where tournament_id=tid and status='en_curso' and current_deadline is not null for update;
+ if not found then raise exception 'No hay turno activo.';end if;
+ perform app.advance_draft_turn(d,false);
+end $function$;
 commit;

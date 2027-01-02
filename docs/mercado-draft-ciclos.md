@@ -22,6 +22,12 @@ En Mercado revisar los acuerdos antiguos uno por uno antes de anunciar, cancelar
 
 Antes del COMMIT basta ROLLBACK. Si ya confirmó, detener escrituras y recuperar la copia previa en un entorno aislado. Si hubo actividad posterior, guardar otro respaldo y conciliar por operación saldos, plantillas, recibos y pagos. No restaurar sobre datos posteriores sin reconciliarlos. Verificar el informe y volver al conjunto anterior de base de datos y aplicación. El cliente antiguo puede exponer los resultados. Mantener mantenimiento si aún deben permanecer ocultos.
 
+## Relevo y cierre
+
+Cuando hay una venta pagada pendiente, el sucesor recibe el saldo del club con el pago incluido una sola vez. Si queda vacante, el club conserva su saldo y plantilla hasta la reasignación. Antes de migrar, comprobar que public.squads.president_id y public.squad_players.president_id admiten NULL. Tras migrar, revisar en un entorno aislado los saldos de app.vacant_paid_clubs y la asignación al sucesor.
+
+El último turno ordinario deja el reloj detenido. El administrador debe revisar las recuperaciones y cerrar el ciclo explícitamente.
+
 ## Límites de verificación
 
-PGlite usa un esquema local adaptado. Chromium usa datos simulados. No hay certificación de los 34 casos completos. Quedan pruebas de concurrencia real, recepción en dos navegadores, permisos de todas las rutas anteriores, cuotas por posición a lo largo de varios ciclos, bots y recuperación de turnos, sustitución de presidente con venta pendiente, reemplazos de prelista y controles administrativos. El bloqueo del club protege operaciones pagadas y puede impedir un cambio de presidente. El formulario de corrección aún necesita identificadores de fichas. Revisar estos puntos antes de integrar.
+PGlite usa un esquema local adaptado. Incluye relevo inmediato y diferido, vencimiento de turnos, pausa y recuperación. Chromium usa datos simulados. Quedan pendientes pruebas de concurrencia real, recepción en dos navegadores, permisos de las rutas anteriores, cuotas por posición en varios ciclos, bots, reemplazos de prelista y controles administrativos. El formulario de corrección aún requiere identificadores de fichas. Revisar los 34 casos antes de integrar.

@@ -67,4 +67,8 @@ select n.nspname,p.oid::regprocedure rpc,p.proacl,pg_get_functiondef(p.oid)
 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('app','public')
 and p.prokind='f' and proname~'(offer|draft|transfer|market|prelist|squad|competition|fixture|tournament|budget|president|chat|fund|grant|receipt|approve|reserve|market|calendar|matchday)'
 order by 1,2;
+-- Deben aparecer dos filas con YES para permitir la custodia temporal.
+select table_name, is_nullable from information_schema.columns
+where table_schema = 'public' and table_name in ('squads', 'squad_players')
+and column_name = 'president_id';
 rollback;

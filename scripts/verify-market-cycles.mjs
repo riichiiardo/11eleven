@@ -115,6 +115,9 @@ try {
   update public.presidents set budget=10000;
   insert into public.drafts(tournament_id,"order",pick_seconds) values('${id(10)}',array['${id(30)}'::uuid,'${id(31)}'],60) on conflict do nothing;`);
   await db.exec("create function app.free_agent_count(uuid) returns bigint language sql as $$select count(*) from players p where not exists(select from squad_players where tournament_id=$1 and player_id=p.id)$$");
+  // Estructura instalada tras habilitar clubes sin presidente.
+  await db.exec("alter table public.squads alter column president_id drop not null;alter table public.squad_players alter column president_id drop not null");
+  await db.exec("create table app.draft_deferred_turns(\n draft_id uuid references public.drafts(id) on delete cascade,\n cycle_id uuid not null,\n round integer not null,\n turn_index integer not null,\n president_id uuid not null references public.presidents(id),\n primary key(draft_id,cycle_id,round,turn_index)\n);\ncreate or replace function app.is_draft_bot_slot(tid uuid,slot_id uuid)\nreturns boolean language sql stable set search_path='' as $$\n select exists(select from public.clubs c where c.tournament_id=tid and c.id=slot_id)\n and not exists(select from public.presidents p where p.tournament_id=tid and p.id=slot_id);\n$$;");
   await db.exec(migrationSql);
   await db.exec("commit");
   const value = async (sql,args=[]) => Object.values((await db.query(sql,args)).rows[0])[0];
@@ -337,6 +340,84 @@ try {
     await login(2);await action(ref,"vender");
     await login(3);await control("cerrar");
     assert.equal(await owner(),id(20));
+  });
+  for(const replaceNow of [true,false]){
+    await scenario(async()=>{
+      const sale=await bid();
+      await login(2);
+      await action(sale,'aceptar');
+      await action(sale,'vender');
+      await login(3);
+      await control('abrir');
+      await db.exec("reset role");
+      await db.exec(`insert into auth.users(id,email) values('${id(4)}','replacement@example.invalid');
+        update public.profiles set active_tournament_id='${id(10)}' where id='${id(4)}';
+        insert into public.league_members(tournament_id,user_id,role) values('${id(10)}','${id(4)}','presidente');
+        insert into public.presidents(id,tournament_id,user_id,nickname,display_name,budget) values('${id(33)}','${id(10)}','${id(4)}','Relevo','Relevo',0);
+      `);
+      await login(3);
+      await value("select public.remove_president($1,$2)",[id(31),replaceNow?id(33):null]);
+      assert.equal(await owner(),id(21));
+      assert.equal(await value("select status from public.offers where id=$1",[sale]),"vendida");
+      if(!replaceNow)assert.equal(await value("select budget::int from app.vacant_paid_clubs where club_id=$1",[id(21)]),14000);
+      await login(3);
+      await control("cerrar");
+      assert.equal(await owner(),id(20));
+      if(!replaceNow)await db.query("update public.presidents set club_id=$1 where id=$2",[id(21),id(33)]);
+      assert.equal(await value("select budget::int from public.presidents where club_id=$1",[id(21)]),14000);
+      assert.equal(await value("select count(*)::int from app.vacant_paid_clubs"),0);
+      assert.equal(await value("select president_id from public.squad_players where player_id=$1",[id(51)]),id(30));
+      assert.equal(await value("select count(*)::int from public.presidents where user_id=$1 and club_id is not null",[id(2)]),0);
+    });
+  }
+  await scenario(async()=>{
+    await login(3);
+    await control('abrir');
+    await db.exec('reset role');
+    const clock=()=>value('select current_deadline from public.drafts where tournament_id=$1',[id(10)]);
+    const stage=()=>value('select status from public.drafts where tournament_id=$1',[id(10)]);
+    await db.query(`update public.drafts set total_rounds=1,"order"=array[$1::uuid,$2::uuid],current_deadline=clock_timestamp()-interval \'1 second\' where tournament_id=$3`,[id(30),id(31),id(10)]);
+    for(const index of [0,1]){
+      await login(1);
+      assert.equal(await value("select public.draft_advance_expired()"),true);
+      await db.exec("reset role");
+      assert.equal(await stage(),"en_curso");
+      if(index===0)await db.query("update public.drafts set current_deadline=now()-interval '1 second' where tournament_id=$1",[id(10)]);
+    }
+    assert.deepEqual(await value('select "order" from public.drafts where tournament_id=$1',[id(10)]),[id(30),id(31)]);
+    await login(3);
+    await value("select public.draft_skip_turn()");
+    await value("select public.draft_skip_turn()");
+    await db.exec("reset role");
+    assert.equal(await stage(),"en_curso");
+    assert.equal(await clock(),null);
+    await login(3);
+    assert.equal(await value("select public.draft_advance_expired()"),false);
+    await denied(()=>value("select public.draft_skip_turn()"));
+    await control("cerrar");
+    await db.exec("reset role");
+    assert.equal(await stage(),"cerrado");
+  });
+  await scenario(async()=>{
+    await login(3);
+    await control('abrir');
+    await db.exec('reset role');
+    await db.query(`update public.drafts set "order"=array[$1::uuid,$2::uuid],current_deadline=now()+interval '30 seconds' where tournament_id=$3`,[id(22),id(30),id(10)]);
+    await login(2);
+    const advance=()=>value("select public.draft_advance_expired()");
+    assert.equal(await advance(),true,"El bot cede su turno.");
+    assert.equal(await advance(),false,"El reloj activo del presidente se respeta.");
+    await db.exec("reset role");
+    assert.equal(await value("select current_index from public.drafts where tournament_id=$1",[id(10)]),1);
+    assert.equal(await value("select count(*)::int from draft_picks where tournament_id=$1",[id(10)]),0);
+    await login(3);
+    await control('pausar');
+    assert.equal(await advance(),false);
+    await denied(()=>value("select public.draft_skip_turn()"));
+    await control('reanudar');
+    await db.exec('reset role');
+    assert.equal(await value("select current_index from public.drafts where tournament_id=$1",[id(10)]),1);
+    assert.equal(await value("select current_deadline>now() from public.drafts where tournament_id=$1",[id(10)]),true);
   });
   console.log("Mercado: venta diferida, pujas, permisos, privacidad y reversión correctas.");
 } catch (error) {
