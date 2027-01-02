@@ -34,6 +34,8 @@ export type ClubView = {
 };
 
 export type TournamentView = {
+  resultsVisible?: boolean;
+  resultsPublished?: boolean;
   id: Id<"tournaments">;
   code: string;
   name: string;

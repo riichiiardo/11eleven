@@ -1,3 +1,4 @@
+import { CycleBoard } from "@/components/eleven/CycleBoard";
 import { ClubName } from "@/components/eleven/Crest";
 import { rpc } from "@/infrastructure/supabase/client";
 import type { Id } from "@/domain/ids";
@@ -188,6 +189,7 @@ export default function Draft() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
+      <CycleBoard mode="draft" />
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="display text-2xl">Draft</h1>
@@ -200,8 +202,7 @@ export default function Draft() {
         </div>
         <p className="max-w-3xl text-sm text-muted-foreground">
           Turnos cronometrados: cada adquisición se refleja en tiempo real para
-          todo el torneo, y los acuerdos reservados del mercado se ejecutan al
-          abrir el draft.
+          todo el universo. El pago se hace al quedar Vendido. Los jugadores se incorporan al cerrar.
         </p>
       </header>
 

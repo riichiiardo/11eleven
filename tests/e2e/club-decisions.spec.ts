@@ -21,11 +21,11 @@ for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 812 });
     await mockBackend(page, { authenticated: true, sentOffer: true });
     await page.goto("/dashboard/mercado/negociaciones");
-    await expect(page.getByRole("tab", { name: /Enviadas/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: /Enviadas/ })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/Esperando al otro club/)).toBeVisible();
     await page.getByText(/Cómo se calcula mi saldo/).click();
     await expect(page.getByText(/El disponible ya descuenta/)).toBeVisible();
     await page.goto("/dashboard/mercado/negociaciones?tab=recibidas");
-    await expect(page.getByRole("tab", { name: /Recibidas/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: /Recibidas/ })).toHaveAttribute("aria-pressed", "true");
   });
 }

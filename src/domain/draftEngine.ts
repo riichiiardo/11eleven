@@ -22,28 +22,28 @@ export type DraftStatusMeta = {
 
 export const DRAFT_STATUS_META: Record<DraftStatus, DraftStatusMeta> = {
   borrador: {
-    label: "Preparado",
+    label: "Negociación",
     symbol: "✎",
     tone: "progress",
     className: "border-slate-400/30 bg-slate-500/10 text-slate-700 dark:text-slate-300",
     dotClassName: "bg-slate-500",
-    hint: "Administración ha preparado el orden de turnos. Todavía no se puede fichar.",
+    hint: cycleStage("borrador").hint,
   },
   en_curso: {
-    label: "En curso",
+    label: "Abierto",
     symbol: "▶",
     tone: "open",
     className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
     dotClassName: "bg-emerald-500 animate-pulse",
-    hint: "Turnos activos: cada adquisición se refleja al instante para todo el torneo.",
+    hint: cycleStage("en_curso").hint,
   },
   pausado: {
-    label: "En pausa",
+    label: "Abierto · reloj en pausa",
     symbol: "⏸",
     tone: "progress",
     className: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
     dotClassName: "bg-amber-500",
-    hint: "El reloj está detenido y nadie puede fichar hasta que Administración reanude.",
+    hint: cycleStage("pausado").hint,
   },
   cerrado: {
     label: "Cerrado",
@@ -51,7 +51,7 @@ export const DRAFT_STATUS_META: Record<DraftStatus, DraftStatusMeta> = {
     tone: "locked",
     className: "border-slate-400/30 bg-slate-500/10 text-slate-700 dark:text-slate-300",
     dotClassName: "bg-slate-500",
-    hint: "El draft terminó: las plantillas quedan fijadas y solo se puede ajustar el once.",
+    hint: cycleStage("cerrado").hint,
   },
 };
 
@@ -88,8 +88,14 @@ export function draftAcceptsPicks(status: DraftStatus): boolean {
 
 /** Only draft phases can be overridden by the turn state of this tournament. */
 export function draftHeader(phase: string, status: DraftStatus | null | undefined) {
-  if (!["draft_abierto", "draft_en_curso", "draft_cerrado"].includes(phase)) return null;
+  if (!status && !phase.startsWith("draft")) return null;
   const meta = status && DRAFT_STATUS_META[status];
-  if (!meta) return { label: "Draft sin preparar", tone: "progress" as const, className: DRAFT_STATUS_META.borrador.className };
-  return { ...meta, label: `Draft ${meta.label.toLocaleLowerCase("es")}` };
+  if (!meta) return { label: "Sin iniciar", tone: "progress" as const, className: DRAFT_STATUS_META.borrador.className };
+  return { ...meta, label: status === "borrador" ? "Draft en negociación" : `Draft ${meta.label.toLocaleLowerCase("es")}` };
+}
+
+export function cycleStage(status?: string | null) {
+  if (status === "borrador") return { index: 1, hint: "Negocia entre clubes, elige bajas y ordena tu lista de agentes libres." };
+  if (status === "en_curso" || status === "pausado") return { index: 2, hint: status === "pausado" ? "Reloj en pausa. Las pujas y ventas entre clubes continúan." : "Puedes negociar y fichar agentes libres solo en tu turno." };
+  return { index: status === "cerrado" ? 3 : 0, hint: (status === "cerrado" ? "Cerrado." : "Sin iniciar.") + " Puedes ajustar el once. Podrás ofertar cuando Administración abra la próxima Negociación." };
 }

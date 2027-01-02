@@ -36,7 +36,12 @@ export function useUniverseRealtime(universe?: string, user?: string) {
         const scopes = [
           ...new Set([...events].flatMap((name) => reads[name] ?? [])),
         ];
-        if (scopes.length) queryStore.invalidate(scopes);
+        if (scopes.length) {
+          queryStore.invalidate(scopes);
+          if (scopes.some(scope => /market|draft|squad|tournament/.test(scope))) {
+            window.dispatchEvent(new Event("cycle-update"));
+          }
+        }
         if (events.has("chat")) refreshChat();
         if (events.has("matchday"))
           window.dispatchEvent(new Event("eleven:competition"));

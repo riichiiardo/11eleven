@@ -40,7 +40,7 @@ function DraftReplacements() {
       e.preventDefault();setBusy(true);setMessage("");
       try {
         await rpc("draft_submit_replacement",{p_entry:entry.id,p_sofifa:values[entry.id]});
-        setEntries(current=>current.filter(x=>x.id!==entry.id));setMessage("Reemplazo enviado para revisión.");
+        setEntries(current=>current.filter(x=>x.id!==entry.id));setMessage("Reemplazo guardado en tu prelista.");
       } catch(cause){setMessage(cause instanceof Error?cause.message:"No se pudo enviar el reemplazo.");}
       finally{setBusy(false);}
     }}>
@@ -59,7 +59,7 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [kind, setKind] = useState<"owned" | "new">("owned");
+  const [kind, setKind] = useState<"owned" | "new">("new");
   const [transferMode, setTransferMode] = useState<"purchase" | "exchange" | "exchange_cash">("purchase");
   const [offeredPlayerId, setOfferedPlayerId] = useState("");
   const [clubId, setClubId] = useState("");
@@ -70,17 +70,6 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
   const [ovr, setOvr] = useState("");
   const [nationality, setNationality] = useState("");
   const [positions, setPositions] = useState<string[]>([]);
-  const [offerTargets,setOfferTargets] = useState<{playerId:string;clubId:string;name:string;price:number;offeredPlayerId:string|null;sofifaId:number|null;status:string}[]>([]);
-  useEffect(() => {
-    let active=true;
-    const refresh=()=>rpc<typeof offerTargets>("prelist_offer_players").then(rows=>{if(active)setOfferTargets(rows);}).catch(e=>{if(active)setError(e instanceof Error ? e.message : "No se pudieron consultar las ofertas.");});
-    void refresh();
-    const timer=window.setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
-    }, 15000);
-    return ()=>{active=false;window.clearInterval(timer);};
-  },[]);
-  const unlistedOffers=offerTargets.filter(o=>!data?.entries.some(e=>e.kind==="owned" && e.playerId===o.playerId));
   const [term,setTerm] = useState("");
   const [matches,setMatches] = useState<PoolMatch[]>([]);
   const [lookupMessage,setLookupMessage] = useState("");
@@ -156,6 +145,7 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
       window.clearInterval(timer);
     };
   }, [hasData, dirty, busy]);
+  const activeTurns=(data as (PrelistData & {phase?:string})|null)?.phase==="en_curso" || (data as (PrelistData & {phase?:string})|null)?.phase==="pausado";
   const add = () => {
     if (!data) return;
     const parsed = prelistEntrySchema.safeParse(
@@ -200,28 +190,24 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
       setError(e instanceof Error ? e.message : "Revisa los datos.");
     }
   };
-  const save = async (submit = false) => {
+  const save = async () => {
     if (!data) return;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      if (submit && data.entries.length + unlistedOffers.length !== data.outgoing.length) throw new Error("Selecciona una baja por cada alta antes de enviar.");
+
       validatePrelist(data.entries, data.outgoing, data.limit);
       await rpc<number>("save_draft_prelist", {
         p_entries: data.entries,
         p_outgoing: data.outgoing,
         p_revision: data.revision,
-        p_submit: submit,
+        p_submit: true,
       });
       const next = await rpc<PrelistData>("draft_prelist_state");
       setData(next);
       setSaved(next);
-      setNotice(
-        submit
-          ? "Prelista enviada a revisión. Recibirás aquí la aprobación o los motivos del rechazo."
-          : "Prelista guardada. Bajas publicadas como transferibles. No se ha ejecutado ningún fichaje ni rescisión.",
-      );
+      setNotice("Lista guardada. Solo las fichas que faltan en el catálogo requieren revisión.");
     } catch (e) {
       setError(
         e instanceof Error
@@ -258,20 +244,12 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
         ) : (
           <>
             <p>
-              Altas: {data.entries.length + unlistedOffers.length}/{Math.min(6,data.limit)} · Bajas:{" "}
+              Altas: {data.entries.length}/{Math.min(6,data.limit)} · Bajas:{" "}
               {data.outgoing.length}/{Math.min(6, data.limit)}
             </p>
-            {unlistedOffers.length>0 && <section aria-label="Altas por ofertas"><h3 className="font-semibold">Ofertas que ocupan un cupo</h3>{unlistedOffers.map(o=><div className="flex items-center justify-between border-b py-2" key={o.playerId}><span>{o.name} · {o.status}</span><Button type="button" variant="outline" disabled={busy || data.locked} onClick={()=>{
-              resetForm();setKind("owned");setClubId(o.clubId);setPlayerId(o.playerId);setPrice(String(o.price));
-              setTransferMode(o.offeredPlayerId ? o.price>0 ? "exchange_cash":"exchange":"purchase");setOfferedPlayerId(o.offeredPlayerId ?? "");
-              if(o.sofifaId)setSofifaUrl("https://sofifa.com/player/"+o.sofifaId);
-            }}>Completar selección</Button></div>)}</section>}
+
             <p role="status">
-              {data.status === "submitted"
-                ? "En revisión. Puedes actualizar tu prelista hasta que abra el draft."
-                : data.status === "reviewed"
-                  ? "Revisión recibida: consulta el resultado de cada jugador. Modifica los rechazados y vuelve a enviar."
-                  : "Borrador: guarda y envía tu prelista para revisión."}
+              {data.entries.some(e=>e.reviewStatus==="pending") ? "Revisaremos solo los agentes que falten en el catálogo." : "Se prioriza el primer agente elegible. No hace falta enviar a revisión."}
             </p>
             <fieldset
               disabled={busy || data.locked}
@@ -288,14 +266,14 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
                       resetForm();
                     }}
                   >
-                    <option value="owned">De otro presidente</option>
-                    <option value="new">Jugador nuevo</option>
+
+                    <option value="new">Agente libre</option>
                   </select>
                 </label>
                 {kind === "owned" ? <>
                   <label className="space-y-1">Motivo del ingreso<select className={selectClass} value={transferMode} onChange={e=>{setTransferMode(e.target.value as typeof transferMode);setPrice("");}}>{(["purchase","exchange","exchange_cash"] as const).map(mode=><option key={mode} value={mode}>{TRANSFER_MODES[mode]}</option>)}</select></label>
                   {transferMode !== "purchase" ? <label className="space-y-1">Jugador propio que entregarás (baja)<select className={selectClass} value={offeredPlayerId} onChange={e=>setOfferedPlayerId(e.target.value)}><option value="">Selecciona tu jugador</option>{data.ownPlayers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>:null}
-                </> : <p>Motivo del ingreso: Jugador libre. Propuesta pendiente de revisión; no registra un fichaje.</p>}
+                </> : <p>Motivo del ingreso: Jugador libre. Los jugadores de otro club se negocian en Mercado.</p>}
                 {kind === "owned" ? (
                   <>
                     <label className="space-y-1">
@@ -446,7 +424,7 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
               </div>
               <Button
                 type="button"
-                disabled={!editingId && data.entries.length + unlistedOffers.filter(o=>o.playerId!==playerId).length >= Math.min(6,data.limit)}
+                disabled={!editingId && data.entries.length >= Math.min(6,data.limit)}
                 onClick={add}
               >
                 {editingId ? "Actualizar selección" : "Añadir a la prelista"}
@@ -501,20 +479,20 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
                           {entry.reviewNote ? `: ${entry.reviewNote}` : ""}
                         </p>
                       </div>
-                      <div className="flex gap-2">{[-1,1].map(delta=><Button type="button" variant="outline" key={delta} disabled={!data.entries[index+delta]} onClick={()=>{
+                      <div className="flex gap-2">{[-1,1].map(delta=><Button type="button" variant="outline" key={delta} disabled={activeTurns || !data.entries[index+delta]} onClick={()=>{
                         const entries=[...data.entries];
                         [entries[index],entries[index+delta]]=[entries[index+delta],entries[index]];
                         setData({...data,entries});
                       }}>{delta<0?"Subir":"Bajar"} prioridad</Button>)}</div>
                       {(entry.reviewStatus !== "approved" ||
-                        !validSofifaUrl(entry.sofifaUrl)) && (
+                        !validSofifaUrl(entry.sofifaUrl) || entry.kind==="new") && (
                         <Button
                           variant="outline"
                           type="button"
                           onClick={() => {
                             resetForm();
                             setEditingId(entry.id);
-                            setKind(entry.kind);
+                            setKind("new");
                             setTransferMode(entry.kind === "owned" ? entry.transferMode ?? "purchase" : "purchase");
                             setOfferedPlayerId(entry.kind === "owned" ? entry.offeredPlayerId ?? "" : "");
                             setPrice(String(entry.price));
@@ -536,7 +514,7 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
                       <Button
                         variant="outline"
                         type="button"
-                        aria-label={`Quitar alta ${index + 1}`}
+                        disabled={activeTurns} aria-label={`Quitar alta ${index + 1}`}
                         onClick={() => {
                           setData({
                             ...data,
@@ -551,7 +529,7 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
                   );
                 })}
               </ul>
-              <DraftOutgoing
+              {!activeTurns && <DraftOutgoing
               reasons={Object.fromEntries(data.entries.filter(e => e.kind === "owned" && e.offeredPlayerId).map(e => [e.kind === "owned" ? e.offeredPlayerId! : "", TRANSFER_MODES[e.transferMode ?? "purchase"]]))}
                 players={data.ownPlayers}
                 selected={data.outgoing}
@@ -561,7 +539,7 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
                   setData({ ...data, outgoing });
                   setNotice("");
                 }}
-              />
+              />}
               <div className="flex gap-3">
                 <Button
                   type="button"
@@ -570,17 +548,7 @@ export function DraftPrelist({ presidentId }: { presidentId: string | null }) {
                 >
                   {busy ? "Guardando…" : "Guardar prelista"}
                 </Button>
-                <Button
-                  type="button"
-                  disabled={
-                    !data.entries.some((e) => e.reviewStatus === "pending") ||
-                    data.entries.some((e) => e.reviewStatus === "rejected") ||
-                    Boolean(editingId)
-                  }
-                  onClick={() => void save(true)}
-                >
-                  Enviar a revisión
-                </Button>
+
                 <Button
                   type="button"
                   variant="outline"

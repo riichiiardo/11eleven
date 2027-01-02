@@ -1,3 +1,4 @@
+import { CycleBoard } from "@/components/eleven/CycleBoard";
 import { searchKey } from "@/lib/club-search";
 import { Input } from "@/components/ui/input";
 import { useVerifiedSeason } from "@/pages/app/use-dashboard-state";
@@ -363,7 +364,7 @@ function MoreSheet({
                     }
                   >
                     <item.icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0 break-words">{item.label}</span>
+                    <span className="min-w-0 break-words">{item.label}</span>{item.label==="Mercado" && <CycleBoard mode="counter"/>}{item.label==="Mercado" && <CycleBoard mode="counter"/>}
                   </NavLink>
                 ))}
               </div>
@@ -473,7 +474,7 @@ export function AppShell({
               <div className="min-w-0">
                 <p className="display truncate text-sm">{tournament?.name}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {verifiedSeason
+                  {state.tournament?.resultsVisible && verifiedSeason
                     ? `Liga del club: ${verifiedSeason.name} · ${verifiedSeason.season}${verifiedSeason.round ? ` · Jornada ${verifiedSeason.round}` : ""}`
                     : tournament?.totalMatchdays
                       ? `${tournament.season} · Jornada ${tournament.currentMatchday} de ${tournament.totalMatchdays}`

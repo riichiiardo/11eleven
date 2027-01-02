@@ -259,16 +259,19 @@ export function GrantBudgetDialog({ president }: { president: PresidentView }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(1);
   const [concept, setConcept] = useState("");
+  const [requestId,renew]=useState(()=>crypto.randomUUID());
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     setBusy(true);
     try {
       const result = await grantBudget({
+        requestId,
         presidentId: president.id,
         amount: Math.round(amount * 1_000_000),
         concept,
       });
+      renew(crypto.randomUUID());
       toast.success("Presupuesto extra asignado", {
         description: `${president.displayName}: +${formatMoney(result.granted)} · nuevo presupuesto ${formatMoney(result.budget)}.`,
       });
@@ -412,7 +415,7 @@ export function RemovePresidentDialog({
         description: replacing
           ? `${successor?.displayName} recibe ${president.clubName} con su plantilla.`
           : president.clubName
-            ? `${president.clubName} queda disponible y sus jugadores vuelven al mercado.`
+            ? `${president.clubName} queda sin presidente. Los acuerdos pagados conservan el saldo y la plantilla del club.`
             : undefined,
       });
       setMode(null);
@@ -457,7 +460,7 @@ export function RemovePresidentDialog({
               {replacing
                 ? "La nueva presidencia recibe el club, la plantilla, las formaciones y el presupuesto actual."
                 : president.clubId
-                  ? "El club quedará disponible y sus jugadores volverán al mercado."
+                  ? "Con traspasos ya pagados y pendientes, el club conserva saldo y plantilla hasta el relevo. En los demás casos, el club y sus jugadores quedan libres."
                   : null}
             </DialogDescription>
           </DialogHeader>
@@ -515,7 +518,7 @@ export function RemovePresidentDialog({
               onClick={() => void submit()}
             >
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              {replacing ? "Confirmar relevo" : president.clubId ? "Liberar equipo y jugadores" : "Eliminar presidente"}
+              {replacing ? "Confirmar relevo" : president.clubId ? "Retirar presidencia" : "Eliminar presidente"}
             </Button>
           </div>
         </DialogContent>

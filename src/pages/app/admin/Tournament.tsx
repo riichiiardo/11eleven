@@ -17,7 +17,7 @@ import { SectionCard } from "@/components/eleven/SectionCard";
 import { Crest } from "@/components/eleven/Crest";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+
 import {
   Table,
   TableBody,
@@ -46,12 +46,12 @@ export function TournamentPanel({ overview }: { overview: AdminOverviewView }) {
     club => club.presidentNickname ? "Con presidente" : "Disponible",
   );
 
-  const update = async (status: string, marketOpen?: boolean) => {
+  const update = async (status: string) => {
     setBusy(true);
     try {
       await setStatus({
         status: status as (typeof TOURNAMENT_STATUSES)[number],
-        marketOpen,
+
       });
       toast.success("Estado del torneo actualizado", {
         description: `Ahora el torneo está en fase «${TOURNAMENT_STATUS_META[status as (typeof TOURNAMENT_STATUSES)[number]].label}».`,
@@ -120,17 +120,7 @@ export function TournamentPanel({ overview }: { overview: AdminOverviewView }) {
               {TOURNAMENT_STATUS_META[tournament.status].hint}
             </p>
           </div>
-          <div className="flex items-center gap-3 rounded-lg border p-3">
-            <Switch
-              id="marketOpen"
-              checked={tournament.marketOpen}
-              disabled={busy}
-              onCheckedChange={(checked) => update(tournament.status, checked)}
-            />
-            <Label htmlFor="marketOpen" className="text-sm">
-              Ventana de mercado {tournament.marketOpen ? "abierta" : "cerrada"}
-            </Label>
-          </div>
+
         </div>
       </SectionCard>
 
