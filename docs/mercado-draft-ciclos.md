@@ -28,6 +28,51 @@ Cuando hay una venta pagada pendiente, el sucesor recibe el saldo del club con e
 
 El último turno ordinario deja el reloj detenido. El administrador debe revisar las recuperaciones y cerrar el ciclo explícitamente.
 
-## Límites de verificación
+## Validación de los 34 escenarios del PR #115
 
-PGlite usa un esquema local adaptado. Incluye relevo inmediato y diferido, vencimiento de turnos, pausa y recuperación. Chromium usa datos simulados. Quedan pendientes pruebas de concurrencia real, recepción en dos navegadores, permisos de las rutas anteriores, cuotas por posición en varios ciclos, bots, reemplazos de prelista y controles administrativos. El formulario de corrección aún requiere identificadores de fichas. Revisar los 34 casos antes de integrar.
+Ejecutar `npm run check` desde la raíz. La suite `scripts/verify-market-cycles.mjs` usa PGlite y datos sintéticos de `scripts/market-cycle-fixture.mjs`. Ejecutar también `npm run test:e2e -- tests/e2e/cycle-board.spec.ts --workers=1`. Cada caso de negocio se revierte al terminar.
+
+| Caso | Qué se comprueba en local |
+| --- | --- |
+| 1 | Reserva, pago de 4.000, propiedad hasta el cierre y saldos de 6.000 y 14.000. |
+| 2 | Rechazar y cancelar restauran el disponible y conservan las plantillas. |
+| 3 | Permutas con y sin efectivo. Ambos jugadores cambian de club al cerrar. |
+| 4 | Repetición de reserva, pago, apertura y cierre sin duplicar movimientos. |
+| 5 | Fallo provocado en el abono al vendedor. Se revierte el débito y se conserva la reserva. |
+| 6 | Compra e intercambio administrativos en las 13 fases del torneo y cuatro estados del Draft. |
+| 7 | Reversión del pago y del traspaso, bloqueo por reventa y devolución de un fichaje libre una sola vez. |
+| 8 | El turno descuenta los compromisos antes de autorizar el fichaje. |
+| 9 | La séptima solicitud sigue disponible tras seis rechazos. |
+| 10 | Reapertura y negociación siguiente sin repetir el pago ni la baja. Se conserva la oferta anterior. |
+| 11 | La venta retira al jugador de las bajas antes de liquidar el 75 %. |
+| 12 | Cambios de jornada, fase y bandera antigua del mercado. |
+| 13 | Resultado oculto al presidente, visible para Administración y recuperable al publicar. Comprobación del JSON y de la política de lectura. |
+| 14 | Operaciones bloqueadas para usuarios ajenos, anónimos y usuarios de otro universo. |
+| 15 | Comprobación de los saldos individuales y su suma antes y después de la compra. |
+| 16 | Tres compradores. Solo paga el ganador y los otros dos recuperan el disponible. |
+| 17 | Rechazo de importes inferiores o iguales y mejora de la propia puja. |
+| 18 | Dos sesiones PostgreSQL, una puja frente a venta, apertura y cierre. Ver ensayo adicional. |
+| 19 | Un comprador sin saldo deja su reserva con incidencia. La otra venta se cobra. |
+| 20 | Permisos por acción, rol y etapa. Cambios de reloj y orden en pausa. |
+| 21 | Vista agregada, contenido de mensajes y ámbito de los avisos. |
+| 22 | Acuerdos anteriores pendientes de decisión administrativa. |
+| 23 | Cambio y retirada de la reserva sin pago. |
+| 24 | Liquidación automática de bajas y exclusión desde la apertura. |
+| 25 | Once del vendedor, rechazo del comprador, bloqueo de movimientos, saldo y cupos por tamaño y posición. |
+| 26 | El reloj, la pausa y la última ronda conservan la propiedad. |
+| 27 | Fallo de entrega aislado, otra venta completada, reapertura y nuevo cierre sin repetir el cobro. |
+| 28 | Sustitución inmediata y diferida del presidente. Se conserva el importe abonado y el destino. |
+| 29 | Venta por decisión del vendedor o apertura. La reserva posterior expira al cerrar. |
+| 30 | Negociación durante turnos y pausa. Las ofertas siguen vigentes al abrir y vencen al cerrar. |
+| 31 | Rechazo de fichajes libres desde Mercado por un presidente y de selecciones fuera de turno. |
+| 32 | Prioridad, fichas no disponibles, lista agotada, orden fijo y sustitución fuera del turno. |
+| 33 | Venta bloqueada para comprador, tercero, propietario anterior y oferta sin reserva. |
+| 34 | Avisos por destinatario, reserva visible hasta la venta o liberación y actualización de dos clientes simulados. |
+
+### Ensayo adicional del caso 18
+
+Usar una instalación local de PostgreSQL con initdb y postgres. Instalar el cliente de prueba con `npm install --prefix /tmp/ciclos-pg --no-save pg@8`. Ejecutar `node scripts/verify-market-races.mjs /ruta/a/postgresql/bin /tmp/ciclos-pg`. El programa crea un clúster temporal por carrera, usa un socket Unix privado sin puertos TCP y comprueba el bloqueo con pg_blocking_pids. Después verifica la operación ganadora, el rechazo de la puja y los saldos. Elimina únicamente su directorio temporal.
+
+### Alcance
+
+Los 34 casos se ensayan en local. La prueba de dos clientes usa respuestas simuladas y dispara el evento de actualización del navegador. La entrega real por Supabase Realtime y la compatibilidad con las políticas, disparadores y permisos de la instalación completa requieren una copia aislada antes de aplicar la migración. La matriz de permisos comprueba el servidor y una selección de flujos visuales. El formulario administrativo de corrección todavía usa identificadores de jugador.

@@ -47,6 +47,7 @@ with expected(ns,name,digest) as (values
  ('public','competition_summary_json','513f6a71336f3a82f09b7668c3fccaa5'),
  ('public','create_offer','eadbf561cc89f3f7d560bf6017d8da20'),
  ('public','create_transfer','3707c8c1575c194954f81317fb1e41c1'),
+ ('public','draft_submit_replacement','a657e37d12fafae45f4ffb29728b2cda'),
  ('public','draft_pick','a28ddc657fe2fb4eeb3d97fdd03aff0a'),
  ('public','draft_prepare','b2967b77786800f17d6f12cf43487c9a'),
  ('public','draft_summary_json','aa0dea96337665b9f02d70881274ddc8'),

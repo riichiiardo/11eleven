@@ -487,6 +487,7 @@ alter table public.offers alter column legacy set default false;
 alter table public.drafts add column cycle int not null default 0, add column remaining_seconds integer,
  add column planned_open timestamptz, add column planned_close timestamptz;
 alter table public.draft_picks add column cycle int not null default 0, add column reversed_at timestamptz;
+alter table public.squad_players add column free_operation uuid unique;
 create table app.market_journal(
  tournament_id uuid not null, operation uuid not null, president_id uuid not null, club_id uuid not null,
  amount numeric not null, balance numeric not null check(balance>=0), kind text not null, actor uuid,
@@ -640,7 +641,7 @@ begin
  update public.squads set lineup=app.clear_slot(lineup,pid),lineup_updated_at=now() where club_id=origin and tournament_id=tid;
  update app.competition_lineups set slots=app.clear_slot(slots,pid) where club_id=origin;
  update app.draft_outgoing set status='withdrawn' where tournament_id=tid and player_id=pid and status in ('selected','negotiated');
- update public.squad_players sp set club_id=destination,president_id=s.president_id,squad_id=s.id,availability='neutro'
+ update public.squad_players sp set club_id=destination,free_operation=null,president_id=s.president_id,squad_id=s.id,availability='neutro'
  from public.squads s where s.club_id=destination and s.tournament_id=tid and sp.tournament_id=tid and sp.club_id=origin and sp.player_id=pid;
  if not found then raise exception 'Falta el jugador en origen o la plantilla de destino.';end if;
 end $$;
@@ -651,6 +652,9 @@ begin
  select * into strict o from public.offers where id=ref and tournament_id=tid for update;
  if o.status='ejecutada' then return;end if;
  if o.status<>'vendida' or o.paid_at is null then raise exception 'Falta el pago.';end if;
+ -- Validar la proyección mientras la oferta aún aporta las entradas y salidas.
+ perform app.check_projection(tid,o.bidder_club_id);
+ perform app.check_projection(tid,o.seller_club_id);
  update public.offers set status='ejecutada',executed_at=clock_timestamp(),problem=null,updated_at=now() where id=ref;
  perform app.move_registered(tid,o.requested_player_ids[1],o.seller_club_id,o.bidder_club_id);
  if cardinality(o.offered_player_ids)=1 then perform app.move_registered(tid,o.offered_player_ids[1],o.bidder_club_id,o.seller_club_id);end if;
@@ -753,6 +757,11 @@ begin
  from public.clubs c left join public.presidents p on p.club_id=c.id and p.tournament_id=tid
  where c.tournament_id=tid and coalesce((to_jsonb(c)->>'in_universe')::boolean,true)) end,'club',me,'admin',admin,'open',d.planned_open,'close',d.planned_close,
  'balance',(select budget from public.presidents where club_id=me),'available',app.spendable(tid,me),
+ 'freeSignings',case when admin then (select coalesce(jsonb_agg(jsonb_build_object(
+    'id',sp.free_operation,'name',pl.name,'club',c.name,'cash',-j.amount) order by j.created_at desc),'[]')
+    from public.squad_players sp join public.players pl on pl.id=sp.player_id join public.clubs c on c.id=sp.club_id
+    join app.market_journal j on j.tournament_id=sp.tournament_id and j.operation=sp.free_operation and j.kind='libre'
+    where sp.tournament_id=tid and sp.free_operation is not null) end,
  'sales',coalesce((select jsonb_agg(jsonb_build_object('id',o.id,'status',o.status,'name',pl.name,'player',pl.id,'seller',s.name,'buyer',b.name,
  'sellerId',s.id,'buyerId',b.id,'exchange',pl2.name,'legacy',o.legacy and o.status in ('aceptada','reservada'),'reason',coalesce(o.problem,o.invalid_reason),
  'cash',o.cash,'message',o.message,'date',o.updated_at) order by o.status='reservada' desc,o.updated_at desc)
@@ -836,8 +845,15 @@ begin
  d.current_index:=coalesce((p_options->>'turn')::int-1,d.current_index);
  if d.total_rounds not between 1 and 100 or d.pick_seconds not between 15 and 3600 or d.current_index not between 0 and cardinality(d."order")-1 then raise exception 'Rondas, reloj o turno fuera de rango.';end if;
  update public.drafts set "order"=d."order",total_rounds=d.total_rounds,pick_seconds=d.pick_seconds,current_index=d.current_index,
- planned_open=(p_options->>'open')::timestamptz,planned_close=(p_options->>'close')::timestamptz,
- current_deadline=case when phase='en_curso' then now()+make_interval(secs=>d.pick_seconds) end where id=d.id;
+ planned_open=case when p_options?'open' then (p_options->>'open')::timestamptz else planned_open end,
+ planned_close=case when p_options?'close' then (p_options->>'close')::timestamptz else planned_close end,
+ remaining_seconds=case when phase='pausado' and
+   (pick_seconds<>d.pick_seconds or current_index<>d.current_index or "order"<>d."order")
+   then d.pick_seconds else remaining_seconds end,
+ current_deadline=case when phase='en_curso' then
+   case when pick_seconds<>d.pick_seconds or current_index<>d.current_index or "order"<>d."order"
+     then clock_timestamp()+make_interval(secs=>d.pick_seconds) else current_deadline end
+ end where id=d.id;
  else raise exception 'La etapa ya cambió. Actualiza el resumen.';end if;
  perform public.audit(tid,'draft.'||p_action,'drafts',p_reason||' · '||p_options::text||' · exclusiones '||p_exclude::text);
  select jsonb_build_object('picks',(select count(*) from public.draft_picks where tournament_id=tid and cycle=d.cycle),'processed',n,'failed',failures,'status',status) into receipt from public.drafts where tournament_id=tid;
@@ -1048,6 +1064,46 @@ begin
     v_me.nickname || ' fichó a ' || v_player.name || ' por ' || v_player.value::text || ' € (ronda ' || v_draft.round || ').', v_me.club_id);
 end $function$;
 
+CREATE OR REPLACE FUNCTION public.draft_submit_replacement(p_entry uuid, p_sofifa bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare tid uuid:=(select active_tournament_id from public.profiles where id=auth.uid());
+ d public.drafts%rowtype; me uuid; player public.players%rowtype;
+begin
+ if not coalesce(public.is_member(tid),false) then raise exception 'No perteneces al universo.';end if;
+ perform app.lock_draft_outgoing(tid);
+ select * into strict d from public.drafts where tournament_id=tid and status in ('en_curso','pausado');
+ me:=public.my_president_id(tid);
+ if d."order"[d.current_index+1]=me then
+   raise exception 'No puedes reemplazar un jugador durante tu turno.';
+ end if;
+ if not exists(select from app.draft_returned_entries where draft_id=d.id and cycle_id=d.outgoing_cycle_id and president_id=me and entry_id=p_entry) then
+  raise exception 'Solo puedes reemplazar un alta devuelta por el draft.';
+ end if;
+ select * into player from public.players p where p.sofifa_id=p_sofifa and p.catalog_active
+ and not exists(select from public.squad_players sp where sp.tournament_id=tid and sp.player_id=p.id)
+ and not exists(select from public.draft_picks dp where dp.draft_id=d.id and dp.cycle=d.cycle and dp.reversed_at is null and dp.player_id=p.id);
+ if not found then raise exception 'Elige un agente libre vigente del pool.';end if;
+ if exists(select from app.draft_prelists r cross join lateral jsonb_array_elements(r.entries) e
+ where r.president_id=me and e->>'id'<>p_entry::text and substring(e->>'sofifaUrl' from '^https://sofifa[.]com/player/([0-9]+)')=p_sofifa::text) then
+  raise exception 'Ese jugador ya está en tu prelista.';
+ end if;
+ if player.value>app.spendable(tid,(select club_id from public.presidents where id=me)) then
+   raise exception 'Saldo disponible insuficiente para el reemplazo.';
+ end if;
+ perform app.check_projection(tid,(select club_id from public.presidents where id=me),player.id);
+ update app.draft_prelists r set entries=(select jsonb_agg(case when e->>'id'=p_entry::text and e->>'reviewStatus'='rejected' then
+  jsonb_build_object('id',p_entry,'kind','new','name',player.name,'playerId',player.id,
+   'nationality',player.nationality,'price',player.value,'ovr',player.ovr,'positions',jsonb_build_array(player.position),
+   'sofifaUrl','https://sofifa.com/player/'||p_sofifa,'reviewStatus','approved','reviewNote','') else e end order by n)
+  from jsonb_array_elements(r.entries) with ordinality x(e,n)),revision=revision+1,status=case when exists(select from jsonb_array_elements(r.entries) e where e->>'id'<>p_entry::text and e->>'reviewStatus'='pending') then 'submitted' else 'reviewed' end,updated_at=now()
+ where r.president_id=me and exists(select from jsonb_array_elements(r.entries) e where e->>'id'=p_entry::text and e->>'reviewStatus'='rejected');
+ if not found then raise exception 'El reemplazo ya fue enviado.';end if;
+end $function$;
+
 CREATE OR REPLACE FUNCTION app.save_draft_prelist(p_entries jsonb, p_outgoing jsonb, p_revision integer, p_submit boolean)
  RETURNS integer
  LANGUAGE plpgsql
@@ -1089,9 +1145,28 @@ begin
     seen_ids:=array_append(seen_ids,key);
     select * into player from public.players where sofifa_id=key::bigint and catalog_active;
     old:=r.entries->jsonb_array_length(clean);
+    if exists(select from public.drafts where tournament_id=tid and status<>'borrador') then
+      if old->>'id' is distinct from item->>'id' then
+        raise exception 'Conserva el orden y los identificadores de la prelista.';
+      end if;
+      if old->>'sofifaUrl' is not distinct from item->>'sofifaUrl' then
+        clean:=clean||jsonb_build_array(old);
+        continue;
+      end if;
+      if player.id is null then raise exception 'Elige un jugador activo para el reemplazo.';end if;
+      if player.value>app.spendable(tid,(select club_id from public.presidents where id=me)) then
+   raise exception 'Saldo disponible insuficiente para el reemplazo.';
+ end if;
+ perform app.check_projection(tid,(select club_id from public.presidents where id=me),player.id);
+    end if;
     if exists(select from public.drafts where tournament_id=tid and status<>'borrador') and old->>'sofifaUrl' is distinct from item->>'sofifaUrl'
-    and exists(select from public.players pl where pl.sofifa_id=substring(old->>'sofifaUrl' from '^https://sofifa[.]com/player/([0-9]+)')::bigint and pl.catalog_active
-    and not exists(select from public.squad_players where tournament_id=tid and player_id=pl.id) and pl.value<=app.spendable(tid,(select club_id from public.presidents where id=me))) then raise exception 'Ese jugador sigue disponible.';end if;
+    and exists(select from public.players pl join public.presidents pr on pr.id=me
+      where pl.sofifa_id=substring(old->>'sofifaUrl' from '^https://sofifa[.]com/player/([0-9]+)')::bigint
+      and pl.catalog_active and pl.value<=app.spendable(tid,pr.club_id) and app.pick_fits(tid,pr.club_id,pl.id)
+      and not exists(select from public.squad_players where tournament_id=tid and player_id=pl.id)
+      and not exists(select from public.draft_picks dp join public.drafts d on d.id=dp.draft_id
+        where d.tournament_id=tid and dp.cycle=d.cycle and dp.reversed_at is null and dp.player_id=pl.id))
+    then raise exception 'Ese jugador sigue disponible.';end if;
     if player.id is not null and exists(select from public.squad_players where tournament_id=tid and player_id=player.id) and old->>'sofifaUrl' is distinct from item->>'sofifaUrl' then raise exception 'El jugador tiene club. Usa Mercado.';end if;
     item:=(item-'reviewedBy'-'reviewNote'-'offeredPlayerId')||jsonb_build_object('reviewStatus',case when player.id is not null then 'approved' else 'pending' end,'reviewNote','');
     clean:=clean||jsonb_build_array(item);
@@ -1102,20 +1177,7 @@ begin
   return p_revision;
 end $function$;
 
-CREATE OR REPLACE FUNCTION public.tournament_json(t tournaments)
- RETURNS jsonb
- LANGUAGE sql
- stable security definer set search_path=''
-AS $function$
-  select jsonb_build_object(
-    'id', t.id, 'code', t.code, 'name', t.name, 'season', t.season, 'status', t.status,
-    'statusLabel', initcap(replace(t.status, '_', ' ')),
-    'statusHint', '',
-    'currentMatchday', t.current_matchday, 'totalMatchdays', t.total_matchdays,
-    'marketOpen', exists(select from public.drafts where tournament_id=t.id and status in ('borrador','en_curso','pausado')), 'competitionId', t.competition_id,
-    'nextMatchdayAt', case when t.next_matchday_at is null then null else extract(epoch from t.next_matchday_at)*1000 end
-  )
-$function$;
+
 
 CREATE OR REPLACE FUNCTION public.draft_summary_json(v_tid uuid, v_me uuid)
  RETURNS jsonb
@@ -1418,10 +1480,20 @@ begin
  select * into strict pr from public.presidents where club_id=buyer and tournament_id=tid for update;
  if exists(select from public.squad_players where tournament_id=tid and player_id=pid) or price is null or price<0 or price>app.spendable(tid,buyer) then raise exception 'Comprueba disponibilidad y saldo.';end if;
  perform app.check_projection(tid,buyer,pid);
- insert into public.squad_players(tournament_id,club_id,squad_id,player_id,president_id,ovr_at_join,value_at_join)
- select tid,buyer,s.id,pid,pr.id,pl.ovr,price from public.squads s,public.players pl where s.club_id=buyer and s.tournament_id=tid and pl.id=pid and pl.catalog_active;
+ insert into public.squad_players(tournament_id,club_id,squad_id,player_id,president_id,ovr_at_join,value_at_join,free_operation)
+ select tid,buyer,s.id,pid,pr.id,pl.ovr,price,ref from public.squads s,public.players pl where s.club_id=buyer and s.tournament_id=tid and pl.id=pid and pl.catalog_active;
  if not found then raise exception 'La ficha o el equipo no están disponibles.';end if;
  perform app.post_cash(tid,buyer,ref,-price,'libre');
+ elsif p_action='revertir' and o.id is null then
+   select sp.player_id,sp.club_id,-j.amount into pid,buyer,price
+   from public.squad_players sp join app.market_journal j
+     on j.tournament_id=sp.tournament_id and j.club_id=sp.club_id and j.operation=sp.free_operation
+   where sp.tournament_id=tid and sp.free_operation=ref and j.kind='libre' for update of sp;
+   if not found then raise exception 'El alta ya se anuló o el jugador cambió de club.';end if;
+   delete from public.squad_players where tournament_id=tid and free_operation=ref;
+   update public.squads set lineup=app.clear_slot(lineup,pid),lineup_updated_at=now() where club_id=buyer and tournament_id=tid;
+   update app.competition_lineups set slots=app.clear_slot(slots,pid) where club_id=buyer;
+   perform app.post_cash(tid,buyer,ref,price,'reintegro_libre');
  elsif o.id is null then raise exception 'Operación ajena o inexistente.';
  elsif p_action='editar' and o.status in ('enviada','reservada','aceptada') then
  if pid is null or price is null then raise exception 'Elige un jugador e importe.';end if;

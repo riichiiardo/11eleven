@@ -40,7 +40,7 @@ function DraftReplacements() {
       e.preventDefault();setBusy(true);setMessage("");
       try {
         await rpc("draft_submit_replacement",{p_entry:entry.id,p_sofifa:values[entry.id]});
-        setEntries(current=>current.filter(x=>x.id!==entry.id));setMessage("Reemplazo enviado para revisión.");
+        setEntries(current=>current.filter(x=>x.id!==entry.id));setMessage("Reemplazo guardado en tu prelista.");
       } catch(cause){setMessage(cause instanceof Error?cause.message:"No se pudo enviar el reemplazo.");}
       finally{setBusy(false);}
     }}>

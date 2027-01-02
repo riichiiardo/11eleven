@@ -11,7 +11,9 @@ type Sale = {
  id:string; status:string; name:string; seller:string; buyer:string; buyerId:string; sellerId:string;
  cash:number; reason?:string; message?:string; exchange?:string; legacy:boolean; player:string;
 };
+type FreeSigning = {id:string; name:string; club:string; cash:number};
 type Board = {
+ freeSignings?:FreeSigning[] | null;
  directory?:{id:string;name:string;turn:string;budget:number;available:number}[]; phase:string|null; cycle:number|null; club:string; admin:boolean; balance:number; available:number;
  open?:string; close?:string; sales:Sale[];
  bids:{id:string;name:string;seller:string;count:number;best:number|null;reserved:boolean;mine:boolean}[];
@@ -76,6 +78,18 @@ export function CycleBoard({mode}:{mode:Mode}) {
    if(window.confirm(msg))void executeCycle("respond_offer",{p_offer_id:s.id,p_action:action});
  }
  return <section className="min-w-0 space-y-3">
+  {mode==="admin" && board.freeSignings?.map(signing=>
+    <div key={signing.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+      <span>Agente libre · {signing.name} · {signing.club} · {formatMoney(signing.cash)}</span>
+      <Button variant="outline" onClick={()=>{
+        const reason=window.prompt("Motivo para anular el fichaje de "+signing.name)?.trim();
+        if(reason===undefined)return;
+        if(reason.length<3){toast.error("Escribe un motivo de al menos tres caracteres.");return;}
+        if(window.confirm("Se liberará a "+signing.name+" y se devolverán "+formatMoney(signing.cash)+" a "+signing.club+". ¿Confirmas?")){
+          void executeCycle("admin_operation",{p_action:"revertir",p_reason:reason,p_data:{id:signing.id}});
+        }
+      }}>Anular fichaje libre</Button>
+    </div>)}
   {["market","draft","offers","admin"].includes(mode)&&<div className="rounded-xl border bg-card p-4">
    <ol className="flex flex-wrap gap-2 text-sm">{["1. Negociación","2. Abierto","3. Cerrado"].map((label,i)=>
      <li key={label} aria-current={stage.index===i+1?"step":undefined} className={stage.index===i+1?"rounded-md bg-primary px-3 py-2 font-bold text-primary-foreground":"p-2 text-muted-foreground"}>{label}</li>)}</ol>
